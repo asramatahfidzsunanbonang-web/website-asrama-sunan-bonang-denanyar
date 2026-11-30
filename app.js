@@ -13480,9 +13480,14 @@ function openModalDetailPsb(idx) {
 
       <!-- 2. BERKAS DOKUMEN UNGGAHAN (4 DOKUMEN) -->
       <div style="margin-top:14px;">
-        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;">
-          <span>📁</span> 3. Berkas Dokumen Unggahan Pendaftar
-        </h4>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0; display:flex; align-items:center; gap:8px;">
+            <span>📁</span> 3. Berkas Dokumen Unggahan Pendaftar
+          </h4>
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="unduhBerkasSantriZip(${idx})" style="font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:5px;">
+            <span>📦</span> Unduh 4 Berkas Ananda Ini (.ZIP)
+          </button>
+        </div>
         <p style="font-size:12px; color:#64748b; margin:0 0 14px 0;">
           Klik pada pratinjau gambar di bawah untuk memperbesar dokumen (KK, KTP, Akta, Pas Foto):
         </p>
@@ -13926,6 +13931,120 @@ function refreshPsbData() {
   }
 }
 
+function unduhSemuaBerkasZip() {
+  const list = AppState.psbPendaftar || [];
+  if (list.length === 0) {
+    showToast("Belum ada data pendaftar untuk diunduh berkasnya.", "warning");
+    return;
+  }
+
+  if (typeof JSZip === 'undefined') {
+    showToast("Library ZIP sedang dimuat, silakan coba beberapa detik lagi.", "warning");
+    return;
+  }
+
+  let totalBerkas = 0;
+  const zip = new JSZip();
+
+  list.forEach(p => {
+    const namaBersih = (p.nama || 'Santri').replace(/[^a-zA-Z0-9_\s-]/g, '').trim().replace(/\s+/g, '_');
+    const regNo = (p.noRegistrasi || 'PSB').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const folderName = `${regNo}_${namaBersih}`;
+
+    const docs = [
+      { key: 'fotoSantri', filename: `1_Pas_Foto_3x4_${namaBersih}.jpg` },
+      { key: 'fotoKK', filename: `2_Kartu_Keluarga_KK_${namaBersih}.jpg` },
+      { key: 'fotoKTP', filename: `3_KTP_Orang_Tua_${namaBersih}.jpg` },
+      { key: 'fotoAkta', filename: `4_Akta_Kelahiran_${namaBersih}.jpg` }
+    ];
+
+    let subFolder = null;
+
+    docs.forEach(d => {
+      const b64 = p[d.key];
+      if (b64 && b64.startsWith('data:image')) {
+        if (!subFolder) subFolder = zip.folder(folderName);
+        const rawData = b64.replace(/^data:image\/[a-z]+;base64,/, '');
+        subFolder.file(d.filename, rawData, { base64: true });
+        totalBerkas++;
+      }
+    });
+  });
+
+  if (totalBerkas === 0) {
+    showToast("Belum ada berkas foto KK/KTP/Akta/Foto yang diunggah oleh pendaftar saat ini.", "warning");
+    return;
+  }
+
+  showToast(`Sedang mengemas ${totalBerkas} berkas dokumen ke dalam file ZIP...`, "info");
+
+  zip.generateAsync({ type: "blob" }).then(content => {
+    const filename = `Berkas_Pendaftar_PSB_Sunan_Bonang_${new Date().toISOString().split('T')[0]}.zip`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(content);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(`✓ Berhasil mengunduh ${totalBerkas} berkas foto dokumen dalam format ZIP!`, "success");
+  }).catch(err => {
+    console.error("Gagal membuat zip:", err);
+    showToast("Gagal mengompres berkas: " + err.message, "error");
+  });
+}
+
+function unduhBerkasSantriZip(idx) {
+  const p = (AppState.psbPendaftar || [])[idx];
+  if (!p) return;
+
+  if (typeof JSZip === 'undefined') {
+    showToast("Library ZIP sedang dimuat, silakan coba beberapa detik lagi.", "warning");
+    return;
+  }
+
+  const namaBersih = (p.nama || 'Santri').replace(/[^a-zA-Z0-9_\s-]/g, '').trim().replace(/\s+/g, '_');
+  const regNo = (p.noRegistrasi || 'PSB').replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  const docs = [
+    { key: 'fotoSantri', filename: `1_Pas_Foto_3x4_${namaBersih}.jpg` },
+    { key: 'fotoKK', filename: `2_Kartu_Keluarga_KK_${namaBersih}.jpg` },
+    { key: 'fotoKTP', filename: `3_KTP_Orang_Tua_${namaBersih}.jpg` },
+    { key: 'fotoAkta', filename: `4_Akta_Kelahiran_${namaBersih}.jpg` }
+  ];
+
+  const zip = new JSZip();
+  let count = 0;
+
+  docs.forEach(d => {
+    const b64 = p[d.key];
+    if (b64 && b64.startsWith('data:image')) {
+      const rawData = b64.replace(/^data:image\/[a-z]+;base64,/, '');
+      zip.file(d.filename, rawData, { base64: true });
+      count++;
+    }
+  });
+
+  if (count === 0) {
+    showToast(`Ananda ${p.nama || ''} belum mengunggah berkas foto KK/KTP/Akta.`, "warning");
+    return;
+  }
+
+  showToast(`Sedang mengemas ${count} berkas ${p.nama}...`, "info");
+
+  zip.generateAsync({ type: "blob" }).then(content => {
+    const filename = `Berkas_${regNo}_${namaBersih}.zip`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(content);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast(`✓ Berhasil mengunduh berkas ${p.nama} (.zip)!`, "success");
+  }).catch(err => {
+    showToast("Gagal mengunduh: " + err.message, "error");
+  });
+}
+
 // Global window bindings
 window.renderPsbTable = renderPsbTable;
 window.filterPsbTable = filterPsbTable;
@@ -13941,3 +14060,5 @@ window.closeModalTambahPsbManual = closeModalTambahPsbManual;
 window.handleSimpanPsbManual = handleSimpanPsbManual;
 window.eksporPsbExcel = eksporPsbExcel;
 window.refreshPsbData = refreshPsbData;
+window.unduhSemuaBerkasZip = unduhSemuaBerkasZip;
+window.unduhBerkasSantriZip = unduhBerkasSantriZip;

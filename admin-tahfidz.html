@@ -3150,6 +3150,9 @@
               <button type="button" class="btn btn-sm btn-gold" onclick="eksporPsbExcel()" style="font-weight: 800; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);">
                 <span>📊</span> Unduh Excel (.xlsx)
               </button>
+              <button type="button" class="btn btn-sm" onclick="unduhSemuaBerkasZip()" style="font-weight: 800; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #0284c7; color: #fff; border: 1px solid #0369a1; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);">
+                <span>📦</span> Unduh Berkas ZIP
+              </button>
               <button type="button" class="btn btn-sm btn-secondary" onclick="openModalTambahPsbManual()" style="font-weight: 700; padding: 8px 14px; background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.35); color: #fff; border-radius: 8px;">
                 <span>➕</span> Input Offline / Manual
               </button>
@@ -4673,6 +4676,7 @@
 
   <!-- SCRIPTS -->
   <script src="xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script src="quran-data.js"></script>
   <script src="sample-data.js?v=20261127-v2"></script>
   <!-- Firebase SDK (Compat v10.12.0) -->

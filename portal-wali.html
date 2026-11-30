@@ -50,6 +50,29 @@
       border: 1px solid #e2e8f0;
       margin-bottom: 24px;
     }
+    .search-mode-pill {
+      border: none;
+      padding: 8px 18px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      background: transparent;
+      color: #475569;
+    }
+    .search-mode-pill.active {
+      background: #065f46;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(6, 95, 70, 0.25);
+    }
+    .search-mode-pill:not(.active):hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
     .result-card {
       background: #fff;
       border-radius: 16px;
@@ -204,9 +227,24 @@
       </p>
 
       <form id="formCariSantri" onsubmit="handleCariSantri(event)">
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
+        <!-- Choice: NIS atau NAMA LENGKAP -->
+        <div style="margin-bottom: 16px;">
+          <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">
+            Pilih Metode Pencarian Ananda:
+          </label>
+          <div style="display:inline-flex; background:#f1f5f9; padding:4px; border-radius:10px; border:1px solid #cbd5e1; gap:4px; flex-wrap:wrap;">
+            <button type="button" id="btnModeNis" class="search-mode-pill active" onclick="setSearchMode('nis')">
+              <span>🔢</span> Nomor Induk Santri (NIS)
+            </button>
+            <button type="button" id="btnModeNama" class="search-mode-pill" onclick="setSearchMode('nama')">
+              <span>👤</span> Nama Lengkap Santri
+            </button>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin-bottom:14px;">
           <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+            <label id="labelIdentifier" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
               1. Nomor Induk Santri (NIS) <span style="color:#dc2626;">*</span>
             </label>
             <input 
@@ -215,6 +253,7 @@
               class="form-control" 
               style="font-size:14px; padding:10px 14px; width:100%; box-sizing:border-box;" 
               placeholder="Contoh: 20240101" 
+              autocomplete="off"
               required>
           </div>
           <div>
@@ -226,13 +265,13 @@
               id="inputWa" 
               class="form-control" 
               style="font-size:14px; padding:10px 14px; width:100%; box-sizing:border-box;" 
-              placeholder="Nomor WA yang didaftarkan ke pondok..." 
+              placeholder="Contoh: 08123456789 atau +628..." 
               required>
           </div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <small style="color:#64748b; font-size:11.5px;">
-            ℹ️ Masukkan NIS ananda dan No. WA yang terdaftar saat pendaftaran santri.
+          <small id="helpIdentifier" style="color:#64748b; font-size:11.5px;">
+            ℹ️ Masukkan NIS ananda (atau pilih Nama Lengkap) dan No. WhatsApp Wali yang terdaftar di pondok.
           </small>
           <button type="submit" class="btn btn-primary" style="padding:10px 22px; font-size:13.5px; font-weight:700;">
             <span>Verifikasi & Buka Data Ananda</span> →
@@ -247,9 +286,27 @@
         <span>🔒</span> Akses Ditolak / Data Tidak Cocok
       </div>
       <div>
-        Kombinasi <strong>NIS</strong> dan <strong>Nomor WhatsApp Wali</strong> tidak ditemukan di database resmi pesantren.
+        Kombinasi data santri (<strong>NIS atau Nama Santri</strong>) dan <strong>Nomor WhatsApp Wali</strong> tidak ditemukan di database resmi pesantren.
         <br>
-        Demi perlindungan data santri, kehadiran dan capaian hafalan tidak dapat diakses oleh publik. Silakan periksa kembali NIS dan No. WhatsApp Anda, atau hubungi Sekretariat Pondok Pesantren bila nomor Anda telah berganti.
+        Demi perlindungan data santri, kehadiran dan capaian hafalan tidak dapat diakses oleh publik. Silakan periksa kembali NIS / Nama lengkap ananda dan No. WhatsApp Anda, atau hubungi Sekretariat Pondok Pesantren bila nomor Anda telah berganti.
+      </div>
+    </div>
+
+    <!-- MULTIPLE MATCHES SELECTOR CARD -->
+    <div id="multipleMatchesCard" style="display:none; background:#ffffff; border:1.5px solid #38bdf8; border-radius:16px; padding:22px; box-shadow:0 10px 25px -5px rgba(2, 132, 199, 0.15); margin-bottom:24px;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+        <span style="font-size:26px;">👨‍👩‍👧‍👦</span>
+        <div>
+          <h3 style="font-size:16px; font-weight:800; color:#0f172a; margin:0;">
+            Ditemukan Beberapa Data Santri Terdaftar
+          </h3>
+          <p style="font-size:12px; color:#64748b; margin:2px 0 0 0;">
+            Nomor WhatsApp Anda terdaftar untuk beberapa santri berikut. Silakan pilih ananda yang ingin Anda pantau:
+          </p>
+        </div>
+      </div>
+      <div id="multipleMatchesList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-top:14px;">
+        <!-- Injected dynamically -->
       </div>
     </div>
 
@@ -420,6 +477,225 @@
       return { isLibur: false, jenis: 'aktif', hari: namaHari, keterangan: 'Hari Aktif Setoran' };
     }
 
+    let currentSearchMode = 'nis';
+
+    function setSearchMode(mode) {
+      currentSearchMode = mode;
+      const btnNis = document.getElementById('btnModeNis');
+      const btnNama = document.getElementById('btnModeNama');
+      const label = document.getElementById('labelIdentifier');
+      const input = document.getElementById('inputNis');
+      const help = document.getElementById('helpIdentifier');
+
+      if (mode === 'nama') {
+        if (btnNama) btnNama.classList.add('active');
+        if (btnNis) btnNis.classList.remove('active');
+        if (label) label.innerHTML = '1. Nama Lengkap Santri <span style="color:#dc2626;">*</span>';
+        if (input) {
+          input.placeholder = 'Contoh: Muhammad Farhan / Ahmad Fauzi...';
+          input.setAttribute('aria-label', 'Nama Lengkap Santri');
+        }
+        if (help) help.textContent = 'ℹ️ Masukkan nama lengkap atau nama panggilan ananda dan No. WhatsApp Wali yang terdaftar.';
+      } else {
+        if (btnNis) btnNis.classList.add('active');
+        if (btnNama) btnNama.classList.remove('active');
+        if (label) label.innerHTML = '1. Nomor Induk Santri (NIS) <span style="color:#dc2626;">*</span>';
+        if (input) {
+          input.placeholder = 'Contoh: 20240101';
+          input.setAttribute('aria-label', 'Nomor Induk Santri');
+        }
+        if (help) help.textContent = 'ℹ️ Masukkan Nomor Induk Santri (NIS) ananda dan No. WhatsApp Wali yang terdaftar di pondok.';
+      }
+      if (input) input.focus();
+    }
+
+    function normalizePhone(p) {
+      if (!p) return '';
+      let clean = String(p).replace(/\D/g, '');
+      if (clean.startsWith('62')) clean = clean.substring(2);
+      if (clean.startsWith('0')) clean = clean.substring(1);
+      return clean;
+    }
+
+    function normalizeText(t) {
+      if (!t) return '';
+      return String(t)
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '')
+        .trim()
+        .replace(/\s+/g, ' ');
+    }
+
+    function handleCariSantri(e) {
+      if (e) e.preventDefault();
+      const inputNis = document.getElementById('inputNis')?.value.trim() || '';
+      const inputWa = document.getElementById('inputWa')?.value.trim() || '';
+      verifikasiAksesWali(inputNis, inputWa);
+    }
+
+    function verifikasiAksesWali(nis, wa) {
+      const rawQuery = (nis || '').trim();
+      const cleanWa = normalizePhone(wa);
+
+      const notFoundAlert = document.getElementById('notFoundAlert');
+      const resultCard = document.getElementById('resultCard');
+      const verifiedBar = document.getElementById('verifiedBar');
+      const multipleCard = document.getElementById('multipleMatchesCard');
+
+      if (notFoundAlert) notFoundAlert.style.display = 'none';
+      if (multipleCard) multipleCard.style.display = 'none';
+
+      if (!rawQuery || !cleanWa) {
+        if (notFoundAlert) notFoundAlert.style.display = 'block';
+        return;
+      }
+
+      const queryCleanDigits = rawQuery.replace(/\D/g, '');
+      const queryNormText = normalizeText(rawQuery);
+
+      const matches = (portalSantri || []).filter(s => {
+        if (!s) return false;
+
+        const sWaNorm = normalizePhone(s.noHpWali || '');
+        if (!sWaNorm) return false;
+
+        // WA match: either equal or suffixes match (handling leading area/country codes)
+        const isWaMatch = (
+          sWaNorm === cleanWa ||
+          (cleanWa.length >= 7 && sWaNorm.endsWith(cleanWa)) ||
+          (sWaNorm.length >= 7 && cleanWa.endsWith(sWaNorm))
+        );
+
+        if (!isWaMatch) return false;
+
+        const sNisDigits = (s.nis || '').replace(/\D/g, '');
+        const sNamaNorm = normalizeText(s.nama || '');
+
+        // NIS matching (digits only or exact code)
+        const isNisMatch = queryCleanDigits.length > 0 && (
+          sNisDigits === queryCleanDigits ||
+          String(s.nis || '').toLowerCase().trim() === rawQuery.toLowerCase()
+        );
+
+        // Name matching (partial or full text match)
+        const isNameMatch = queryNormText.length >= 2 && (
+          sNamaNorm === queryNormText ||
+          sNamaNorm.includes(queryNormText) ||
+          queryNormText.includes(sNamaNorm)
+        );
+
+        return isNisMatch || isNameMatch;
+      });
+
+      if (matches.length === 0) {
+        if (resultCard) resultCard.style.display = 'none';
+        if (verifiedBar) verifiedBar.style.display = 'none';
+        if (multipleCard) multipleCard.style.display = 'none';
+        if (notFoundAlert) notFoundAlert.style.display = 'block';
+        return;
+      }
+
+      if (matches.length === 1) {
+        if (multipleCard) multipleCard.style.display = 'none';
+        sessionStorage.setItem('sitahfidz_wali_nis', matches[0].nis);
+        showSantriData(matches[0]);
+        return;
+      }
+
+      if (matches.length > 1) {
+        if (resultCard) resultCard.style.display = 'none';
+        if (verifiedBar) verifiedBar.style.display = 'none';
+        if (notFoundAlert) notFoundAlert.style.display = 'none';
+        renderMultipleMatches(matches);
+      }
+    }
+
+    function renderMultipleMatches(list) {
+      const card = document.getElementById('multipleMatchesCard');
+      const container = document.getElementById('multipleMatchesList');
+      if (!card || !container) return;
+
+      const safeEscape = typeof escapeHtml === 'function' ? escapeHtml : function(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      };
+
+      container.innerHTML = list.map(s => `
+        <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:12px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:12px; transition:all 0.2s;" onmouseover="this.style.borderColor='#0284c7'; this.style.boxShadow='0 4px 12px rgba(2,132,199,0.12)';" onmouseout="this.style.borderColor='#cbd5e1'; this.style.boxShadow='none';">
+          <div>
+            <div style="font-weight:800; font-size:15px; color:#0f172a; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+              <span>👤</span> <span>${safeEscape(s.nama)}</span>
+            </div>
+            <div style="font-size:12.5px; color:#475569; line-height:1.6;">
+              <div><strong>NIS:</strong> <code>${safeEscape(s.nis)}</code></div>
+              <div><strong>Program:</strong> ${safeEscape(s.program || '-')} &bull; ${safeEscape(s.halaqah || '-')}</div>
+              <div><strong>Wali:</strong> ${safeEscape(s.namaWali || '-')}</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="pilihAnandaDariList('${safeEscape(s.nis)}')" style="width:100%; font-weight:700; padding:9px 12px; font-size:12.5px; border-radius:8px; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <span>Buka Rapor Ananda Ini</span> →
+          </button>
+        </div>
+      `).join('');
+
+      card.style.display = 'block';
+      card.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function pilihAnandaDariList(nis) {
+      const santri = portalSantri.find(s => s.nis === nis);
+      if (!santri) return;
+      const multipleCard = document.getElementById('multipleMatchesCard');
+      if (multipleCard) multipleCard.style.display = 'none';
+      sessionStorage.setItem('sitahfidz_wali_nis', santri.nis);
+      showSantriData(santri);
+    }
+
+    function showSantriData(santri) {
+      const resultCard = document.getElementById('resultCard');
+      const verifiedBar = document.getElementById('verifiedBar');
+      const notFoundAlert = document.getElementById('notFoundAlert');
+      const loginCard = document.getElementById('loginWaliCard');
+      const multipleCard = document.getElementById('multipleMatchesCard');
+
+      if (notFoundAlert) notFoundAlert.style.display = 'none';
+      if (multipleCard) multipleCard.style.display = 'none';
+      if (verifiedBar) verifiedBar.style.display = 'flex';
+      const elNama = document.getElementById('verifiedSantriNama');
+      const elNis = document.getElementById('verifiedSantriNis');
+      if (elNama) elNama.textContent = santri.nama;
+      if (elNis) elNis.textContent = santri.nis;
+
+      if (loginCard) loginCard.style.display = 'none';
+
+      renderRaporSantri(santri);
+      if (resultCard) {
+        resultCard.style.display = 'block';
+        resultCard.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function logoutWali() {
+      sessionStorage.removeItem('sitahfidz_wali_nis');
+      const resultCard = document.getElementById('resultCard');
+      if (resultCard) resultCard.style.display = 'none';
+      const verifiedBar = document.getElementById('verifiedBar');
+      if (verifiedBar) verifiedBar.style.display = 'none';
+      const notFoundAlert = document.getElementById('notFoundAlert');
+      if (notFoundAlert) notFoundAlert.style.display = 'none';
+      const multipleCard = document.getElementById('multipleMatchesCard');
+      if (multipleCard) multipleCard.style.display = 'none';
+      const loginCard = document.getElementById('loginWaliCard');
+      if (loginCard) {
+        loginCard.style.display = 'block';
+        const inputNis = document.getElementById('inputNis');
+        const inputWa = document.getElementById('inputWa');
+        if (inputNis) inputNis.value = '';
+        if (inputWa) inputWa.value = '';
+        if (inputNis) inputNis.focus();
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       // Header settings
       const nameEl = document.getElementById('portalPondokName');
@@ -428,8 +704,53 @@
       if (footerEl) footerEl.textContent = portalSettings.namaPondok || DEFAULT_SETTINGS.namaPondok;
 
       if (portalSettings.logoPondok) {
-        document.getElementById('portalLogoWrap').innerHTML = `<img src="${portalSettings.logoPondok}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px; background:transparent;">`;
+        const logoWrap = document.getElementById('portalLogoWrap');
+        if (logoWrap) {
+          logoWrap.innerHTML = `<img src="${portalSettings.logoPondok}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px; background:transparent;">`;
+        }
       }
+
+      // Check URL query parameters (e.g. from homepage quick-search or direct links)
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const qParam = urlParams.get('q') || '';
+        const nisParam = urlParams.get('nis') || '';
+        const namaParam = urlParams.get('nama') || '';
+        const waParam = urlParams.get('wa') || '';
+
+        const inputIdentifier = document.getElementById('inputNis');
+        const inputWa = document.getElementById('inputWa');
+
+        if (waParam && inputWa) {
+          inputWa.value = waParam;
+        }
+
+        if (nisParam) {
+          setSearchMode('nis');
+          if (inputIdentifier) inputIdentifier.value = nisParam;
+        } else if (namaParam) {
+          setSearchMode('nama');
+          if (inputIdentifier) inputIdentifier.value = namaParam;
+        } else if (qParam) {
+          // Auto detect if query looks like NIS digits or Name letters
+          const isAllDigits = /^\d+$/.test(qParam.trim());
+          if (isAllDigits) {
+            setSearchMode('nis');
+          } else {
+            setSearchMode('nama');
+          }
+          if (inputIdentifier) inputIdentifier.value = qParam.trim();
+        }
+
+        // If both query/identifier and WA number are in URL, auto verify
+        const identVal = (nisParam || namaParam || qParam || '').trim();
+        if (identVal && waParam) {
+          verifikasiAksesWali(identVal, waParam);
+          return;
+        } else if (identVal && inputWa) {
+          inputWa.focus();
+        }
+      } catch (err) {}
 
       // Check session
       const savedNis = sessionStorage.getItem('sitahfidz_wali_nis');
@@ -462,86 +783,6 @@
         }
       }
       requestAnimationFrame(update);
-    }
-
-    function handleCariSantri(e) {
-      e.preventDefault();
-      const inputNis = document.getElementById('inputNis').value.trim();
-      const inputWa = document.getElementById('inputWa').value.trim();
-      verifikasiAksesWali(inputNis, inputWa);
-    }
-
-    function verifikasiAksesWali(nis, wa) {
-      const cleanNis = nis.replace(/\D/g, '');
-      const cleanWa = wa.replace(/\D/g, '');
-
-      const notFoundAlert = document.getElementById('notFoundAlert');
-      const resultCard = document.getElementById('resultCard');
-      const verifiedBar = document.getElementById('verifiedBar');
-
-      notFoundAlert.style.display = 'none';
-
-      if (!cleanNis || !cleanWa) {
-        notFoundAlert.style.display = 'block';
-        return;
-      }
-
-      // Match student by exact NIS AND registered WhatsApp number
-      const matched = portalSantri.find(s => {
-        const sNis = (s.nis || '').replace(/\D/g, '');
-        const sWa = (s.noHpWali || '').replace(/\D/g, '');
-        if (sNis !== cleanNis) return false;
-        
-        // WA match: full match, ends with, or input ends with
-        const waMatch = sWa === cleanWa || sWa.endsWith(cleanWa) || cleanWa.endsWith(sWa);
-        return waMatch;
-      });
-
-      if (!matched) {
-        resultCard.style.display = 'none';
-        verifiedBar.style.display = 'none';
-        notFoundAlert.style.display = 'block';
-        return;
-      }
-
-      // Save session
-      sessionStorage.setItem('sitahfidz_wali_nis', matched.nis);
-      showSantriData(matched);
-    }
-
-    function showSantriData(santri) {
-      const resultCard = document.getElementById('resultCard');
-      const verifiedBar = document.getElementById('verifiedBar');
-      const notFoundAlert = document.getElementById('notFoundAlert');
-      const loginCard = document.getElementById('loginWaliCard');
-
-      notFoundAlert.style.display = 'none';
-      if (verifiedBar) verifiedBar.style.display = 'flex';
-      const elNama = document.getElementById('verifiedSantriNama');
-      const elNis = document.getElementById('verifiedSantriNis');
-      if (elNama) elNama.textContent = santri.nama;
-      if (elNis) elNis.textContent = santri.nis;
-
-      if (loginCard) loginCard.style.display = 'none';
-
-      renderRaporSantri(santri);
-      resultCard.style.display = 'block';
-      resultCard.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function logoutWali() {
-      sessionStorage.removeItem('sitahfidz_wali_nis');
-      document.getElementById('resultCard').style.display = 'none';
-      const verifiedBar = document.getElementById('verifiedBar');
-      if (verifiedBar) verifiedBar.style.display = 'none';
-      const notFoundAlert = document.getElementById('notFoundAlert');
-      if (notFoundAlert) notFoundAlert.style.display = 'none';
-      const loginCard = document.getElementById('loginWaliCard');
-      if (loginCard) {
-        loginCard.style.display = 'block';
-        document.getElementById('inputNis').value = '';
-        document.getElementById('inputWa').value = '';
-      }
     }
 
     function renderRaporSantri(s) {

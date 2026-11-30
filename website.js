@@ -2550,10 +2550,42 @@ function handleFormPSB(e) {
     alamat: alamat,
     tanggalDaftar: tglDaftar,
     status: "Menunggu Seleksi",
-    adaBerkas: Boolean(fotoKK || fotoKTP || fotoSantri || fotoAkta)
+    adaBerkas: Boolean(fotoKK || fotoKTP || fotoSantri || fotoAkta),
+    fotoSantri: fotoSantri,
+    fotoKK: fotoKK,
+    fotoKTP: fotoKTP,
+    fotoAkta: fotoAkta
   };
 
   WebState.psbPendaftar.unshift(pendaftar);
+
+  // Simpan data pendaftar lokal
+  saveWebStorage();
+  updatePendaftarCount();
+
+  // Sinkronisasi otomatis ke Firebase Cloud Firestore secara atomik (tidak menimpa data pengurus lain)
+  try {
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+      const db = firebase.firestore();
+      // 1. Simpan dokumen lengkap dengan berkas foto ke koleksi psb_submissions
+      db.collection('psb_submissions').doc(regNo).set(pendaftar, { merge: true })
+        .catch(err => console.warn('Firestore psb_submissions write error:', err));
+
+      // 2. Simpan metadata ringkas ke dokumen sitahfidz_data/main (tanpa base64 berat) agar admin dapat notifikasi
+      const lightPendaftar = {
+        ...pendaftar,
+        fotoSantri: fotoSantri ? 'ada' : '',
+        fotoKK: fotoKK ? 'ada' : '',
+        fotoKTP: fotoKTP ? 'ada' : '',
+        fotoAkta: fotoAkta ? 'ada' : ''
+      };
+      db.collection('sitahfidz_data').doc('main').set({
+        psbPendaftar: firebase.firestore.FieldValue.arrayUnion(lightPendaftar)
+      }, { merge: true }).catch(err => console.warn('Firestore main psbPendaftar sync error:', err));
+    }
+  } catch (errCloud) {
+    console.warn('PSB cloud sync exception:', errCloud);
+  }
 
   // Alumni Data (Kosongkan data contoh/dummy bawaan)
   try {
@@ -2573,9 +2605,6 @@ function handleFormPSB(e) {
   } catch (e) {
     WebState.alumni = [];
   }
-
-  saveWebStorage();
-  updatePendaftarCount();
 
   // Automatic Google Sheets + Google Drive sync if configured
   if (WebState.settings.googleSheetUrl) {

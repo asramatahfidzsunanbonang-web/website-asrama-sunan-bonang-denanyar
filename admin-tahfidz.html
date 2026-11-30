@@ -6,6 +6,53 @@
   <title>SiTahfidz - Sistem Presensi & Hasil Setoran Hafalan Santri</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
+  <style>
+    .btn-dok-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-dok-pill.ada {
+      background: #ecfdf5;
+      color: #047857;
+      border-color: #a7f3d0;
+    }
+    .btn-dok-pill.ada:hover {
+      background: #059669;
+      color: #ffffff;
+      border-color: #047857;
+      transform: translateY(-1px);
+    }
+    .btn-dok-pill.kosong {
+      background: #f1f5f9;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+      cursor: default;
+    }
+    .psb-doc-preview-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+    .psb-doc-preview-card:hover {
+      border-color: #0284c7;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.15);
+    }
+  </style>
 </head>
 <body>
 
@@ -189,6 +236,11 @@
       <button class="nav-tab-btn" data-category="sistem" onclick="switchTab('website')">
         <span class="nav-tab-icon">🌐</span>
         <span>Web Pondok &amp; Narasi Profil</span>
+      </button>
+      <button class="nav-tab-btn" data-category="sistem" id="navBtnPsb" onclick="switchTab('psb')">
+        <span class="nav-tab-icon">📝</span>
+        <span>Pendaftaran Santri (PSB)</span>
+        <span class="nav-tab-pill" id="pillTotalPsb" style="background:#fef3c7; color:#b45309; font-weight:800;">0</span>
       </button>
     </aside>
 
@@ -3075,6 +3127,152 @@
         </div>
       </section>
 
+      <!-- ================= 10. TAB PENDAFTARAN SANTRI BARU (PSB ONLINE) - KHUSUS ADMIN UTAMA ================= -->
+      <section id="pane-psb" class="tab-pane">
+        <!-- Header Section -->
+        <div class="panel-box" style="margin-bottom: 20px; background: linear-gradient(135deg, #065f46 0%, #047857 60%, #022c22 100%); color: #ffffff; border-radius: 16px; padding: 22px 24px; box-shadow: 0 10px 25px -5px rgba(6, 95, 70, 0.3);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+            <div>
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
+                <span style="font-size: 26px;">📝</span>
+                <h2 style="font-size: 22px; font-weight: 800; margin: 0; color: #ffffff;">
+                  Pendaftaran Calon Santri Baru (PSB Online)
+                </h2>
+                <span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 800; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid #fde68a;">
+                  👑 Akses Khusus Administrator Utama
+                </span>
+              </div>
+              <p style="font-size: 13px; color: #d1fae5; margin: 0; max-width: 780px; line-height: 1.5;">
+                Pusat verifikasi berkas dokumen KK, KTP &amp; Akta, seleksi santri, kontak langsung WhatsApp orang tua, dan ekspor data resmi ke format Excel (.xlsx).
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm btn-gold" onclick="eksporPsbExcel()" style="font-weight: 800; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);">
+                <span>📊</span> Unduh Excel (.xlsx)
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="openModalTambahPsbManual()" style="font-weight: 700; padding: 8px 14px; background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.35); color: #fff; border-radius: 8px;">
+                <span>➕</span> Input Offline / Manual
+              </button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="refreshPsbData()" title="Muat ulang & Sinkronkan Data" style="padding: 8px 12px; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); color: #fff; border-radius: 8px;">
+                <span>🔄</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Stat Counter Cards -->
+        <div class="stat-cards-grid" style="margin-bottom: 20px;">
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Total Pendaftar</span>
+              <div class="stat-icon-wrap" style="background:#e0f2fe; color:#0369a1;">📋</div>
+            </div>
+            <div class="stat-card-value" id="psbStatTotal">0</div>
+            <div class="stat-card-footer" style="color:#64748b; font-size:11.5px;">Calon santri putra &amp; putri terdaftar</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Menunggu Seleksi</span>
+              <div class="stat-icon-wrap" style="background:#fef3c7; color:#b45309;">⏳</div>
+            </div>
+            <div class="stat-card-value" id="psbStatMenunggu" style="color:#b45309;">0</div>
+            <div class="stat-card-footer" style="color:#64748b; font-size:11.5px;">Perlu dijadwalkan tes / wawancara</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Lolos &amp; Diterima</span>
+              <div class="stat-icon-wrap" style="background:#ecfdf5; color:#047857;">✅</div>
+            </div>
+            <div class="stat-card-value" id="psbStatDiterima" style="color:#047857;">0</div>
+            <div class="stat-card-footer" style="color:#64748b; font-size:11.5px;">Siap menjadi santri baru aktif</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-title">Berkas Dokumen Lengkap</span>
+              <div class="stat-icon-wrap" style="background:#f3e8ff; color:#7e22ce;">📁</div>
+            </div>
+            <div class="stat-card-value" id="psbStatBerkasLengkap" style="color:#7e22ce;">0</div>
+            <div class="stat-card-footer" style="color:#64748b; font-size:11.5px;">Sudah unggah Foto, KK, KTP &amp; Akta</div>
+          </div>
+        </div>
+
+        <!-- Filter & Search Toolbar Card -->
+        <div class="panel-box" style="margin-bottom: 20px; padding: 18px 20px; border-radius: 14px;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: flex-end;">
+            <div style="grid-column: span 1 / -1;">
+              <label style="font-size: 11.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">
+                🔍 Pencarian Data Calon Santri:
+              </label>
+              <input type="text" id="inputCariPsb" class="form-control" placeholder="Ketik nama calon santri, NISN, NIK, No. KK, No. Registrasi, nama orang tua..." oninput="filterPsbTable()" style="font-size: 13px; padding: 9px 14px; width: 100%;">
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Status Seleksi:</label>
+              <select id="filterPsbStatus" class="form-control" onchange="filterPsbTable()" style="font-size: 12.5px; padding: 7px 10px;">
+                <option value="">-- Semua Status --</option>
+                <option value="Menunggu Seleksi">Menunggu Seleksi</option>
+                <option value="Lolos Seleksi">Lolos Seleksi</option>
+                <option value="Diterima">Diterima</option>
+                <option value="Tidak Lolos">Tidak Lolos</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Jenis Kelamin:</label>
+              <select id="filterPsbJk" class="form-control" onchange="filterPsbTable()" style="font-size: 12.5px; padding: 7px 10px;">
+                <option value="">-- Semua (Putra &amp; Putri) --</option>
+                <option value="L">Laki-laki (Putra)</option>
+                <option value="P">Perempuan (Putri)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Kelengkapan Berkas Dokumen:</label>
+              <select id="filterPsbBerkas" class="form-control" onchange="filterPsbTable()" style="font-size: 12.5px; padding: 7px 10px;">
+                <option value="">-- Semua Berkas --</option>
+                <option value="lengkap">✓ Lengkap (Foto, KK, KTP, Akta)</option>
+                <option value="belum">⏳ Belum Lengkap</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11.5px; font-weight: 700; color: #475569; display: block; margin-bottom: 4px;">Sekolah Mitra Tujuan:</label>
+              <select id="filterPsbSekolah" class="form-control" onchange="filterPsbTable()" style="font-size: 12.5px; padding: 7px 10px;">
+                <option value="">-- Semua Sekolah Formal --</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabel Pendaftar Calon Santri -->
+        <div class="panel-box" style="padding: 0; overflow: hidden; border-radius: 14px; margin-bottom: 24px;">
+          <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: #f8fafc;">
+            <div style="font-size: 13.5px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+              <span>📋</span> Daftar Calon Santri Masuk (<span id="countFilteredPsb">0</span> Data)
+            </div>
+            <div style="font-size: 12px; color: #64748b;">
+              💡 <em>Klik tombol dokumen untuk melihat foto KK / KTP / Akta langsung.</em>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table" style="width: 100%; border-collapse: collapse; margin: 0;">
+              <thead>
+                <tr style="background: #f1f5f9; font-size: 12px;">
+                  <th style="width: 40px; text-align: center;">No</th>
+                  <th>No. Registrasi &amp; Tanggal</th>
+                  <th>Calon Santri</th>
+                  <th>Identitas Resmi (NIK / KK / NISN)</th>
+                  <th>Sekolah Tujuan &amp; Riwayat Hafalan</th>
+                  <th>Wali Santri &amp; Kontak</th>
+                  <th>Berkas Dokumen</th>
+                  <th>Status Seleksi</th>
+                  <th style="width: 120px; text-align: center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tablePsbBody">
+                <!-- Injected dynamically by renderPsbTable() -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -4665,6 +4863,206 @@
         <span style="font-size:12px; color:#64748b;" id="totalUstadzKelolaInfo">Total: 22 Asatidz</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="tutupModalKelolaUstadz()">Tutup</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DETAIL PENDAFTAR PSB & BERKAS DOKUMEN ================= -->
+  <div class="modal-overlay" id="modalDetailPsb" onclick="closeModalDetailPsb(event)">
+    <div class="modal-box modal-lg" onclick="event.stopPropagation()" style="max-width: 900px; width: 94%; max-height: 92vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #fff; padding: 16px 22px; border-radius: 14px 14px 0 0;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 24px;">👤</span>
+          <div>
+            <h3 style="font-size: 17px; font-weight: 800; margin: 0; color: #fff;" id="detPsbNamaHeader">
+              Detail Pendaftaran Santri Baru
+            </h3>
+            <div style="font-size: 12px; color: #a7f3d0; margin-top: 2px;" id="detPsbRegHeader">
+              No. Registrasi: -
+            </div>
+          </div>
+        </div>
+        <button type="button" class="btn-close-modal" onclick="closeModalDetailPsb()" style="background: rgba(255,255,255,0.2); border: none; color: #fff; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding: 22px; overflow-y: auto; flex: 1;">
+        <div id="detPsbContent">
+          <!-- Injected dynamically by openModalDetailPsb() -->
+        </div>
+      </div>
+
+      <div class="modal-footer" style="padding: 14px 22px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div id="detPsbFooterStatusWrap" style="display: flex; align-items: center; gap: 8px;">
+          <!-- Inline update status button -->
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalDetailPsb()">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL LIGHTBOX PREVIEW DOKUMEN (KK / KTP / AKTA / FOTO) ================= -->
+  <div class="modal-overlay" id="modalPreviewDokumenPsb" onclick="closeModalPreviewDokumenPsb(event)" style="z-index: 99999; background: rgba(0, 0, 0, 0.88);">
+    <div style="position: relative; max-width: 900px; width: 92%; max-height: 94vh; display: flex; flex-direction: column; background: #0f172a; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.7);" onclick="event.stopPropagation()">
+      <div style="padding: 12px 18px; background: #1e293b; color: #fff; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155;">
+        <div style="font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px;" id="dokPreviewTitle">
+          <span>📄</span> Pratinjau Dokumen
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="btn btn-sm btn-primary" onclick="unduhDokumenPreview()" style="font-size: 11.5px; padding: 4px 12px; font-weight: 700;">
+            ⬇️ Unduh File
+          </button>
+          <button type="button" onclick="closeModalPreviewDokumenPsb()" style="background: rgba(255,255,255,0.15); border: none; color: #fff; border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font-size: 14px;">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div style="padding: 16px; display: flex; align-items: center; justify-content: center; overflow: auto; min-height: 360px; max-height: 80vh; background: #020617;">
+        <img id="dokPreviewImage" src="" alt="Pratinjau Dokumen" style="max-width: 100%; max-height: 76vh; object-fit: contain; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);">
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL TAMBAH PENDAFTAR OFFLINE / MANUAL ================= -->
+  <div class="modal-overlay" id="modalTambahPsbManual" onclick="closeModalTambahPsbManual(event)">
+    <div class="modal-box modal-lg" onclick="event.stopPropagation()" style="max-width: 780px; width: 94%; max-height: 92vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="background: #065f46; color: #fff; padding: 14px 20px;">
+        <h3 class="modal-title" style="color: #fff; font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
+          <span>➕</span> Input Data Calon Santri Baru (Pendaftaran Offline / Kantor)
+        </h3>
+        <button type="button" class="btn-close-modal" onclick="closeModalTambahPsbManual()" style="color: #fff;">✕</button>
+      </div>
+      <form id="formTambahPsbManual" onsubmit="handleSimpanPsbManual(event)" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+        <div class="modal-body" style="padding: 20px; overflow-y: auto; flex: 1;">
+          <!-- 1. Calon Santri -->
+          <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin-bottom: 12px;">
+            1. Data Pribadi Calon Santri
+          </h4>
+          <div class="form-row">
+            <div class="form-col form-group" style="flex: 2;">
+              <label class="form-label">Nama Lengkap Santri <span style="color:red;">*</span></label>
+              <input type="text" id="manualPsbNama" class="form-control" required placeholder="Nama sesuai KK / Akta...">
+            </div>
+            <div class="form-col form-group" style="flex: 1;">
+              <label class="form-label">Nama Panggilan</label>
+              <input type="text" id="manualPsbNamaPanggilan" class="form-control" placeholder="Panggilan...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">No. Kartu Keluarga (KK) <span style="color:red;">*</span></label>
+              <input type="text" id="manualPsbNoKk" class="form-control" maxlength="16" placeholder="16 digit No. KK..." required>
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">NIK Santri <span style="color:red;">*</span></label>
+              <input type="text" id="manualPsbNik" class="form-control" maxlength="16" placeholder="16 digit NIK..." required>
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">NISN Santri</label>
+              <input type="text" id="manualPsbNisn" class="form-control" maxlength="10" placeholder="10 digit NISN...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Jenis Kelamin <span style="color:red;">*</span></label>
+              <select id="manualPsbJK" class="form-control" required>
+                <option value="L">Laki-laki (Putra)</option>
+                <option value="P">Perempuan (Putri)</option>
+              </select>
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Tempat Lahir</label>
+              <input type="text" id="manualPsbTempatLahir" class="form-control" placeholder="Kota lahir...">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Tanggal Lahir</label>
+              <input type="date" id="manualPsbTanggalLahir" class="form-control">
+            </div>
+          </div>
+
+          <!-- 2. Pendidikan -->
+          <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin: 16px 0 12px 0;">
+            2. Sekolah Formal &amp; Riwayat Hafalan
+          </h4>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Asal Sekolah</label>
+              <input type="text" id="manualPsbAsalSekolah" class="form-control" placeholder="SD/MI/SMP asal...">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Pilihan Sekolah Formal Mitra <span style="color:red;">*</span></label>
+              <select id="manualPsbSekolahTujuan" class="form-control" required>
+                <option value="MTsN 4 Denanyar">MTsN 4 Denanyar Jombang</option>
+                <option value="MTs Mamba'ul Ma'arif">MTs Mamba'ul Ma'arif</option>
+                <option value="SMP Mamba'ul Ma'arif">SMP Mamba'ul Ma'arif</option>
+                <option value="MAN 4 Denanyar">MAN 4 Denanyar Jombang</option>
+                <option value="MA Mamba'ul Ma'arif">MA Mamba'ul Ma'arif</option>
+                <option value="SMK Bisri Syansuri">SMK Bisri Syansuri</option>
+              </select>
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Status Daftar Sekolah</label>
+              <select id="manualPsbStatusSekolah" class="form-control">
+                <option value="Belum Mendaftar">Belum Mendaftar</option>
+                <option value="Sudah Mendaftar Formal">Sudah Mendaftar Formal</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Riwayat Hafalan Al-Qur'an Sebelumnya</label>
+            <input type="text" id="manualPsbRiwayatHafalan" class="form-control" placeholder="Contoh: Juz 30 / Belum pernah / 3 Juz...">
+          </div>
+
+          <!-- 3. Wali -->
+          <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin: 16px 0 12px 0;">
+            3. Data Orang Tua / Wali
+          </h4>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Nama Ayah</label>
+              <input type="text" id="manualPsbNamaAyah" class="form-control" placeholder="Nama ayah kandung...">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Pekerjaan Ayah</label>
+              <input type="text" id="manualPsbPekerjaanAyah" class="form-control" placeholder="Pekerjaan...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Nama Ibu</label>
+              <input type="text" id="manualPsbNamaIbu" class="form-control" placeholder="Nama ibu kandung...">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Pekerjaan Ibu</label>
+              <input type="text" id="manualPsbPekerjaanIbu" class="form-control" placeholder="Pekerjaan...">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">No. WhatsApp Wali <span style="color:red;">*</span></label>
+              <input type="text" id="manualPsbNoWa" class="form-control" required placeholder="Contoh: 08123456789">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Status Seleksi Awal</label>
+              <select id="manualPsbStatusSeleksi" class="form-control">
+                <option value="Menunggu Seleksi">Menunggu Seleksi</option>
+                <option value="Lolos Seleksi">Lolos Seleksi</option>
+                <option value="Diterima">Diterima</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Alamat Lengkap</label>
+            <textarea id="manualPsbAlamat" class="form-control" rows="2" placeholder="Desa, Kecamatan, Kabupaten/Kota, Provinsi..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer" style="padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalTambahPsbManual()">Batal</button>
+          <button type="submit" class="btn btn-primary btn-sm" style="font-weight: 700; background: #059669; border-color: #047857;">💾 Simpan Data Pendaftar</button>
+        </div>
+      </form>
     </div>
   </div>
 

@@ -14,7 +14,8 @@ const STORAGE_KEYS = {
   PELANGGARAN: 'sitahfidz_pelanggaran',
   PERIZINAN: 'sitahfidz_perizinan',
   UBUDIYAH_JAMAAH: 'sitahfidz_ubudiyah_jamaah',
-  UBUDIYAH_EKSKUL: 'sitahfidz_ubudiyah_ekskul'
+  UBUDIYAH_EKSKUL: 'sitahfidz_ubudiyah_ekskul',
+  PSB: 'psb_pendaftar_list'
 };
 
 // Global in-memory state
@@ -30,6 +31,7 @@ let AppState = {
   perizinan: [],
   ubudiyahJamaah: [],
   ubudiyahEkskul: [],
+  psbPendaftar: [],
   currentTab: 'dashboard',
   currentNavCategory: 'all',
   selectedAbsensiUstadz: '',
@@ -338,6 +340,18 @@ function initStorage() {
   const savedEkskul = localStorage.getItem(STORAGE_KEYS.UBUDIYAH_EKSKUL);
   AppState.ubudiyahEkskul = (savedEkskul ? JSON.parse(savedEkskul) : []).filter(u => u && u.id && !isDummyEkskulId(u.id) && !isDummySantriId(u.santriId));
 
+  const savedPsb = localStorage.getItem(STORAGE_KEYS.PSB);
+  if (savedPsb !== null) {
+    try {
+      AppState.psbPendaftar = JSON.parse(savedPsb);
+      if (!Array.isArray(AppState.psbPendaftar)) AppState.psbPendaftar = [];
+    } catch (e) {
+      AppState.psbPendaftar = [];
+    }
+  } else {
+    AppState.psbPendaftar = [];
+  }
+
   saveToStorage();
 
   // Auto-heal logo pondok jika memiliki latar belakang hitam sisa ekspor JPEG lama
@@ -365,6 +379,7 @@ function saveToStorage() {
   localStorage.setItem(STORAGE_KEYS.PERIZINAN, JSON.stringify(AppState.perizinan));
   localStorage.setItem(STORAGE_KEYS.UBUDIYAH_JAMAAH, JSON.stringify(AppState.ubudiyahJamaah));
   localStorage.setItem(STORAGE_KEYS.UBUDIYAH_EKSKUL, JSON.stringify(AppState.ubudiyahEkskul));
+  localStorage.setItem(STORAGE_KEYS.PSB, JSON.stringify(AppState.psbPendaftar || []));
 
   if (typeof pushLocalToCloud === 'function') {
     pushLocalToCloud();
@@ -448,7 +463,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
   ADMIN: [
     'dashboard', 'santri', 'absensi', 'setoran', 'absensi-ustadz', 'ujian', 'wisuda',
     'mutabaah', 'laporan', 'keamanan-pelanggaran', 'keamanan-perizinan', 'keamanan-rekap',
-    'ubudiyah-jamaah', 'ubudiyah-ekskul', 'ubudiyah-rekap', 'pengaturan', 'website'
+    'ubudiyah-jamaah', 'ubudiyah-ekskul', 'ubudiyah-rekap', 'pengaturan', 'website', 'psb'
   ],
   PENDIDIKAN: [
     'dashboard', 'santri', 'absensi', 'setoran', 'absensi-ustadz', 'ujian', 'wisuda', 'mutabaah', 'laporan'
@@ -486,6 +501,12 @@ function switchTab(tabId) {
       UBUDIYAH: 'Pengurus Ubudiyah'
     };
     showToast(`⚠️ Akses Dibatasi: Peran ${roleNames[role] || role} tidak memiliki izin untuk membuka fitur ini.`, "warning");
+    return;
+  }
+
+  // Khusus fitur PSB hanya untuk Admin Utama
+  if (tabId === 'psb' && role !== 'ADMIN') {
+    showToast("⚠️ Akses Ditolak: Fitur Pendaftaran Santri Baru (PSB) hanya dapat diakses oleh Administrator Utama.", "warning");
     return;
   }
 
@@ -542,6 +563,7 @@ function switchTab(tabId) {
   if (tabId === 'ubudiyah-rekap') renderRekapUbudiyah();
   if (tabId === 'pengaturan') renderPengaturanTab();
   if (tabId === 'website') renderWebManager();
+  if (tabId === 'psb') renderPsbTable();
 
   updateNavPills();
 }
@@ -619,6 +641,12 @@ function updateNavPills() {
   if (pillSiap) {
     pillSiap.textContent = `${siapWisudaCount} Siap`;
     pillSiap.style.display = siapWisudaCount > 0 ? 'inline-block' : 'none';
+  }
+
+  // Total pendaftar PSB
+  const pillPsb = document.getElementById('pillTotalPsb');
+  if (pillPsb) {
+    pillPsb.textContent = (AppState.psbPendaftar || []).length;
   }
 }
 
@@ -13064,3 +13092,852 @@ function prosesImportAlumniExcelAdmin(e) {
   };
   reader.readAsBinaryString(file);
 }
+
+// ========================================================
+// CONTROLLER: PENDAFTARAN SANTRI BARU (PSB ONLINE)
+// Khusus Akses: Administrator Utama
+// ========================================================
+
+let currentDokPreviewSrc = '';
+let currentDokPreviewFilename = 'dokumen-santri.jpg';
+
+function renderPsbTable() {
+  const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
+  if (role !== 'ADMIN') {
+    showToast("⚠️ Akses Ditolak: Fitur PSB hanya dapat dibuka oleh Administrator Utama.", "warning");
+    switchTab('dashboard');
+    return;
+  }
+
+  // Muat ulang data terbaru dari LocalStorage
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PSB);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        AppState.psbPendaftar = parsed;
+      }
+    }
+  } catch (e) {
+    console.warn("Gagal memuat PSB dari storage:", e);
+  }
+
+  const list = AppState.psbPendaftar || [];
+
+  // Update Stat Cards
+  const elTotal = document.getElementById('psbStatTotal');
+  const elMenunggu = document.getElementById('psbStatMenunggu');
+  const elDiterima = document.getElementById('psbStatDiterima');
+  const elBerkas = document.getElementById('psbStatBerkasLengkap');
+
+  const total = list.length;
+  const menunggu = list.filter(p => !p.status || p.status === 'Menunggu Seleksi').length;
+  const diterima = list.filter(p => p.status === 'Diterima' || p.status === 'Lolos Seleksi').length;
+  const berkasLengkap = list.filter(p => Boolean(p.fotoSantri && p.fotoKK && p.fotoKTP && p.fotoAkta)).length;
+
+  if (elTotal) elTotal.textContent = total;
+  if (elMenunggu) elMenunggu.textContent = menunggu;
+  if (elDiterima) elDiterima.textContent = diterima;
+  if (elBerkas) elBerkas.textContent = berkasLengkap;
+
+  // Update Sidebar Pill
+  const pillPsb = document.getElementById('pillTotalPsb');
+  if (pillPsb) pillPsb.textContent = total;
+
+  // Populate opsi sekolah di filter jika belum ada
+  populateFilterSekolahPsb();
+
+  // Render isi tabel
+  filterPsbTable();
+}
+
+function populateFilterSekolahPsb() {
+  const select = document.getElementById('filterPsbSekolah');
+  if (!select) return;
+
+  const currentVal = select.value;
+  const defaultSekolah = [
+    "MTsN 4 Denanyar",
+    "MTs Mamba'ul Ma'arif",
+    "SMP Mamba'ul Ma'arif",
+    "MAN 4 Denanyar",
+    "MA Mamba'ul Ma'arif",
+    "SMK Bisri Syansuri"
+  ];
+
+  // Gabungkan dengan sekolah yang terdaftar di pendaftar
+  const setSekolah = new Set(defaultSekolah);
+  (AppState.psbPendaftar || []).forEach(p => {
+    const s = p.sekolahTujuan || p.programPilihan;
+    if (s && s.trim()) setSekolah.add(s.trim());
+  });
+
+  let html = '<option value="">-- Semua Sekolah Formal --</option>';
+  Array.from(setSekolah).sort().forEach(s => {
+    html += `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`;
+  });
+
+  select.innerHTML = html;
+  if (currentVal) select.value = currentVal;
+}
+
+function filterPsbTable() {
+  const tbody = document.getElementById('tablePsbBody');
+  const countEl = document.getElementById('countFilteredPsb');
+  if (!tbody) return;
+
+  const q = (document.getElementById('inputCariPsb')?.value || '').trim().toLowerCase();
+  const filterStatus = document.getElementById('filterPsbStatus')?.value || '';
+  const filterJk = document.getElementById('filterPsbJk')?.value || '';
+  const filterBerkas = document.getElementById('filterPsbBerkas')?.value || '';
+  const filterSekolah = document.getElementById('filterPsbSekolah')?.value || '';
+
+  const list = AppState.psbPendaftar || [];
+
+  const filtered = list.filter((p, idx) => {
+    // Search query
+    if (q) {
+      const strSearch = [
+        p.noRegistrasi, p.nama, p.namaPanggilan, p.nik, p.noKk, p.nisn,
+        p.asalSekolah, p.sekolahTujuan, p.programPilihan,
+        p.namaAyah, p.namaIbu, p.namaWali, p.noWaWali, p.alamat
+      ].filter(Boolean).join(' ').toLowerCase();
+
+      if (!strSearch.includes(q)) return false;
+    }
+
+    // Status seleksi
+    if (filterStatus) {
+      const s = p.status || 'Menunggu Seleksi';
+      if (s !== filterStatus) return false;
+    }
+
+    // Jenis kelamin
+    if (filterJk) {
+      if ((p.jenisKelamin || 'L') !== filterJk) return false;
+    }
+
+    // Kelengkapan berkas
+    if (filterBerkas === 'lengkap') {
+      const isLengkap = Boolean(p.fotoSantri && p.fotoKK && p.fotoKTP && p.fotoAkta);
+      if (!isLengkap) return false;
+    } else if (filterBerkas === 'belum') {
+      const isLengkap = Boolean(p.fotoSantri && p.fotoKK && p.fotoKTP && p.fotoAkta);
+      if (isLengkap) return false;
+    }
+
+    // Sekolah tujuan
+    if (filterSekolah) {
+      const s = p.sekolahTujuan || p.programPilihan || '';
+      if (!s.toLowerCase().includes(filterSekolah.toLowerCase())) return false;
+    }
+
+    return true;
+  });
+
+  if (countEl) countEl.textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9" style="text-align: center; padding: 40px 20px; color: #64748b;">
+          <div style="font-size: 32px; margin-bottom: 8px;">📭</div>
+          <strong style="font-size: 14px; color: #334155;">Tidak ada data calon santri yang cocok.</strong>
+          <p style="font-size: 12px; margin: 4px 0 0 0;">Coba sesuaikan kata kunci pencarian atau ubah filter di atas.</p>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((p, displayIdx) => {
+    // Cari index asli di AppState.psbPendaftar
+    const realIdx = list.indexOf(p);
+    const regNo = escapeHtml(p.noRegistrasi || `PSB-${displayIdx + 1}`);
+    const tglDaftar = p.tanggalDaftar ? formatTanggalIndo(p.tanggalDaftar) : '-';
+
+    // Status badge style
+    let statusBadge = '';
+    const st = p.status || 'Menunggu Seleksi';
+    if (st === 'Diterima') {
+      statusBadge = '<span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:800;">✓ Diterima</span>';
+    } else if (st === 'Lolos Seleksi') {
+      statusBadge = '<span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:800;">⭐ Lolos Seleksi</span>';
+    } else if (st === 'Tidak Lolos') {
+      statusBadge = '<span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; font-weight:700;">✕ Tidak Lolos</span>';
+    } else {
+      statusBadge = '<span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-weight:700;">⏳ Menunggu Seleksi</span>';
+    }
+
+    // Gender badge
+    const jkBadge = p.jenisKelamin === 'P'
+      ? '<span class="badge" style="background:#fce7f3; color:#be185d; font-size:11px;">🧕 Putri</span>'
+      : '<span class="badge" style="background:#e0e7ff; color:#3730a3; font-size:11px;">👳 Putra</span>';
+
+    // Berkas pills
+    const hasFoto = Boolean(p.fotoSantri);
+    const hasKk = Boolean(p.fotoKK);
+    const hasKtp = Boolean(p.fotoKTP);
+    const hasAkta = Boolean(p.fotoAkta);
+
+    const btnFoto = hasFoto
+      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoSantri', 'Pas Foto 3x4 - ${escapeHtml(p.nama)}')" title="Lihat Pas Foto">📸 Foto</button>`
+      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- Foto</span>`;
+
+    const btnKk = hasKk
+      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKK', 'Kartu Keluarga (KK) - ${escapeHtml(p.nama)}')" title="Lihat Kartu Keluarga">📄 KK</button>`
+      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KK</span>`;
+
+    const btnKtp = hasKtp
+      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Orang Tua - ${escapeHtml(p.nama)}')" title="Lihat KTP Wali">🪪 KTP</button>`
+      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KTP</span>`;
+
+    const btnAkta = hasAkta
+      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoAkta', 'Akta Kelahiran - ${escapeHtml(p.nama)}')" title="Lihat Akta Kelahiran">📜 Akta</button>`
+      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- Akta</span>`;
+
+    // WhatsApp clean
+    const rawWa = p.noWaWali || '';
+    const cleanWa = rawWa.replace(/\D/g, '').replace(/^0/, '62');
+
+    return `
+      <tr>
+        <td style="text-align:center; font-weight:700; color:#64748b;">${displayIdx + 1}</td>
+        <td>
+          <div style="font-weight:800; color:#065f46; font-size:13px;"><code>${regNo}</code></div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">📅 ${tglDaftar}</div>
+        </td>
+        <td>
+          <div style="font-weight:800; font-size:13.5px; color:#0f172a;">${escapeHtml(p.nama)}</div>
+          <div style="font-size:11.5px; color:#475569; display:flex; align-items:center; gap:6px; margin-top:3px; flex-wrap:wrap;">
+            ${jkBadge}
+            ${p.namaPanggilan ? `<span>(${escapeHtml(p.namaPanggilan)})</span>` : ''}
+            ${p.tempatLahir ? `<span>• TTL: ${escapeHtml(p.tempatLahir)}, ${p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : '-'}</span>` : ''}
+          </div>
+          ${p.asalSekolah ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">🏫 Asal: ${escapeHtml(p.asalSekolah)}</div>` : ''}
+        </td>
+        <td style="font-size:12px; line-height:1.6;">
+          <div><span style="color:#64748b; font-size:11px;">NIK:</span> <code>${escapeHtml(p.nik || '-')}</code></div>
+          <div><span style="color:#64748b; font-size:11px;">KK:</span> <code>${escapeHtml(p.noKk || '-')}</code></div>
+          <div><span style="color:#64748b; font-size:11px;">NISN:</span> <code>${escapeHtml(p.nisn || '-')}</code></div>
+        </td>
+        <td>
+          <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700;">
+            🏫 ${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}
+          </span>
+          <div style="font-size:11px; margin-top:3px;">
+            ${(p.statusDaftarSekolah && p.statusDaftarSekolah.includes('Sudah'))
+              ? '<span style="color:#15803d; font-weight:700;">✓ Sudah Daftar Formal</span>'
+              : '<span style="color:#b45309; font-weight:600;">⏳ Belum Daftar Formal</span>'}
+          </div>
+          ${p.riwayatHafalan ? `<div style="font-size:11px; color:#047857; margin-top:2px;">📖 ${escapeHtml(p.riwayatHafalan)}</div>` : ''}
+        </td>
+        <td style="font-size:12px; line-height:1.5;">
+          <div style="font-weight:700; color:#0f172a;">${escapeHtml(p.namaAyah || p.namaWali || '-')}</div>
+          ${p.namaIbu ? `<div style="font-size:11px; color:#475569;">Ibu: ${escapeHtml(p.namaIbu)}</div>` : ''}
+          <div style="margin-top:4px;">
+            <a href="https://api.whatsapp.com/send?phone=${cleanWa}" target="_blank" class="btn btn-whatsapp btn-sm" style="padding:2px 8px; font-size:11px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; text-decoration:none;">
+              <span>💬</span> ${escapeHtml(p.noWaWali || 'WA')}
+            </a>
+          </div>
+        </td>
+        <td>
+          <div style="display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; gap:4px;">
+              ${btnFoto}
+              ${btnKk}
+            </div>
+            <div style="display:flex; gap:4px;">
+              ${btnKtp}
+              ${btnAkta}
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="margin-bottom:6px;">${statusBadge}</div>
+          <select class="form-control" onchange="updateStatusPsb(${realIdx}, this.value)" style="font-size:11px; padding:3px 6px; border-radius:6px; font-weight:700;">
+            <option value="Menunggu Seleksi" ${st === 'Menunggu Seleksi' ? 'selected' : ''}>⏳ Menunggu Seleksi</option>
+            <option value="Lolos Seleksi" ${st === 'Lolos Seleksi' ? 'selected' : ''}>⭐ Lolos Seleksi</option>
+            <option value="Diterima" ${st === 'Diterima' ? 'selected' : ''}>✓ Diterima</option>
+            <option value="Tidak Lolos" ${st === 'Tidak Lolos' ? 'selected' : ''}>✕ Tidak Lolos</option>
+          </select>
+        </td>
+        <td style="text-align:center;">
+          <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="openModalDetailPsb(${realIdx})" style="width:100%; font-size:11px; padding:5px 8px; font-weight:700; border-radius:6px;" title="Lihat detail pendaftaran & berkas">
+              🔍 Detail
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusPsb(${realIdx})" style="width:100%; font-size:11px; padding:4px 8px; border-radius:6px; color:#dc2626; border-color:#fca5a5; background:#fff;" title="Hapus data pendaftaran">
+              🗑️ Hapus
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openModalDetailPsb(idx) {
+  const p = (AppState.psbPendaftar || [])[idx];
+  if (!p) return;
+
+  const headerNama = document.getElementById('detPsbNamaHeader');
+  const headerReg = document.getElementById('detPsbRegHeader');
+  const content = document.getElementById('detPsbContent');
+  const footerStatus = document.getElementById('detPsbFooterStatusWrap');
+  const modal = document.getElementById('modalDetailPsb');
+
+  if (headerNama) headerNama.textContent = `Detail Calon Santri: ${p.nama || '-'}`;
+  if (headerReg) headerReg.textContent = `No. Registrasi: ${p.noRegistrasi || '-'} • Terdaftar: ${p.tanggalDaftar ? formatTanggalIndo(p.tanggalDaftar) : '-'}`;
+
+  const cleanWa = (p.noWaWali || '').replace(/\D/g, '').replace(/^0/, '62');
+  const pesanWa = `Assalamu'alaikum Wr. Wb. Bapak/Ibu ${p.namaAyah || p.namaWali || 'Wali Santri'},\n\nKami dari Panitia PSB Asrama Tahfidz Sunan Bonang Denanyar Jombang ingin mengonfirmasi pendaftaran ananda *${p.nama}* (No. Reg: ${p.noRegistrasi}).`;
+
+  if (content) {
+    // Generate Document Cards
+    const docs = [
+      { key: 'fotoSantri', title: 'Pas Foto Calon Santri (3x4)', icon: '📸', filename: `Foto_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoKK', title: 'Foto Kartu Keluarga (KK)', icon: '📄', filename: `KK_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoKTP', title: 'Foto KTP Orang Tua / Wali', icon: '🪪', filename: `KTP_Wali_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoAkta', title: 'Foto Akta Kelahiran Santri', icon: '📜', filename: `Akta_${p.nama || 'santri'}.jpg` }
+    ];
+
+    const docCardsHtml = docs.map(d => {
+      const src = p[d.key];
+      if (src) {
+        return `
+          <div class="psb-doc-preview-card">
+            <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+              <span>${d.icon}</span> <span>${d.title}</span>
+            </div>
+            <div style="height:140px; background:#020617; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:10px; border:1px solid #cbd5e1;" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')">
+              <img src="${src}" alt="${d.title}" style="max-height:100%; max-width:100%; object-fit:contain;">
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')" style="flex:1; font-size:11px; padding:5px 8px; font-weight:700;">
+                👁️ Buka Penuh
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="unduhBase64Direct('${src}', '${d.filename}')" style="font-size:11px; padding:5px 8px;" title="Unduh File">
+                ⬇️
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        return `
+          <div class="psb-doc-preview-card" style="opacity:0.75; background:#f1f5f9;">
+            <div style="font-size:12px; font-weight:800; color:#64748b; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+              <span>${d.icon}</span> <span>${d.title}</span>
+            </div>
+            <div style="height:140px; background:#e2e8f0; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#94a3b8; font-size:12px; gap:4px; border:1px dashed #cbd5e1; margin-bottom:10px;">
+              <span style="font-size:24px;">⚠️</span>
+              <span>Belum Diunggah</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" disabled style="width:100%; font-size:11px; padding:5px 8px; opacity:0.5;">
+              Tidak Tersedia
+            </button>
+          </div>
+        `;
+      }
+    }).join('');
+
+    content.innerHTML = `
+      <!-- 1. DATA PRIBADI & PENDIDIKAN -->
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-bottom:20px;">
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
+          <h4 style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; border-bottom:1.5px solid #d1fae5; padding-bottom:4px; display:flex; align-items:center; gap:6px;">
+            <span>👤</span> 1. Data Pribadi Calon Santri
+          </h4>
+          <table style="width:100%; font-size:12.5px; border-collapse:collapse; line-height:1.7;">
+            <tr><td style="color:#64748b; width:120px;">Nama Lengkap:</td><td><strong>${escapeHtml(p.nama)}</strong></td></tr>
+            <tr><td style="color:#64748b;">Nama Panggilan:</td><td>${escapeHtml(p.namaPanggilan || '-')}</td></tr>
+            <tr><td style="color:#64748b;">Jenis Kelamin:</td><td>${p.jenisKelamin === 'P' ? 'Perempuan (Putri)' : 'Laki-laki (Putra)'}</td></tr>
+            <tr><td style="color:#64748b;">No. KK:</td><td><code>${escapeHtml(p.noKk || '-')}</code></td></tr>
+            <tr><td style="color:#64748b;">NIK Santri:</td><td><code>${escapeHtml(p.nik || '-')}</code></td></tr>
+            <tr><td style="color:#64748b;">NISN:</td><td><code>${escapeHtml(p.nisn || '-')}</code></td></tr>
+            <tr><td style="color:#64748b;">TTL:</td><td>${escapeHtml(p.tempatLahir || '-')}, ${p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : '-'}</td></tr>
+            <tr><td style="color:#64748b;">Anak Ke:</td><td>${escapeHtml(p.anakKe || '-')} dari ${escapeHtml(p.jumlahSaudara || '-')} bersaudara</td></tr>
+            <tr><td style="color:#64748b;">Riwayat Sakit:</td><td>${escapeHtml(p.riwayatPenyakit || 'Tidak ada')}</td></tr>
+          </table>
+        </div>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
+          <h4 style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; border-bottom:1.5px solid #d1fae5; padding-bottom:4px; display:flex; align-items:center; gap:6px;">
+            <span>🏫</span> 2. Pilihan Sekolah &amp; Keluarga
+          </h4>
+          <table style="width:100%; font-size:12.5px; border-collapse:collapse; line-height:1.7;">
+            <tr><td style="color:#64748b; width:120px;">Asal Sekolah:</td><td>${escapeHtml(p.asalSekolah || '-')}</td></tr>
+            <tr><td style="color:#64748b;">Sekolah Formal:</td><td><strong style="color:#0369a1;">${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}</strong></td></tr>
+            <tr><td style="color:#64748b;">Status Daftar:</td><td>${escapeHtml(p.statusDaftarSekolah || 'Belum Mendaftar')}</td></tr>
+            <tr><td style="color:#64748b;">Riwayat Hafalan:</td><td><strong style="color:#047857;">${escapeHtml(p.riwayatHafalan || 'Belum ada')}</strong></td></tr>
+            <tr><td style="color:#64748b;">Nama Ayah:</td><td>${escapeHtml(p.namaAyah || '-')} (${escapeHtml(p.pekerjaanAyah || '-')})</td></tr>
+            <tr><td style="color:#64748b;">Nama Ibu:</td><td>${escapeHtml(p.namaIbu || '-')} (${escapeHtml(p.pekerjaanIbu || '-')})</td></tr>
+            <tr><td style="color:#64748b;">No. WhatsApp:</td><td><strong>${escapeHtml(p.noWaWali || '-')}</strong></td></tr>
+            <tr><td style="color:#64748b;">Alamat Rumah:</td><td>${escapeHtml(p.alamat || '-')}</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. BERKAS DOKUMEN UNGGAHAN (4 DOKUMEN) -->
+      <div style="margin-top:14px;">
+        <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;">
+          <span>📁</span> 3. Berkas Dokumen Unggahan Pendaftar
+        </h4>
+        <p style="font-size:12px; color:#64748b; margin:0 0 14px 0;">
+          Klik pada pratinjau gambar di bawah untuk memperbesar dokumen (KK, KTP, Akta, Pas Foto):
+        </p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
+          ${docCardsHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  if (footerStatus) {
+    const curStatus = p.status || 'Menunggu Seleksi';
+    footerStatus.innerHTML = `
+      <div style="font-size:12px; font-weight:700; color:#334155;">Ubah Status Seleksi:</div>
+      <select class="form-control" onchange="updateStatusPsb(${idx}, this.value)" style="font-size:12px; padding:5px 10px; border-radius:6px; font-weight:700;">
+        <option value="Menunggu Seleksi" ${curStatus === 'Menunggu Seleksi' ? 'selected' : ''}>⏳ Menunggu Seleksi</option>
+        <option value="Lolos Seleksi" ${curStatus === 'Lolos Seleksi' ? 'selected' : ''}>⭐ Lolos Seleksi</option>
+        <option value="Diterima" ${curStatus === 'Diterima' ? 'selected' : ''}>✓ Diterima Menjadi Santri</option>
+        <option value="Tidak Lolos" ${curStatus === 'Tidak Lolos' ? 'selected' : ''}>✕ Tidak Lolos</option>
+      </select>
+      <a href="https://api.whatsapp.com/send?phone=${cleanWa}&text=${encodeURIComponent(pesanWa)}" target="_blank" class="btn btn-whatsapp btn-sm" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; padding:6px 12px; font-weight:700;">
+        <span>📲</span> Hubungi Wali via WhatsApp
+      </a>
+    `;
+  }
+
+  if (modal) {
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+  }
+}
+
+function closeModalDetailPsb(e) {
+  if (e && e.target && e.target.id !== 'modalDetailPsb' && !e.target.classList.contains('btn-close-modal') && !e.target.classList.contains('btn-secondary')) {
+    return;
+  }
+  const modal = document.getElementById('modalDetailPsb');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+}
+
+function bukaDokumenPsb(idx, docKey, docTitle) {
+  const p = (AppState.psbPendaftar || [])[idx];
+  if (!p) return;
+
+  const titleEl = document.getElementById('dokPreviewTitle');
+  const imgEl = document.getElementById('dokPreviewImage');
+  const modal = document.getElementById('modalPreviewDokumenPsb');
+
+  if (titleEl) titleEl.innerHTML = `<span>📄</span> ${escapeHtml(docTitle)}`;
+
+  let imgSrc = p[docKey];
+
+  // 1. Jika data berupa base64 langsung
+  if (imgSrc && imgSrc.startsWith('data:')) {
+    currentDokPreviewSrc = imgSrc;
+    currentDokPreviewFilename = `${docTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
+    if (imgEl) imgEl.src = imgSrc;
+    if (modal) { modal.classList.add('active'); modal.style.display = 'flex'; }
+    return;
+  }
+
+  // 2. Jika data tersimpan di Cloud psb_submissions
+  if ((imgSrc === 'ada' || !imgSrc) && p.noRegistrasi && typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+    if (imgEl) imgEl.src = '';
+    if (titleEl) titleEl.innerHTML = `<span>⏳</span> Mengambil dokumen dari Cloud...`;
+    if (modal) { modal.classList.add('active'); modal.style.display = 'flex'; }
+
+    const db = firebase.firestore();
+    db.collection('psb_submissions').doc(p.noRegistrasi).get().then(doc => {
+      if (doc.exists) {
+        const d = doc.data();
+        if (d && d[docKey] && d[docKey].startsWith('data:')) {
+          p[docKey] = d[docKey];
+          currentDokPreviewSrc = d[docKey];
+          currentDokPreviewFilename = `${docTitle.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
+          if (titleEl) titleEl.innerHTML = `<span>📄</span> ${escapeHtml(docTitle)}`;
+          if (imgEl) imgEl.src = d[docKey];
+          saveToStorage();
+          return;
+        }
+      }
+      closeModalPreviewDokumenPsb();
+      showToast(`Dokumen ${docTitle} belum diunggah oleh pendaftar.`, 'warning');
+    }).catch(err => {
+      closeModalPreviewDokumenPsb();
+      showToast(`Gagal memuat dokumen dari Cloud: ${err.message}`, 'error');
+    });
+    return;
+  }
+
+  showToast(`Dokumen ${docTitle} belum diunggah oleh pendaftar.`, 'warning');
+}
+
+function closeModalPreviewDokumenPsb(e) {
+  if (e && e.target && e.target.id !== 'modalPreviewDokumenPsb' && e.target.tagName === 'IMG') {
+    return;
+  }
+  const modal = document.getElementById('modalPreviewDokumenPsb');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+}
+
+function unduhDokumenPreview() {
+  if (!currentDokPreviewSrc) return;
+  unduhBase64Direct(currentDokPreviewSrc, currentDokPreviewFilename);
+}
+
+function unduhBase64Direct(base64Data, filename) {
+  if (!base64Data) return;
+  const a = document.createElement('a');
+  a.href = base64Data;
+  a.download = filename || 'dokumen.jpg';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function updateStatusPsb(idx, newStatus) {
+  const p = (AppState.psbPendaftar || [])[idx];
+  if (!p) return;
+
+  p.status = newStatus;
+  saveToStorage();
+
+  // Kirim ke Cloud Firestore jika terhubung
+  try {
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+      const db = firebase.firestore();
+      db.collection('psb_submissions').doc(p.noRegistrasi).set({ status: newStatus }, { merge: true }).catch(() => {});
+    }
+  } catch (e) {}
+
+  renderPsbTable();
+  showToast(`✓ Status pendaftaran ananda ${p.nama || ''} berhasil diubah ke: ${newStatus}`, 'success');
+}
+
+function hapusPsb(idx) {
+  const p = (AppState.psbPendaftar || [])[idx];
+  if (!p) return;
+
+  if (confirm(`Apakah Anda yakin ingin menghapus data calon santri ${p.nama || ''} (${p.noRegistrasi || ''})?`)) {
+    AppState.psbPendaftar.splice(idx, 1);
+    saveToStorage();
+    renderPsbTable();
+    showToast(`Data pendaftar ${p.nama || ''} berhasil dihapus.`, 'info');
+  }
+}
+
+function openModalTambahPsbManual() {
+  const modal = document.getElementById('modalTambahPsbManual');
+  const form = document.getElementById('formTambahPsbManual');
+  if (form) form.reset();
+  if (modal) {
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+  }
+}
+
+function closeModalTambahPsbManual(e) {
+  if (e && e.target && e.target.id !== 'modalTambahPsbManual' && !e.target.classList.contains('btn-close-modal') && !e.target.classList.contains('btn-secondary')) {
+    return;
+  }
+  const modal = document.getElementById('modalTambahPsbManual');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+}
+
+function handleSimpanPsbManual(e) {
+  if (e) e.preventDefault();
+
+  const nama = document.getElementById('manualPsbNama')?.value.trim();
+  const namaPanggilan = document.getElementById('manualPsbNamaPanggilan')?.value.trim() || '';
+  const noKk = document.getElementById('manualPsbNoKk')?.value.trim() || '';
+  const nik = document.getElementById('manualPsbNik')?.value.trim() || '';
+  const nisn = document.getElementById('manualPsbNisn')?.value.trim() || '';
+  const jk = document.getElementById('manualPsbJK')?.value || 'L';
+  const tempatLahir = document.getElementById('manualPsbTempatLahir')?.value.trim() || '';
+  const tanggalLahir = document.getElementById('manualPsbTanggalLahir')?.value || '';
+  const asalSekolah = document.getElementById('manualPsbAsalSekolah')?.value.trim() || '';
+  const sekolahTujuan = document.getElementById('manualPsbSekolahTujuan')?.value || 'MTsN 4 Denanyar';
+  const statusSekolah = document.getElementById('manualPsbStatusSekolah')?.value || 'Belum Mendaftar';
+  const riwayatHafalan = document.getElementById('manualPsbRiwayatHafalan')?.value.trim() || '';
+  const namaAyah = document.getElementById('manualPsbNamaAyah')?.value.trim() || '';
+  const pekerjaanAyah = document.getElementById('manualPsbPekerjaanAyah')?.value.trim() || '';
+  const namaIbu = document.getElementById('manualPsbNamaIbu')?.value.trim() || '';
+  const pekerjaanIbu = document.getElementById('manualPsbPekerjaanIbu')?.value.trim() || '';
+  const noWa = document.getElementById('manualPsbNoWa')?.value.trim() || '';
+  const statusSeleksi = document.getElementById('manualPsbStatusSeleksi')?.value || 'Menunggu Seleksi';
+  const alamat = document.getElementById('manualPsbAlamat')?.value.trim() || '';
+
+  if (!nama) {
+    showToast("Nama lengkap santri wajib diisi!", "warning");
+    return;
+  }
+  if (!noKk || noKk.length < 16) {
+    showToast("No. Kartu Keluarga (KK) wajib 16 digit!", "warning");
+    return;
+  }
+  if (!nik || nik.length < 16) {
+    showToast("NIK santri wajib 16 digit!", "warning");
+    return;
+  }
+  if (!noWa) {
+    showToast("Nomor WhatsApp wali santri wajib diisi!", "warning");
+    return;
+  }
+
+  const regNo = "PSB-2025-" + String(Math.floor(Math.random() * 9000) + 1000);
+  const tglDaftar = new Date().toISOString().split('T')[0];
+
+  const pendaftarBaru = {
+    noRegistrasi: regNo,
+    nama: nama,
+    namaPanggilan: namaPanggilan,
+    noKk: noKk,
+    nik: nik,
+    nisn: nisn,
+    tempatLahir: tempatLahir,
+    tanggalLahir: tanggalLahir,
+    jenisKelamin: jk,
+    asalSekolah: asalSekolah,
+    sekolahTujuan: sekolahTujuan,
+    statusDaftarSekolah: statusSekolah,
+    programPilihan: sekolahTujuan,
+    riwayatHafalan: riwayatHafalan,
+    namaAyah: namaAyah,
+    pekerjaanAyah: pekerjaanAyah,
+    namaIbu: namaIbu,
+    pekerjaanIbu: pekerjaanIbu,
+    namaWali: namaAyah || namaIbu || 'Orang Tua / Wali',
+    noWaWali: noWa,
+    alamat: alamat,
+    tanggalDaftar: tglDaftar,
+    status: statusSeleksi,
+    adaBerkas: false,
+    fotoSantri: '',
+    fotoKK: '',
+    fotoKTP: '',
+    fotoAkta: ''
+  };
+
+  if (!Array.isArray(AppState.psbPendaftar)) {
+    AppState.psbPendaftar = [];
+  }
+
+  AppState.psbPendaftar.unshift(pendaftarBaru);
+  saveToStorage();
+
+  // Sync to Cloud
+  try {
+    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+      const db = firebase.firestore();
+      db.collection('psb_submissions').doc(regNo).set(pendaftarBaru, { merge: true }).catch(() => {});
+    }
+  } catch (e) {}
+
+  closeModalTambahPsbManual();
+  renderPsbTable();
+  showToast(`Alhamdulillah! Calon santri ${nama} (${regNo}) berhasil didaftarkan.`, "success");
+}
+
+function eksporPsbExcel() {
+  const list = AppState.psbPendaftar || [];
+  if (list.length === 0) {
+    showToast("Belum ada data pendaftar untuk diekspor ke Excel.", "warning");
+    return;
+  }
+
+  if (typeof XLSX === 'undefined') {
+    showToast("Library Excel (XLSX) sedang dimuat, silakan coba sesaat lagi.", "warning");
+    return;
+  }
+
+  const headers = [
+    'No',
+    'No Registrasi',
+    'Tanggal Daftar',
+    'Status Seleksi',
+    'Nama Lengkap Santri',
+    'Nama Panggilan',
+    'Jenis Kelamin',
+    'Tempat Lahir',
+    'Tanggal Lahir',
+    'No Kartu Keluarga (KK)',
+    'NIK Santri',
+    'NISN Santri',
+    'Asal Sekolah',
+    'Sekolah Formal Mitra Tujuan',
+    'Status Pendaftaran Sekolah',
+    'Riwayat Hafalan Al-Quran',
+    'Anak Ke',
+    'Dari Bersaudara',
+    'Riwayat Penyakit',
+    'Nama Ayah',
+    'Pekerjaan Ayah',
+    'Nama Ibu',
+    'Pekerjaan Ibu',
+    'Nama Wali',
+    'No WhatsApp Wali',
+    'Penghasilan Orang Tua',
+    'Alamat Lengkap',
+    'Pas Foto Santri (3x4)',
+    'Foto Kartu Keluarga (KK)',
+    'Foto KTP Orang Tua / Wali',
+    'Foto Akta Kelahiran'
+  ];
+
+  const rows = list.map((p, idx) => [
+    idx + 1,
+    p.noRegistrasi || '',
+    p.tanggalDaftar || '',
+    p.status || 'Menunggu Seleksi',
+    p.nama || '',
+    p.namaPanggilan || '',
+    p.jenisKelamin === 'P' ? 'Perempuan (Putri)' : 'Laki-laki (Putra)',
+    p.tempatLahir || '',
+    p.tanggalLahir || '',
+    p.noKk ? String(p.noKk) : '',
+    p.nik ? String(p.nik) : '',
+    p.nisn ? String(p.nisn) : '',
+    p.asalSekolah || '',
+    p.sekolahTujuan || p.programPilihan || '',
+    p.statusDaftarSekolah || 'Belum Mendaftar',
+    p.riwayatHafalan || '',
+    p.anakKe || '',
+    p.jumlahSaudara || '',
+    p.riwayatPenyakit || '',
+    p.namaAyah || '',
+    p.pekerjaanAyah || '',
+    p.namaIbu || '',
+    p.pekerjaanIbu || '',
+    p.namaWali || p.namaAyah || p.namaIbu || '',
+    p.noWaWali ? String(p.noWaWali) : '',
+    p.penghasilan || '',
+    p.alamat || '',
+    p.fotoSantri ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
+    p.fotoKK ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
+    p.fotoKTP ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
+    p.fotoAkta ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah'
+  ]);
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = [
+    { wch: 5 },  // No
+    { wch: 16 }, // No Reg
+    { wch: 14 }, // Tgl Daftar
+    { wch: 18 }, // Status Seleksi
+    { wch: 28 }, // Nama Lengkap
+    { wch: 15 }, // Nama Panggilan
+    { wch: 18 }, // JK
+    { wch: 16 }, // Tempat Lahir
+    { wch: 14 }, // Tgl Lahir
+    { wch: 20 }, // KK
+    { wch: 20 }, // NIK
+    { wch: 14 }, // NISN
+    { wch: 24 }, // Asal Sekolah
+    { wch: 26 }, // Sekolah Tujuan
+    { wch: 24 }, // Status Daftar Sekolah
+    { wch: 24 }, // Riwayat Hafalan
+    { wch: 10 }, // Anak Ke
+    { wch: 14 }, // Dari Bersaudara
+    { wch: 20 }, // Penyakit
+    { wch: 22 }, // Ayah
+    { wch: 18 }, // Pekerjaan Ayah
+    { wch: 22 }, // Ibu
+    { wch: 18 }, // Pekerjaan Ibu
+    { wch: 22 }, // Wali
+    { wch: 18 }, // WA Wali
+    { wch: 20 }, // Penghasilan
+    { wch: 36 }, // Alamat
+    { wch: 22 }, // Foto
+    { wch: 22 }, // KK Foto
+    { wch: 24 }, // KTP Foto
+    { wch: 22 }  // Akta Foto
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Pendaftar PSB");
+  const filename = `Data_Pendaftar_PSB_Sunan_Bonang_${new Date().toISOString().split('T')[0]}.xlsx`;
+  XLSX.writeFile(wb, filename);
+
+  showToast(`Alhamdulillah! Berhasil mengekspor ${list.length} data pendaftar ke format Excel (.xlsx)!`, "success");
+}
+
+function refreshPsbData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PSB);
+    if (raw) {
+      AppState.psbPendaftar = JSON.parse(raw);
+    }
+  } catch (e) {}
+
+  // Tarik juga dari Firestore psb_submissions jika online
+  if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+    const db = firebase.firestore();
+    db.collection('psb_submissions').get().then(snap => {
+      if (!snap.empty) {
+        const cloudDocs = [];
+        snap.forEach(doc => {
+          cloudDocs.push(doc.data());
+        });
+
+        // Gabungkan dengan data lokal berdasarkan noRegistrasi
+        const map = new Map();
+        (AppState.psbPendaftar || []).forEach(p => {
+          if (p && p.noRegistrasi) map.set(p.noRegistrasi, p);
+        });
+        cloudDocs.forEach(p => {
+          if (p && p.noRegistrasi) {
+            const existing = map.get(p.noRegistrasi) || {};
+            map.set(p.noRegistrasi, { ...existing, ...p });
+          }
+        });
+
+        AppState.psbPendaftar = Array.from(map.values()).sort((a, b) => {
+          return (b.tanggalDaftar || '').localeCompare(a.tanggalDaftar || '');
+        });
+
+        saveToStorage();
+        renderPsbTable();
+        showToast("✓ Sinkronisasi Cloud selesai: Data pendaftar terbaru berhasil diperbarui!", "success");
+      } else {
+        renderPsbTable();
+        showToast("Data pendaftar lokal telah disegarkan.", "info");
+      }
+    }).catch(err => {
+      console.warn("Firestore psb fetch error:", err);
+      renderPsbTable();
+      showToast("Data pendaftar telah dimuat ulang dari penyimpanan lokal.", "info");
+    });
+  } else {
+    renderPsbTable();
+    showToast("Data pendaftar telah dimuat ulang dari penyimpanan lokal.", "info");
+  }
+}
+
+// Global window bindings
+window.renderPsbTable = renderPsbTable;
+window.filterPsbTable = filterPsbTable;
+window.openModalDetailPsb = openModalDetailPsb;
+window.closeModalDetailPsb = closeModalDetailPsb;
+window.bukaDokumenPsb = bukaDokumenPsb;
+window.closeModalPreviewDokumenPsb = closeModalPreviewDokumenPsb;
+window.unduhDokumenPreview = unduhDokumenPreview;
+window.updateStatusPsb = updateStatusPsb;
+window.hapusPsb = hapusPsb;
+window.openModalTambahPsbManual = openModalTambahPsbManual;
+window.closeModalTambahPsbManual = closeModalTambahPsbManual;
+window.handleSimpanPsbManual = handleSimpanPsbManual;
+window.eksporPsbExcel = eksporPsbExcel;
+window.refreshPsbData = refreshPsbData;

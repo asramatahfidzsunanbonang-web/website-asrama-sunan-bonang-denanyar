@@ -114,8 +114,102 @@ function setGlobalGenderFilter(val) {
     sel.value = cleanVal;
   });
 
+  if (typeof initFormDropdowns === 'function') initFormDropdowns();
+  if (typeof renderAbsensiUstadzChips === 'function') renderAbsensiUstadzChips();
+  if (typeof renderSetoranUstadzChips === 'function') renderSetoranUstadzChips();
   renderAll();
 }
+
+function getHalaqahGender(halaqahName) {
+  if (!halaqahName || typeof halaqahName !== 'string') return 'L';
+  const target = halaqahName.trim().toLowerCase();
+  if (!target) return 'L';
+
+  const settings = AppState.settings || (typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {});
+  const putriLists = [
+    ...(settings.daftarKelasBinnadzorPutri || []),
+    ...(settings.daftarHalaqahTahfidzPutri || []),
+    ...(settings.daftarHalaqahPascaTahfidzPutri || [])
+  ];
+  if (putriLists.some(h => h && h.trim().toLowerCase() === target)) return 'P';
+
+  const putraLists = [
+    ...(settings.daftarKelasBinnadzor || []),
+    ...(settings.daftarHalaqahTahfidz || []),
+    ...(settings.daftarHalaqahPascaTahfidz || [])
+  ];
+  if (putraLists.some(h => h && h.trim().toLowerCase() === target)) return 'L';
+
+  const ustMatch = (AppState.ustadz || []).find(u => u && u.halaqah && u.halaqah.trim().toLowerCase() === target);
+  if (ustMatch) {
+    if (ustMatch.jenisKelamin === 'P' || ustMatch.jenisKelamin === 'L') return ustMatch.jenisKelamin;
+    if (ustMatch.peran && ustMatch.peran.toLowerCase().includes('putri')) return 'P';
+  }
+
+  if (target.includes('ustadzah') || target.includes('ustdzh') || target.includes('putri') || target.includes('nyai') || target.includes('hj.')) {
+    return 'P';
+  }
+  return 'L';
+}
+
+function getUstadzGender(u) {
+  if (!u || typeof u !== 'object') return 'L';
+  if (u.jenisKelamin === 'P' || u.jenisKelamin === 'L') return u.jenisKelamin;
+  if (u.peran && u.peran.toLowerCase().includes('putri')) return 'P';
+  const namaLow = (u.nama || '').toLowerCase();
+  if (namaLow.includes('ustadzah') || namaLow.includes('ustdzh') || namaLow.includes('nyai') || namaLow.includes('hj.')) {
+    return 'P';
+  }
+  return getHalaqahGender(u.halaqah || u.tugasHalaqah || '');
+}
+
+function getHalaqahOptionsByFilter(program, gender = '') {
+  const s = AppState.settings || (typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {});
+  const d = typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {};
+  const bnzL = s.daftarKelasBinnadzor ?? d.daftarKelasBinnadzor ?? [];
+  const bnzP = s.daftarKelasBinnadzorPutri ?? d.daftarKelasBinnadzorPutri ?? [];
+  const thfL = s.daftarHalaqahTahfidz ?? d.daftarHalaqahTahfidz ?? [];
+  const thfP = s.daftarHalaqahTahfidzPutri ?? d.daftarHalaqahTahfidzPutri ?? [];
+  const pstL = s.daftarHalaqahPascaTahfidz ?? d.daftarHalaqahPascaTahfidz ?? [];
+  const pstP = s.daftarHalaqahPascaTahfidzPutri ?? d.daftarHalaqahPascaTahfidzPutri ?? [];
+
+  const dedupe = (arr) => {
+    const out = [];
+    const seen = new Set();
+    arr.forEach(item => {
+      const clean = (item || '').trim();
+      if (clean && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        out.push(clean);
+      }
+    });
+    return out;
+  };
+
+  if (program === 'Pasca Tahfidz') {
+    if (gender === 'L') return dedupe(pstL);
+    if (gender === 'P') return dedupe(pstP);
+    return dedupe([...pstL, ...pstP]);
+  }
+  if (program === 'Tahfidz') {
+    if (gender === 'L') return dedupe(thfL);
+    if (gender === 'P') return dedupe(thfP);
+    return dedupe([...thfL, ...thfP]);
+  }
+  if (program === 'Binnadzor' || program === 'Program Maqbul') {
+    if (gender === 'L') return dedupe(bnzL);
+    if (gender === 'P') return dedupe(bnzP);
+    return dedupe([...bnzL, ...bnzP]);
+  }
+
+  if (gender === 'L') return dedupe([...bnzL, ...thfL, ...pstL]);
+  if (gender === 'P') return dedupe([...bnzP, ...thfP, ...pstP]);
+  return dedupe([...bnzL, ...bnzP, ...thfL, ...thfP, ...pstL, ...pstP]);
+}
+
+window.getHalaqahGender = getHalaqahGender;
+window.getUstadzGender = getUstadzGender;
+window.getHalaqahOptionsByFilter = getHalaqahOptionsByFilter;
 
 function updateGlobalGenderCounters() {
   const list = AppState.santri || [];
@@ -278,6 +372,15 @@ function initStorage() {
   if (!AppState.settings.daftarHalaqahTahfidz || AppState.settings.daftarHalaqahTahfidz.length === 0) {
     AppState.settings.daftarHalaqahTahfidz = [ ...DEFAULT_SETTINGS.daftarHalaqahTahfidz ];
   }
+  if (!Array.isArray(AppState.settings.daftarKelasBinnadzorPutri)) {
+    AppState.settings.daftarKelasBinnadzorPutri = [ ...(DEFAULT_SETTINGS.daftarKelasBinnadzorPutri || []) ];
+  }
+  if (!Array.isArray(AppState.settings.daftarHalaqahTahfidzPutri)) {
+    AppState.settings.daftarHalaqahTahfidzPutri = [ ...(DEFAULT_SETTINGS.daftarHalaqahTahfidzPutri || []) ];
+  }
+  if (!Array.isArray(AppState.settings.daftarHalaqahPascaTahfidzPutri)) {
+    AppState.settings.daftarHalaqahPascaTahfidzPutri = [ ...(DEFAULT_SETTINGS.daftarHalaqahPascaTahfidzPutri || []) ];
+  }
   if (!AppState.settings.medsos) {
     AppState.settings.medsos = { ...(DEFAULT_SETTINGS.medsos || {}) };
   }
@@ -321,11 +424,14 @@ function initStorage() {
   if (!AppState.settings.customBackground) {
     AppState.settings.customBackground = DEFAULT_SETTINGS.customBackground || '';
   }
-  // Pastikan daftarHalaqah gabungan selalu sinkron dengan 3 kelompok utama Pengaturan
+  // Pastikan daftarHalaqah gabungan selalu sinkron dengan 6 kelompok Pengaturan (Putra & Putri)
   AppState.settings.daftarHalaqah = [
     ...(AppState.settings.daftarKelasBinnadzor || []),
+    ...(AppState.settings.daftarKelasBinnadzorPutri || []),
     ...(AppState.settings.daftarHalaqahTahfidz || []),
-    ...(AppState.settings.daftarHalaqahPascaTahfidz || [])
+    ...(AppState.settings.daftarHalaqahTahfidzPutri || []),
+    ...(AppState.settings.daftarHalaqahPascaTahfidz || []),
+    ...(AppState.settings.daftarHalaqahPascaTahfidzPutri || [])
   ];
 
   if (typeof applyAppBackground === 'function') {
@@ -403,7 +509,10 @@ function initStorage() {
       localStorage.setItem(STORAGE_KEYS.USTADZ, JSON.stringify(parsedUstadz));
     } catch(e) {}
   }
-  AppState.ustadz = parsedUstadz;
+  AppState.ustadz = parsedUstadz.map(u => ({
+    ...u,
+    jenisKelamin: (u.jenisKelamin === 'P' || u.jenisKelamin === 'L') ? u.jenisKelamin : getUstadzGender(u)
+  }));
   syncUstadzWithSettings();
 
   // Absensi Asatidz (Guru Tahfidz) - Bersihkan data simulasi / dummy lama
@@ -980,21 +1089,27 @@ function renderDashboard() {
 }
 
 // ================= 2. PRESENSI HARIAN =================
-function getDaftarUstadzHalaqah() {
-  // Hanya ambil halaqah resmi yang masih terdaftar di Pengaturan Pondok
-  const rawList = [
-    ...(AppState.settings.daftarKelasBinnadzor || []),
-    ...(AppState.settings.daftarHalaqahTahfidz || []),
-    ...(AppState.settings.daftarHalaqahPascaTahfidz || [])
+function getDaftarUstadzHalaqah(genderFilter = '') {
+  // Hanya ambil halaqah resmi yang masih terdaftar di Pengaturan Pondok (Putra & Putri dipisah)
+  const rawTagged = [
+    ...(AppState.settings.daftarKelasBinnadzor || []).map(name => ({ name, jenisKelamin: 'L', group: 'binnadzor' })),
+    ...(AppState.settings.daftarKelasBinnadzorPutri || []).map(name => ({ name, jenisKelamin: 'P', group: 'binnadzor' })),
+    ...(AppState.settings.daftarHalaqahTahfidz || []).map(name => ({ name, jenisKelamin: 'L', group: 'tahfidz' })),
+    ...(AppState.settings.daftarHalaqahTahfidzPutri || []).map(name => ({ name, jenisKelamin: 'P', group: 'tahfidz' })),
+    ...(AppState.settings.daftarHalaqahPascaTahfidz || []).map(name => ({ name, jenisKelamin: 'L', group: 'pasca' })),
+    ...(AppState.settings.daftarHalaqahPascaTahfidzPutri || []).map(name => ({ name, jenisKelamin: 'P', group: 'pasca' }))
   ];
 
   const uniqueOfficial = [];
+  const metaMap = {};
   const seen = new Set();
-  rawList.forEach(item => {
-    const trimmed = (item || '').trim();
-    if (trimmed && !seen.has(trimmed.toLowerCase())) {
-      seen.add(trimmed.toLowerCase());
+  rawTagged.forEach(entry => {
+    const trimmed = (entry.name || '').trim();
+    const key = trimmed.toLowerCase();
+    if (trimmed && !seen.has(key)) {
+      seen.add(key);
       uniqueOfficial.push(trimmed);
+      metaMap[key] = { jenisKelamin: entry.jenisKelamin, group: entry.group };
     }
   });
 
@@ -1004,6 +1119,9 @@ function getDaftarUstadzHalaqah() {
   });
 
   (AppState.santri || []).forEach(s => {
+    const santriJk = getSantriGender(s);
+    if (genderFilter && santriJk !== genderFilter) return;
+
     const rawH = (s.halaqah || '').trim();
     if (!rawH) return;
     const normH = normalizeHalaqah(rawH, uniqueOfficial).toLowerCase();
@@ -1015,19 +1133,32 @@ function getDaftarUstadzHalaqah() {
         counts[matched.toLowerCase()]++;
       }
     }
-    // Santri Pasca Tahfidz: tetap di ustadz asal untuk setoran reguler, dan JUGA dihitung di Pengasuh H.M. Jauharul Afif untuk murojaah
+    // Santri Pasca Tahfidz: tetap di ustadz asal untuk setoran reguler, dan JUGA dihitung di Pengasuh Putra/Putri sesuai gender santri
     if (s.program === 'Pasca Tahfidz') {
-      const pascaHalaqah = uniqueOfficial.find(off => off.toLowerCase().includes('afif') || off.toLowerCase().includes('pasca'));
+      const pascaHalaqah = uniqueOfficial.find(off => {
+        const meta = metaMap[off.toLowerCase()];
+        return meta && meta.group === 'pasca' && meta.jenisKelamin === santriJk;
+      });
       if (pascaHalaqah && pascaHalaqah.toLowerCase() !== normH) {
         counts[pascaHalaqah.toLowerCase()] = (counts[pascaHalaqah.toLowerCase()] || 0) + 1;
       }
     }
   });
 
-  return uniqueOfficial.map(name => ({
-    name,
-    count: counts[name.toLowerCase()] || 0
-  }));
+  let result = uniqueOfficial.map(name => {
+    const meta = metaMap[name.toLowerCase()] || { jenisKelamin: getHalaqahGender(name), group: 'tahfidz' };
+    return {
+      name,
+      count: counts[name.toLowerCase()] || 0,
+      jenisKelamin: meta.jenisKelamin,
+      group: meta.group
+    };
+  });
+
+  if (genderFilter === 'L' || genderFilter === 'P') {
+    result = result.filter(item => item.jenisKelamin === genderFilter);
+  }
+  return result;
 }
 
 const adminUstadzGroupExpanded = {
@@ -1079,19 +1210,22 @@ function renderAbsensiUstadzChips() {
   const btnSetHadir = document.getElementById('btnSetSemuaHadir');
   const btnSemua = document.getElementById('btnSemuaSantriAdmin');
 
-  const list = getDaftarUstadzHalaqah();
+  const genderFilter = getActiveTabGenderFilter('absensiFilterGender');
+  const list = getDaftarUstadzHalaqah(genderFilter);
   if (AppState.selectedAbsensiUstadz && !list.some(l => l.name === AppState.selectedAbsensiUstadz)) {
     AppState.selectedAbsensiUstadz = '';
   }
-  const totalSantri = AppState.santri.length;
+  const totalSantri = (AppState.santri || []).filter(s => !genderFilter || getSantriGender(s) === genderFilter).length;
   const current = AppState.selectedAbsensiUstadz || '';
 
   // 1. Sync dropdown filter #absensiFilterUstadz
   if (selectFilter) {
-    let htmlOpts = `<option value="">-- Semua Ustadz / Kelas (${totalSantri} Santri) --</option>`;
+    const labelSemua = genderFilter === 'P' ? 'Semua Ustadzah / Kelas Putri' : (genderFilter === 'L' ? 'Semua Ustadz / Kelas Putra' : 'Semua Ustadz / Kelas');
+    let htmlOpts = `<option value="">-- ${labelSemua} (${totalSantri} Santri) --</option>`;
     list.forEach(item => {
       const isSel = item.name === current ? 'selected' : '';
-      htmlOpts += `<option value="${escapeHtml(item.name)}" ${isSel}>${escapeHtml(item.name)} (${item.count} Santri)</option>`;
+      const icon = item.jenisKelamin === 'P' ? '🧕 ' : '👳‍♂️ ';
+      htmlOpts += `<option value="${escapeHtml(item.name)}" ${isSel}>${icon}${escapeHtml(item.name)} (${item.count} Santri)</option>`;
     });
     selectFilter.innerHTML = htmlOpts;
   }
@@ -1099,15 +1233,18 @@ function renderAbsensiUstadzChips() {
   // 2. Button & Notice
   if (btnSemua) {
     btnSemua.className = `btn btn-sm ${!current ? 'btn-primary' : 'btn-secondary'}`;
-    btnSemua.innerHTML = `👥 Tampilkan Semua Santri (${totalSantri})`;
+    btnSemua.innerHTML = genderFilter === 'P'
+      ? `🧕 Tampilkan Semua Santri Putri (${totalSantri})`
+      : (genderFilter === 'L' ? `👳 Tampilkan Semua Santri Putra (${totalSantri})` : `👥 Tampilkan Semua Santri (${totalSantri})`);
   }
 
   if (notice) {
     if (current) {
       const match = list.find(l => l.name === current);
       const count = match ? match.count : 0;
+      const iconNotice = (match && match.jenisKelamin === 'P') ? '🧕' : '👳‍♂️';
       notice.style.display = 'inline-flex';
-      notice.innerHTML = `<span>👳‍♂️ Ustadz Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri Murid)</span> <button type="button" onclick="pilihAbsensiUstadz('')" style="margin-left:8px; background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Tampilkan Semua</button>`;
+      notice.innerHTML = `<span>${iconNotice} Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihAbsensiUstadz('')" style="margin-left:8px; background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Tampilkan Semua</button>`;
     } else {
       notice.style.display = 'none';
       notice.innerHTML = '';
@@ -1130,19 +1267,24 @@ function renderAbsensiUstadzChips() {
   const tahfidzItems = [];
 
   list.forEach(item => {
-    const low = item.name.toLowerCase();
-    if (low.startsWith('kelas') || low.includes('binnadzor')) {
+    if (item.group === 'binnadzor' || item.name.toLowerCase().startsWith('kelas') || item.name.toLowerCase().includes('binnadzor')) {
       binnadzorItems.push(item);
     } else {
       tahfidzItems.push(item);
     }
   });
 
-  const renderChipButtons = (items) => {
+  const renderChipButtons = (items, emptyLabel) => {
+    if (!items || items.length === 0) {
+      return `<div style="font-size:11.5px; color:#64748b; padding:4px 2px;">
+        Belum ada daftar ${emptyLabel}${genderFilter === 'P' ? ' <strong>Putri</strong>' : ''}.
+        <button type="button" onclick="switchTab('pengaturan')" style="background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-weight:700; font-size:11.5px; padding:0;">+ Tambah di Pengaturan Pondok</button>
+      </div>`;
+    }
     let html = '';
     items.forEach(item => {
       const isActive = item.name === current;
-      const isPutri = item.name.toLowerCase().includes('putri') || item.name.toLowerCase().includes('ustdzh');
+      const isPutri = item.jenisKelamin === 'P';
       const icon = isPutri ? '🧕' : '👳‍♂️';
       html += `
         <button type="button" 
@@ -1157,12 +1299,13 @@ function renderAbsensiUstadzChips() {
   };
 
   if (containerBnz && containerThf) {
-    containerBnz.innerHTML = renderChipButtons(binnadzorItems);
-    containerThf.innerHTML = renderChipButtons(tahfidzItems);
+    containerBnz.innerHTML = renderChipButtons(binnadzorItems, 'Kelas Binnadzor');
+    containerThf.innerHTML = renderChipButtons(tahfidzItems, 'Halaqah Tahfidz');
+    const unitLabel = genderFilter === 'P' ? 'Ustadzah' : (genderFilter === 'L' ? 'Ustadz' : 'Asatidz');
     const badgeBnz = document.getElementById('badgeCountBinnadzorAdmin');
-    if (badgeBnz) badgeBnz.textContent = `${binnadzorItems.length} Ustadz`;
+    if (badgeBnz) badgeBnz.textContent = `${binnadzorItems.length} ${unitLabel}`;
     const badgeThf = document.getElementById('badgeCountTahfidzAdmin');
-    if (badgeThf) badgeThf.textContent = `${tahfidzItems.length} Ustadz`;
+    if (badgeThf) badgeThf.textContent = `${tahfidzItems.length} ${unitLabel}`;
 
     // Jika ada ustadz terpilih aktif, otomatis buka panel kelompoknya
     if (current) {
@@ -1183,7 +1326,7 @@ function renderAbsensiUstadzChips() {
         👥 <strong>Semua Santri</strong> <span class="chip-count">${totalSantri}</span>
       </button>
     `;
-    chipsHtml += renderChipButtons(list);
+    chipsHtml += renderChipButtons(list, 'Halaqah');
     legacyContainer.innerHTML = chipsHtml;
   }
 }
@@ -1214,10 +1357,10 @@ function getFilteredAbsensiSantri() {
     }
     if (selectedUstadz) {
       let isMatch = isSameHalaqah(s.halaqah, selectedUstadz);
-      // Santri Pasca Tahfidz: tetap di ustadz asal untuk setoran reguler, dan JUGA tampil saat H.M. Jauharul Afif dipilih untuk murojaah
+      // Santri Pasca Tahfidz: tetap di ustadz asal untuk setoran reguler, dan tampil sesuai Putra/Putri pengasuh Pasca
       if (!isMatch && s.program === 'Pasca Tahfidz') {
-        const isTargetPascaAfif = selectedUstadz.toLowerCase().includes('afif') || selectedUstadz.toLowerCase().includes('pasca');
-        if (isTargetPascaAfif) isMatch = true;
+        const isTargetPasca = selectedUstadz.toLowerCase().includes('afif') || selectedUstadz.toLowerCase().includes('pasca');
+        if (isTargetPasca && getSantriGender(s) === getHalaqahGender(selectedUstadz)) isMatch = true;
       }
       if (!isMatch) return false;
     }
@@ -1638,6 +1781,7 @@ function renderAbsensiUstadzTable() {
   // Tampilkan banner status hari aktif / libur ustadz
   renderStatusHariUstadzBanner('statusHariUstadzBanner', tanggal, AppState.settings);
 
+  const genderFilter = getActiveTabGenderFilter('absensiUstadzFilterGender');
   const peranFilter = document.getElementById('absensiUstadzFilterPeran')?.value || '';
   const search = document.getElementById('absensiUstadzSearch')?.value?.toLowerCase().trim() || '';
 
@@ -1648,6 +1792,7 @@ function renderAbsensiUstadzTable() {
   const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
 
   let filtered = ustadzList.filter(u => {
+    if (genderFilter && getUstadzGender(u) !== genderFilter) return false;
     if (peranFilter) {
       const matchPeran = (u.peran && u.peran.toLowerCase().includes(peranFilter.toLowerCase())) ||
         (u.tugasHalaqah && u.tugasHalaqah.toLowerCase().includes(peranFilter.toLowerCase())) ||
@@ -1674,7 +1819,7 @@ function renderAbsensiUstadzTable() {
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-state" style="padding:28px 16px; text-align:center;">
       <div style="font-size:26px; margin-bottom:8px;">👳‍♂️</div>
-      <div style="font-weight:700; color:#334155;">Tidak ada Ustadz yang sesuai filter.</div>
+      <div style="font-weight:700; color:#334155;">Tidak ada Ustadz / Ustadzah yang sesuai filter.</div>
     </td></tr>`;
     updateAbsensiUstadzStats(0, 0, 0, 0, 0, 0);
     return;
@@ -1698,14 +1843,14 @@ function renderAbsensiUstadzTable() {
     else if (currentStatus === 'Alpa') countAlpa++;
     else countBelum++;
 
-    const isPutri = (ustadz.nama || '').toLowerCase().includes('ustdzh') || (ustadz.nama || '').toLowerCase().includes('putri');
-    const icon = isPutri ? '🧕' : '👳‍♂️';
+    const jk = getUstadzGender(ustadz);
+    const icon = jk === 'P' ? '🧕' : '👳‍♂️';
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${idx + 1}</td>
       <td>
-        <strong>${icon} ${escapeHtml(ustadz.nama)}</strong>
+        <strong>${icon} ${escapeHtml(ustadz.nama)}</strong> ${getGenderBadgeHtml(jk)}
         <div style="font-size:11.5px; color:var(--dark-500);">${escapeHtml(ustadz.peran || 'Musyrif')} • WA: ${escapeHtml(ustadz.noHp || '-')}</div>
       </td>
       <td>
@@ -1860,7 +2005,33 @@ function setSemuaUstadzAbsen(targetStatus) {
 
   const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
   const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const genderFilter = getActiveTabGenderFilter('absensiUstadzFilterGender');
+  const peranFilter = document.getElementById('absensiUstadzFilterPeran')?.value || '';
+  const search = document.getElementById('absensiUstadzSearch')?.value?.toLowerCase().trim() || '';
+  const baseList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+
+  const ustadzList = baseList.filter(u => {
+    if (genderFilter && getUstadzGender(u) !== genderFilter) return false;
+    if (peranFilter) {
+      const matchPeran = (u.peran && u.peran.toLowerCase().includes(peranFilter.toLowerCase())) ||
+        (u.tugasHalaqah && u.tugasHalaqah.toLowerCase().includes(peranFilter.toLowerCase())) ||
+        (u.halaqah && u.halaqah.toLowerCase().includes(peranFilter.toLowerCase()));
+      if (!matchPeran) return false;
+    }
+    if (search) {
+      const matchSearch = (u.nama && u.nama.toLowerCase().includes(search)) ||
+        (u.peran && u.peran.toLowerCase().includes(search)) ||
+        (u.tugasHalaqah && u.tugasHalaqah.toLowerCase().includes(search)) ||
+        (u.halaqah && u.halaqah.toLowerCase().includes(search));
+      if (!matchSearch) return false;
+    }
+    return true;
+  });
+
+  if (ustadzList.length === 0) {
+    showToast('Tidak ada Ustadz/Ustadzah pada filter aktif saat ini.', 'warning');
+    return;
+  }
 
   ustadzList.forEach(ustadz => {
     let record = AppState.absensiUstadz.find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadz.id);
@@ -1886,7 +2057,7 @@ function setSemuaUstadzAbsen(targetStatus) {
   saveToStorage();
   renderAbsensiUstadzTable();
   updateNavPills();
-  showToast(`Semua Ustadz (${ustadzList.length} orang) berhasil diatur ke '${targetStatus}'`, 'success');
+  showToast(`Semua Asatidz terfilter (${ustadzList.length} orang) berhasil diatur ke '${targetStatus}'`, 'success');
 }
 
 function simpanPresensiUstadz() {
@@ -1898,21 +2069,34 @@ function simpanPresensiUstadz() {
 
 function eksporAbsensiUstadzExcel() {
   const tanggal = document.getElementById('absensiUstadzTanggal')?.value || new Date().toISOString().split('T')[0];
-  const headers = ["Tanggal", "Sesi Halaqah", "Nama Ustadz", "Peran / Bagian", "Halaqah / Kelas", "Status Kehadiran", "Badal (Pengganti)", "Catatan / Keterangan", "Dicatat Oleh"];
-  const records = AppState.absensiUstadz || [];
-  const rows = records.map(r => [
-    r.tanggal || "",
-    r.sesi || "",
-    r.ustadzNama || "",
-    r.peran || "",
-    r.halaqah || "",
-    r.status || "",
-    r.badal || "",
-    r.keterangan || "",
-    r.dicatatOleh || ""
-  ]);
-  const widths = [16, 24, 28, 20, 32, 18, 24, 28, 18];
-  exportWorkbookExcel(headers, rows, 'PresensiAsatidz', `Log_Presensi_Asatidz_${tanggal}.xlsx`, widths);
+  const genderFilter = getActiveTabGenderFilter('absensiUstadzFilterGender');
+  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const headers = ["Tanggal", "Sesi Halaqah", "Bagian", "Nama Ustadz", "Peran / Bagian", "Halaqah / Kelas", "Status Kehadiran", "Badal (Pengganti)", "Catatan / Keterangan", "Dicatat Oleh"];
+  const records = (AppState.absensiUstadz || []).filter(r => {
+    if (!genderFilter) return true;
+    const u = ustadzList.find(x => x.id === r.ustadzId || (x.nama && r.ustadzNama && x.nama.toLowerCase() === r.ustadzNama.toLowerCase()));
+    const jk = u ? getUstadzGender(u) : getHalaqahGender(r.halaqah || r.ustadzNama || '');
+    return jk === genderFilter;
+  });
+  const rows = records.map(r => {
+    const u = ustadzList.find(x => x.id === r.ustadzId || (x.nama && r.ustadzNama && x.nama.toLowerCase() === r.ustadzNama.toLowerCase()));
+    const jk = u ? getUstadzGender(u) : getHalaqahGender(r.halaqah || r.ustadzNama || '');
+    return [
+      r.tanggal || "",
+      r.sesi || "",
+      getGenderLabel(jk),
+      r.ustadzNama || "",
+      r.peran || "",
+      r.halaqah || "",
+      r.status || "",
+      r.badal || "",
+      r.keterangan || "",
+      r.dicatatOleh || ""
+    ];
+  });
+  const suffix = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  const widths = [16, 22, 12, 28, 20, 32, 18, 24, 28, 18];
+  exportWorkbookExcel(headers, rows, 'PresensiAsatidz', `Log_Presensi_Asatidz${suffix}_${tanggal}.xlsx`, widths);
   showToast("File Excel (.xlsx) Log Presensi Asatidz berhasil diunduh!", "success");
 }
 const eksporAbsensiUstadzCSV = eksporAbsensiUstadzExcel;
@@ -1947,6 +2131,7 @@ function renderRekapBulananUstadz() {
 
   const bulan = bulanSelect ? parseInt(bulanSelect.value, 10) : (new Date().getMonth() + 1);
   const tahun = tahunSelect ? tahunSelect.value : String(new Date().getFullYear());
+  const genderFilter = getActiveTabGenderFilter('rekapUstadzFilterGender');
   const search = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
   const prefix = `${tahun}-${String(bulan).padStart(2, '0')}`;
@@ -1955,6 +2140,7 @@ function renderRekapBulananUstadz() {
   const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
   
   let filteredUstadz = ustadzList.filter(u => {
+    if (genderFilter && getUstadzGender(u) !== genderFilter) return false;
     if (!search) return true;
     return (u.nama && u.nama.toLowerCase().includes(search)) ||
       (u.peran && u.peran.toLowerCase().includes(search)) ||
@@ -1995,11 +2181,12 @@ function renderRekapBulananUstadz() {
       evaluasiBadge = `<span class="badge" style="background:#fffbeb; color:#b45309; font-weight:700; border:1px solid #fde68a;">⚠️ Perlu Ditingkatkan</span>`;
     }
 
+    const jk = getUstadzGender(u);
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${idx + 1}</td>
       <td>
-        <strong style="font-size:13px; color:#0f172a;">${escapeHtml(u.nama)}</strong>
+        <strong style="font-size:13px; color:#0f172a;">${escapeHtml(u.nama)}</strong> ${getGenderBadgeHtml(jk)}
         <div style="font-size:11px; color:#64748b;">${escapeHtml(u.peran || 'Musyrif')} • WA: ${escapeHtml(u.noHp || '-')}</div>
       </td>
       <td>
@@ -2044,6 +2231,7 @@ function eksporRekapBulananUstadzExcel() {
   const tahunSelect = document.getElementById('rekapUstadzTahun');
   const bulan = bulanSelect ? parseInt(bulanSelect.value, 10) : (new Date().getMonth() + 1);
   const tahun = tahunSelect ? tahunSelect.value : String(new Date().getFullYear());
+  const genderFilter = getActiveTabGenderFilter('rekapUstadzFilterGender');
   const namaBulan = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -2051,9 +2239,10 @@ function eksporRekapBulananUstadzExcel() {
 
   const prefix = `${tahun}-${String(bulan).padStart(2, '0')}`;
   const recordsMonth = (AppState.absensiUstadz || []).filter(a => a.tanggal && a.tanggal.startsWith(prefix));
-  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const rawUstadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const ustadzList = rawUstadzList.filter(u => !genderFilter || getUstadzGender(u) === genderFilter);
 
-  const headers = ['No', 'Nama Ustadz / Ustadzah', 'Peran / Tugas', 'Halaqah Dibina', 'Total Sesi', 'Hadir', 'Izin', 'Sakit', 'Badal', 'Alpa', '% Kehadiran', 'Predikat Evaluasi'];
+  const headers = ['No', 'Bagian', 'Nama Ustadz / Ustadzah', 'Peran / Tugas', 'Halaqah Dibina', 'Total Sesi', 'Hadir', 'Izin', 'Sakit', 'Badal', 'Alpa', '% Kehadiran', 'Predikat Evaluasi'];
   const rows = ustadzList.map((u, idx) => {
     const records = recordsMonth.filter(r => r.ustadzId === u.id || (r.ustadzNama && r.ustadzNama.toLowerCase() === u.nama.toLowerCase()));
     const hadir = records.filter(r => r.status === 'Hadir').length;
@@ -2067,6 +2256,7 @@ function eksporRekapBulananUstadzExcel() {
 
     return [
       idx + 1,
+      getGenderLabel(getUstadzGender(u)),
       u.nama || '',
       u.peran || '',
       u.halaqah || u.tugasHalaqah || '',
@@ -2081,8 +2271,9 @@ function eksporRekapBulananUstadzExcel() {
     ];
   });
 
-  const widths = [6, 34, 22, 34, 12, 10, 10, 10, 10, 10, 14, 22];
-  const filename = `Rekap_Kehadiran_Dewan_Asatidz_${namaBulan}_${tahun}.xlsx`;
+  const suffix = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  const widths = [6, 12, 34, 22, 34, 12, 10, 10, 10, 10, 10, 14, 22];
+  const filename = `Rekap_Kehadiran_Dewan_Asatidz${suffix}_${namaBulan}_${tahun}.xlsx`;
   exportWorkbookExcel(headers, rows, 'RekapBulananAsatidz', filename, widths);
   showToast(`Alhamdulillah! Rekap Kehadiran Asatidz periode ${namaBulan} ${tahun} berhasil diekspor ke Excel!`, 'success');
 }
@@ -2220,6 +2411,8 @@ function bukaModalKelolaUstadz() {
     });
   }
 
+  const filterGenderEl = document.getElementById('filterUstadzKelolaGender');
+  if (filterGenderEl) filterGenderEl.value = AppState.activeGenderFilter || '';
   const cariInput = document.getElementById('cariUstadzKelolaInput');
   if (cariInput) cariInput.value = '';
   renderTabelKelolaUstadz();
@@ -2239,12 +2432,14 @@ function renderTabelKelolaUstadz() {
   const infoEl = document.getElementById('totalUstadzKelolaInfo');
   if (!tbody) return;
 
+  const genderFilter = document.getElementById('filterUstadzKelolaGender')?.value || '';
   const keyword = (document.getElementById('cariUstadzKelolaInput')?.value || '').toLowerCase().trim();
   const list = Array.isArray(AppState.ustadz) && AppState.ustadz.length > 0 
     ? AppState.ustadz 
     : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
 
   const filtered = list.filter(u => {
+    if (genderFilter && getUstadzGender(u) !== genderFilter) return false;
     if (!keyword) return true;
     return (u.nama && u.nama.toLowerCase().includes(keyword)) ||
            (u.peran && u.peran.toLowerCase().includes(keyword)) ||
@@ -2253,12 +2448,14 @@ function renderTabelKelolaUstadz() {
   });
 
   if (infoEl) {
-    infoEl.textContent = `Menampilkan ${filtered.length} dari total ${list.length} Asatidz`;
+    const countL = list.filter(u => getUstadzGender(u) === 'L').length;
+    const countP = list.filter(u => getUstadzGender(u) === 'P').length;
+    infoEl.textContent = `Menampilkan ${filtered.length} dari ${list.length} Asatidz (Putra: ${countL}, Putri: ${countP})`;
   }
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b;">
-      Tidak ada data Ustadz yang cocok dengan pencarian.
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#64748b;">
+      Tidak ada data Ustadz / Ustadzah yang cocok dengan filter saat ini.
     </td></tr>`;
     return;
   }
@@ -2269,8 +2466,8 @@ function renderTabelKelolaUstadz() {
       ? `<span class="badge" style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700;">● Aktif</span>`
       : `<span class="badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700;">○ Nonaktif</span>`;
     
-    const isPutri = (u.nama || '').toLowerCase().includes('ustdzh') || (u.nama || '').toLowerCase().includes('putri');
-    const icon = isPutri ? '🧕' : '👳‍♂️';
+    const jk = getUstadzGender(u);
+    const icon = jk === 'P' ? '🧕' : '👳‍♂️';
 
     return `
       <tr style="border-bottom:1px solid #f1f5f9; ${!isAktif ? 'opacity:0.65; background:#fafafa;' : ''}">
@@ -2279,6 +2476,7 @@ function renderTabelKelolaUstadz() {
           <strong style="color:#0f172a;">${icon} ${escapeHtml(u.nama || '-')}</strong>
           <div style="font-size:11px; color:#64748b;">ID: ${escapeHtml(u.id || '-')}</div>
         </td>
+        <td>${getGenderBadgeHtml(jk)}</td>
         <td><span style="font-size:12px; color:#334155; font-weight:600;">${escapeHtml(u.peran || '-')}</span></td>
         <td><span style="font-size:12px; color:#0f172a;">${escapeHtml(u.halaqah || '-')}</span></td>
         <td><span style="font-size:11.5px; font-family:monospace; color:#475569;">${escapeHtml(u.noHp || '-')}</span></td>
@@ -2300,10 +2498,14 @@ function tampilkanFormTambahUstadz() {
   const container = document.getElementById('formUstadzContainer');
   if (!container) return;
   container.style.display = 'block';
-  document.getElementById('formUstadzTitle').innerHTML = '➕ Tambah Ustadz Baru';
+  const kelolaGender = document.getElementById('filterUstadzKelolaGender')?.value || AppState.activeGenderFilter || 'L';
+  const defaultGender = kelolaGender === 'P' ? 'P' : 'L';
+  document.getElementById('formUstadzTitle').innerHTML = defaultGender === 'P' ? '➕ Tambah Ustadzah Putri Baru' : '➕ Tambah Ustadz Baru';
   document.getElementById('formUstadzId').value = '';
   document.getElementById('formUstadzNama').value = '';
-  document.getElementById('formUstadzPeran').value = 'Pengajar Binnadzor';
+  const elGender = document.getElementById('formUstadzGender');
+  if (elGender) elGender.value = defaultGender;
+  document.getElementById('formUstadzPeran').value = defaultGender === 'P' ? 'Asatidzah Putri' : 'Pengajar Binnadzor';
   document.getElementById('formUstadzHalaqah').value = '';
   document.getElementById('formUstadzNoHp').value = '';
   document.getElementById('formUstadzStatus').value = 'Aktif';
@@ -2328,6 +2530,8 @@ function editDataUstadz(id) {
   document.getElementById('formUstadzTitle').innerHTML = `✏️ Edit Data: ${escapeHtml(u.nama)}`;
   document.getElementById('formUstadzId').value = u.id;
   document.getElementById('formUstadzNama').value = u.nama || '';
+  const elGender = document.getElementById('formUstadzGender');
+  if (elGender) elGender.value = getUstadzGender(u);
   document.getElementById('formUstadzPeran').value = u.peran || 'Pengajar Binnadzor';
   document.getElementById('formUstadzHalaqah').value = u.halaqah || '';
   document.getElementById('formUstadzNoHp').value = u.noHp || '';
@@ -2355,13 +2559,14 @@ function hapusDataUstadz(id) {
 function simpanFormUstadz() {
   const id = document.getElementById('formUstadzId')?.value?.trim();
   const nama = document.getElementById('formUstadzNama')?.value?.trim();
-  const peran = document.getElementById('formUstadzPeran')?.value?.trim() || 'Pengajar Binnadzor';
+  const jenisKelamin = document.getElementById('formUstadzGender')?.value === 'P' ? 'P' : 'L';
+  const peran = document.getElementById('formUstadzPeran')?.value?.trim() || (jenisKelamin === 'P' ? 'Asatidzah Putri' : 'Pengajar Binnadzor');
   const halaqah = document.getElementById('formUstadzHalaqah')?.value?.trim() || '';
   const noHp = document.getElementById('formUstadzNoHp')?.value?.trim() || '';
   const status = document.getElementById('formUstadzStatus')?.value?.trim() || 'Aktif';
 
   if (!nama) {
-    alert('Mohon masukkan Nama Lengkap Ustadz!');
+    alert('Mohon masukkan Nama Lengkap Ustadz / Ustadzah!');
     return;
   }
 
@@ -2372,6 +2577,7 @@ function simpanFormUstadz() {
     const idx = AppState.ustadz.findIndex(x => x.id === id);
     if (idx !== -1) {
       AppState.ustadz[idx].nama = nama;
+      AppState.ustadz[idx].jenisKelamin = jenisKelamin;
       AppState.ustadz[idx].peran = peran;
       AppState.ustadz[idx].halaqah = halaqah;
       AppState.ustadz[idx].noHp = noHp;
@@ -2385,12 +2591,36 @@ function simpanFormUstadz() {
     AppState.ustadz.push({
       id: newId,
       nama: nama,
+      jenisKelamin: jenisKelamin,
       peran: peran,
       halaqah: halaqah,
       noHp: noHp,
       status: status
     });
-    showToast(`Ustadz baru (${nama}) berhasil ditambahkan!`, 'success');
+    showToast(`${jenisKelamin === 'P' ? 'Ustadzah Putri' : 'Ustadz Putra'} (${nama}) berhasil ditambahkan!`, 'success');
+  }
+
+  // Pastikan kelas/halaqah baru langsung terdaftar pada daftar Putra/Putri sesuai bagian
+  if (halaqah) {
+    const lowH = halaqah.toLowerCase();
+    const existsInSettings = (AppState.settings.daftarHalaqah || []).some(h => h.trim().toLowerCase() === lowH);
+    if (!existsInSettings) {
+      const targetKey = lowH.includes('pasca')
+        ? (jenisKelamin === 'P' ? 'daftarHalaqahPascaTahfidzPutri' : 'daftarHalaqahPascaTahfidz')
+        : (lowH.startsWith('kelas') || lowH.includes('binnadzor') || peran.toLowerCase().includes('binnadzor'))
+          ? (jenisKelamin === 'P' ? 'daftarKelasBinnadzorPutri' : 'daftarKelasBinnadzor')
+          : (jenisKelamin === 'P' ? 'daftarHalaqahTahfidzPutri' : 'daftarHalaqahTahfidz');
+      if (!Array.isArray(AppState.settings[targetKey])) AppState.settings[targetKey] = [];
+      AppState.settings[targetKey].push(halaqah);
+      AppState.settings.daftarHalaqah = [
+        ...(AppState.settings.daftarKelasBinnadzor || []),
+        ...(AppState.settings.daftarKelasBinnadzorPutri || []),
+        ...(AppState.settings.daftarHalaqahTahfidz || []),
+        ...(AppState.settings.daftarHalaqahTahfidzPutri || []),
+        ...(AppState.settings.daftarHalaqahPascaTahfidz || []),
+        ...(AppState.settings.daftarHalaqahPascaTahfidzPutri || [])
+      ];
+    }
   }
 
   saveToStorage();
@@ -2399,6 +2629,9 @@ function simpanFormUstadz() {
   renderTabelKelolaUstadz();
   renderAbsensiUstadzTable();
   renderRekapBulananUstadz();
+  renderAbsensiUstadzChips();
+  renderSetoranUstadzChips();
+  initFormDropdowns();
 }
 
 function sinkronkanUstadzDariPengaturanManual() {
@@ -2414,10 +2647,13 @@ function syncUstadzWithSettings() {
   if (!Array.isArray(AppState.ustadz)) AppState.ustadz = [];
   
   const binnadzorList = AppState.settings.daftarKelasBinnadzor || [];
+  const binnadzorPutriList = AppState.settings.daftarKelasBinnadzorPutri || [];
   const tahfidzList = AppState.settings.daftarHalaqahTahfidz || [];
+  const tahfidzPutriList = AppState.settings.daftarHalaqahTahfidzPutri || [];
   const pascaList = AppState.settings.daftarHalaqahPascaTahfidz || [];
+  const pascaPutriList = AppState.settings.daftarHalaqahPascaTahfidzPutri || [];
 
-  function extractUstadzInfo(str, peranDefault) {
+  function extractUstadzInfo(str, peranDefault, jenisKelamin) {
     let clean = (str || '').trim();
     let nama = clean;
     const matchKurung = clean.match(/^(.*?)\s*\((.*?)\)$/);
@@ -2431,14 +2667,18 @@ function syncUstadzWithSettings() {
     return {
       nama: nama || clean,
       halaqah: clean,
-      peran: peranDefault
+      peran: peranDefault,
+      jenisKelamin: jenisKelamin === 'P' ? 'P' : 'L'
     };
   }
 
   const desiredList = [
-    ...tahfidzList.map(h => extractUstadzInfo(h, 'Musyrif Tahfidz')),
-    ...pascaList.map(h => extractUstadzInfo(h, 'Pengasuh Pondok')),
-    ...binnadzorList.map(h => extractUstadzInfo(h, 'Pengajar Binnadzor'))
+    ...tahfidzList.map(h => extractUstadzInfo(h, 'Musyrif Tahfidz', 'L')),
+    ...tahfidzPutriList.map(h => extractUstadzInfo(h, 'Asatidzah Putri', 'P')),
+    ...pascaList.map(h => extractUstadzInfo(h, 'Pengasuh Pondok', 'L')),
+    ...pascaPutriList.map(h => extractUstadzInfo(h, 'Asatidzah Putri', 'P')),
+    ...binnadzorList.map(h => extractUstadzInfo(h, 'Pengajar Binnadzor', 'L')),
+    ...binnadzorPutriList.map(h => extractUstadzInfo(h, 'Asatidzah Putri', 'P'))
   ];
 
   desiredList.forEach(item => {
@@ -2446,12 +2686,17 @@ function syncUstadzWithSettings() {
     
     if (!existing && item.halaqah.includes('(')) {
       const prefix = item.halaqah.split('(')[0].trim().toLowerCase();
-      existing = AppState.ustadz.find(u => u.halaqah && u.halaqah.toLowerCase().startsWith(prefix));
+      existing = AppState.ustadz.find(u =>
+        u.halaqah &&
+        u.halaqah.toLowerCase().startsWith(prefix) &&
+        getUstadzGender(u) === item.jenisKelamin
+      );
     }
 
     if (existing) {
       existing.nama = item.nama;
       existing.halaqah = item.halaqah;
+      existing.jenisKelamin = item.jenisKelamin;
       existing.peran = existing.peran || item.peran;
       existing.status = 'Aktif';
     } else {
@@ -2460,6 +2705,7 @@ function syncUstadzWithSettings() {
       AppState.ustadz.push({
         id: newId,
         nama: item.nama,
+        jenisKelamin: item.jenisKelamin,
         peran: item.peran,
         halaqah: item.halaqah,
         noHp: '',
@@ -2547,12 +2793,13 @@ function renderSetoranUstadzChips() {
   const notice = document.getElementById('setoranActiveUstadzNotice');
   if (!container) return;
 
-  const list = getDaftarUstadzHalaqah();
+  const genderFilter = getActiveTabGenderFilter('setoranFilterGender');
+  const list = getDaftarUstadzHalaqah(genderFilter);
   if (AppState.selectedSetoranUstadz && !list.some(l => l.name === AppState.selectedSetoranUstadz)) {
     AppState.selectedSetoranUstadz = '';
   }
   const current = AppState.selectedSetoranUstadz || '';
-  const totalSetoran = AppState.setoran.length;
+  const totalSetoran = (AppState.setoran || []).filter(item => !genderFilter || getSantriGender(item) === genderFilter).length;
 
   if (notice) {
     if (current) {
@@ -2569,15 +2816,15 @@ function renderSetoranUstadzChips() {
       class="ustadz-chip ${!current ? 'active' : ''}" 
       onclick="pilihSetoranUstadz('')"
       title="Tampilkan seluruh hasil setoran harian">
-      📚 <strong>Semua Setoran</strong> <span class="chip-count">${totalSetoran}</span>
+      📚 <strong>Semua Setoran${genderFilter === 'L' ? ' Putra' : (genderFilter === 'P' ? ' Putri' : '')}</strong> <span class="chip-count">${totalSetoran}</span>
     </button>
   `;
 
-  // Tampilkan seluruh chip: halaqah yang memiliki santri + seluruh halaqah resmi dari Pengaturan
+  // Tampilkan seluruh chip sesuai filter Putra/Putri
   const activeChipsList = list;
   activeChipsList.forEach(item => {
     const isActive = item.name === current;
-    const isPutri = item.name.toLowerCase().includes('putri') || item.name.toLowerCase().includes('ustdzh');
+    const isPutri = item.jenisKelamin === 'P';
     const icon = isPutri ? '🧕' : '👳‍♂️';
     chipsHtml += `
       <button type="button" 
@@ -2588,6 +2835,10 @@ function renderSetoranUstadzChips() {
       </button>
     `;
   });
+
+  if (activeChipsList.length === 0 && genderFilter === 'P') {
+    chipsHtml += `<span style="font-size:11.5px; color:#be185d; padding:4px 8px;">Belum ada Halaqah / Ustadzah Putri terdaftar di Pengaturan Pondok.</span>`;
+  }
 
   container.innerHTML = chipsHtml;
 }
@@ -3430,11 +3681,18 @@ function openModalSantri(santriId = null) {
     document.getElementById('modalSantriTitle').textContent = '✏️ Edit Data Santri';
     document.getElementById('formSantriId').value = s.id;
     document.getElementById('formSantriNis').value = s.nis;
-    document.getElementById('formSantriJK').value = s.jenisKelamin;
+    document.getElementById('formSantriJK').value = s.jenisKelamin || 'L';
     document.getElementById('formSantriNama').value = s.nama;
     document.getElementById('formSantriProgram').value = s.program;
     onProgramSantriFormChange();
-    document.getElementById('formSantriHalaqah').value = s.halaqah || '';
+    const selH = document.getElementById('formSantriHalaqah');
+    if (s.halaqah && selH && !Array.from(selH.options).some(o => o.value === s.halaqah)) {
+      const legacyOpt = document.createElement('option');
+      legacyOpt.value = s.halaqah;
+      legacyOpt.textContent = s.halaqah;
+      selH.appendChild(legacyOpt);
+    }
+    if (selH) selH.value = s.halaqah || '';
     document.getElementById('formSantriKelasSekolah').value = s.kelasSekolah || '';
     document.getElementById('formSantriAsrama').value = s.asrama || '';
     document.getElementById('formSantriTanggalMasuk').value = s.tanggalMasuk || '';
@@ -3485,58 +3743,52 @@ function closeModalSantri() {
 
 function onProgramSantriFormChange() {
   const prog = document.getElementById('formSantriProgram').value;
+  const jk = document.getElementById('formSantriJK')?.value === 'P' ? 'P' : 'L';
+  const jkLabel = jk === 'P' ? 'Putri' : 'Putra';
   const label = document.getElementById('formSantriHalaqahLabel');
   const halaqahSelect = document.getElementById('formSantriHalaqah');
   const curVal = halaqahSelect.value;
   halaqahSelect.innerHTML = '';
 
-  if (prog === 'Pasca Tahfidz') {
-    if (label) label.innerHTML = `Halaqah Ustadz Pengampu Pasca Tahfidz <span style="color:red;">*</span>`;
-    const list = AppState.settings.daftarHalaqahPascaTahfidz || DEFAULT_SETTINGS.daftarHalaqahPascaTahfidz || [];
+  const populateList = (list, emptyText) => {
+    if (!list || list.length === 0) {
+      const optEmpty = document.createElement('option');
+      optEmpty.value = '';
+      optEmpty.textContent = emptyText;
+      halaqahSelect.appendChild(optEmpty);
+      return;
+    }
     list.forEach(h => {
       const opt = document.createElement('option');
       opt.value = h;
       opt.textContent = h;
       halaqahSelect.appendChild(opt);
     });
+  };
+
+  if (prog === 'Pasca Tahfidz') {
+    if (label) label.innerHTML = `Halaqah Pengampu Pasca Tahfidz (${jkLabel}) <span style="color:red;">*</span>`;
+    populateList(getHalaqahOptionsByFilter('Pasca Tahfidz', jk), `-- Belum ada Halaqah Pasca ${jkLabel} di Pengaturan --`);
     const secWisuda = document.getElementById('sectionWisudaFields');
     if (secWisuda) secWisuda.style.display = 'none';
     const secPasca = document.getElementById('sectionPascaTahfidzFields');
     if (secPasca) secPasca.style.display = 'block';
   } else if (prog === 'Tahfidz') {
-    if (label) label.innerHTML = `Halaqah Ustadz Pembimbing Tahfidz <span style="color:red;">*</span>`;
-    const list = AppState.settings.daftarHalaqahTahfidz || DEFAULT_SETTINGS.daftarHalaqahTahfidz || [];
-    list.forEach(h => {
-      const opt = document.createElement('option');
-      opt.value = h;
-      opt.textContent = h;
-      halaqahSelect.appendChild(opt);
-    });
+    if (label) label.innerHTML = `Halaqah Pembimbing Tahfidz (${jkLabel}) <span style="color:red;">*</span>`;
+    populateList(getHalaqahOptionsByFilter('Tahfidz', jk), `-- Belum ada Halaqah Tahfidz ${jkLabel} di Pengaturan --`);
     const secWisuda = document.getElementById('sectionWisudaFields');
     if (secWisuda) secWisuda.style.display = 'block';
     const secPasca = document.getElementById('sectionPascaTahfidzFields');
     if (secPasca) secPasca.style.display = 'none';
   } else if (prog === 'Program Maqbul') {
-    if (label) label.innerHTML = `Kelas Asal Binnadzor (Tahap Program Maqbul) <span style="color:red;">*</span>`;
-    const list = AppState.settings.daftarKelasBinnadzor || DEFAULT_SETTINGS.daftarKelasBinnadzor || [];
-    list.forEach(h => {
-      const opt = document.createElement('option');
-      opt.value = h;
-      opt.textContent = h;
-      halaqahSelect.appendChild(opt);
-    });
+    if (label) label.innerHTML = `Kelas Asal Binnadzor (${jkLabel} • Tahap Program Maqbul) <span style="color:red;">*</span>`;
+    populateList(getHalaqahOptionsByFilter('Binnadzor', jk), `-- Belum ada Kelas Binnadzor ${jkLabel} di Pengaturan --`);
     const sec = document.getElementById('sectionWisudaFields');
     if (sec) sec.style.display = 'none';
   } else {
     // Binnadzor
-    if (label) label.innerHTML = `Kelas Binnadzor & Ustadz Pembimbing <span style="color:red;">*</span>`;
-    const list = AppState.settings.daftarKelasBinnadzor || DEFAULT_SETTINGS.daftarKelasBinnadzor || [];
-    list.forEach(h => {
-      const opt = document.createElement('option');
-      opt.value = h;
-      opt.textContent = h;
-      halaqahSelect.appendChild(opt);
-    });
+    if (label) label.innerHTML = `Kelas Binnadzor & Pengampu (${jkLabel}) <span style="color:red;">*</span>`;
+    populateList(getHalaqahOptionsByFilter('Binnadzor', jk), `-- Belum ada Kelas Binnadzor ${jkLabel} di Pengaturan --`);
     const sec = document.getElementById('sectionWisudaFields');
     if (sec) sec.style.display = 'none';
   }
@@ -3835,60 +4087,45 @@ function populatePerombakanHalaqahDropdowns() {
   const selectTujuan = document.getElementById('perombakanHalaqahTujuan');
   if (!selectAsal || !selectTujuan) return;
 
-  const binnadzorList = AppState.settings?.daftarKelasBinnadzor || DEFAULT_SETTINGS?.daftarKelasBinnadzor || [];
-  const tahfidzList = AppState.settings?.daftarHalaqahTahfidz || DEFAULT_SETTINGS?.daftarHalaqahTahfidz || [];
-  const pascaList = AppState.settings?.daftarHalaqahPascaTahfidz || DEFAULT_SETTINGS?.daftarHalaqahPascaTahfidz || [];
+  const activeGender = AppState.activeGenderFilter || '';
+  const groups = [];
+  if (!activeGender || activeGender === 'L') {
+    groups.push({ label: '👳‍♂️ Kelas Binnadzor Putra', list: getHalaqahOptionsByFilter('Binnadzor', 'L') });
+    groups.push({ label: '👳‍♂️ Halaqah Tahfidz Putra', list: getHalaqahOptionsByFilter('Tahfidz', 'L') });
+    groups.push({ label: '👑 Pasca Tahfidz Putra', list: getHalaqahOptionsByFilter('Pasca Tahfidz', 'L') });
+  }
+  if (!activeGender || activeGender === 'P') {
+    groups.push({ label: '🧕 Kelas Binnadzor Putri', list: getHalaqahOptionsByFilter('Binnadzor', 'P') });
+    groups.push({ label: '🧕 Halaqah Tahfidz Putri', list: getHalaqahOptionsByFilter('Tahfidz', 'P') });
+    groups.push({ label: '👑 Pasca Tahfidz Putri', list: getHalaqahOptionsByFilter('Pasca Tahfidz', 'P') });
+  }
+
+  const totalSantriCount = (AppState.santri || []).filter(s => !activeGender || getSantriGender(s) === activeGender).length;
 
   // Dropdown Asal
   let asalHtml = `<option value="">-- Pilih Halaqah / Kelas Asal --</option>`;
-  asalHtml += `<option value="__ALL__">🌐 Semua Santri Pondok (${AppState.santri.length} Santri)</option>`;
-  
-  asalHtml += `<optgroup label="📘 Kelas Binnadzor (${binnadzorList.length} Kelas)">`;
-  binnadzorList.forEach(h => {
-    const count = AppState.santri.filter(s => isSameHalaqah(s.halaqah, h)).length;
-    asalHtml += `<option value="${escapeHtml(h)}">${escapeHtml(h)} (${count} santri)</option>`;
-  });
-  asalHtml += `</optgroup>`;
-
-  asalHtml += `<optgroup label="📗 Halaqah Tahfidz (${tahfidzList.length} Halaqah)">`;
-  tahfidzList.forEach(h => {
-    const count = AppState.santri.filter(s => isSameHalaqah(s.halaqah, h)).length;
-    asalHtml += `<option value="${escapeHtml(h)}">${escapeHtml(h)} (${count} santri)</option>`;
-  });
-  asalHtml += `</optgroup>`;
-
-  if (pascaList.length > 0) {
-    asalHtml += `<optgroup label="👑 Pasca Tahfidz">`;
-    pascaList.forEach(h => {
-      const count = AppState.santri.filter(s => isSameHalaqah(s.halaqah, h)).length;
+  asalHtml += `<option value="__ALL__">🌐 Semua Santri${activeGender === 'L' ? ' Putra' : (activeGender === 'P' ? ' Putri' : ' Pondok')} (${totalSantriCount} Santri)</option>`;
+  groups.forEach(g => {
+    if (!g.list || g.list.length === 0) return;
+    asalHtml += `<optgroup label="${g.label} (${g.list.length})">`;
+    g.list.forEach(h => {
+      const count = AppState.santri.filter(s => isSameHalaqah(s.halaqah, h) && (!activeGender || getSantriGender(s) === activeGender)).length;
       asalHtml += `<option value="${escapeHtml(h)}">${escapeHtml(h)} (${count} santri)</option>`;
     });
     asalHtml += `</optgroup>`;
-  }
+  });
   selectAsal.innerHTML = asalHtml;
 
   // Dropdown Tujuan
-  let tujuanHtml = `<option value="">-- Pilih Halaqah / Ustadz Tujuan Baru --</option>`;
-
-  tujuanHtml += `<optgroup label="📘 Kelas Binnadzor (${binnadzorList.length} Kelas)">`;
-  binnadzorList.forEach(h => {
-    tujuanHtml += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
-  });
-  tujuanHtml += `</optgroup>`;
-
-  tujuanHtml += `<optgroup label="📗 Halaqah Tahfidz (${tahfidzList.length} Halaqah)">`;
-  tahfidzList.forEach(h => {
-    tujuanHtml += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
-  });
-  tujuanHtml += `</optgroup>`;
-
-  if (pascaList.length > 0) {
-    tujuanHtml += `<optgroup label="👑 Pasca Tahfidz">`;
-    pascaList.forEach(h => {
+  let tujuanHtml = `<option value="">-- Pilih Halaqah / Pengampu Tujuan Baru --</option>`;
+  groups.forEach(g => {
+    if (!g.list || g.list.length === 0) return;
+    tujuanHtml += `<optgroup label="${g.label} (${g.list.length})">`;
+    g.list.forEach(h => {
       tujuanHtml += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
     });
     tujuanHtml += `</optgroup>`;
-  }
+  });
   selectTujuan.innerHTML = tujuanHtml;
 }
 
@@ -4409,16 +4646,19 @@ function renderUjianBinnadzorTable() {
   const filterThn = document.getElementById('ujianBinnadzorFilterTahun')?.value || '';
   const filterKelas = document.getElementById('ujianBinnadzorFilterKelas')?.value || '';
 
-  // Dinamiskan opsi Filter Kelas Binnadzor
+  // Dinamiskan opsi Filter Kelas Binnadzor (Putra & Putri dipisah)
   const selectFilterKelas = document.getElementById('ujianBinnadzorFilterKelas');
-  if (selectFilterKelas && selectFilterKelas.options.length <= 1) {
-    const listKelas = AppState.settings.daftarKelasBinnadzor || DEFAULT_SETTINGS.daftarKelasBinnadzor || [];
+  if (selectFilterKelas) {
+    const prevKelas = selectFilterKelas.value;
+    selectFilterKelas.innerHTML = '<option value="">Semua Kelas Binnadzor</option>';
+    const listKelas = getHalaqahOptionsByFilter('Binnadzor', genderFilter);
     listKelas.forEach(k => {
       const opt = document.createElement('option');
       opt.value = k;
       opt.textContent = k;
       selectFilterKelas.appendChild(opt);
     });
+    if (prevKelas && listKelas.includes(prevKelas)) selectFilterKelas.value = prevKelas;
   }
 
   tbody.innerHTML = '';
@@ -4442,10 +4682,11 @@ function renderUjianBinnadzorTable() {
     return;
   }
 
-  const allBnzKelas = AppState.settings.daftarKelasBinnadzor || DEFAULT_SETTINGS.daftarKelasBinnadzor || [];
-
   filtered.forEach((u, idx) => {
     const santri = AppState.santri.find(s => s.id === u.santriId);
+    const santriJk = getSantriGender(santri || u);
+    const bnzGenderKelas = getHalaqahOptionsByFilter('Binnadzor', santriJk);
+    const allBnzKelas = bnzGenderKelas.length > 0 ? bnzGenderKelas : getHalaqahOptionsByFilter('Binnadzor', '');
     const rekomendasi = u.rekomendasiKelas || hitungRekomendasiKelasBinnadzor(u.nilaiAkhir, santri);
 
     // Build select dropdown options
@@ -4520,16 +4761,19 @@ function renderUjianTahfidzTable() {
   const filterThn = document.getElementById('ujianTahfidzFilterTahun')?.value || '';
   const filterHalaqah = document.getElementById('ujianTahfidzFilterHalaqah')?.value || '';
 
-  // Dinamiskan opsi Filter Halaqah Tahfidz
+  // Dinamiskan opsi Filter Halaqah Tahfidz (Putra & Putri dipisah)
   const selectFilterHalaqah = document.getElementById('ujianTahfidzFilterHalaqah');
-  if (selectFilterHalaqah && selectFilterHalaqah.options.length <= 1) {
-    const listHalaqah = AppState.settings.daftarHalaqahTahfidz || DEFAULT_SETTINGS.daftarHalaqahTahfidz || [];
+  if (selectFilterHalaqah) {
+    const prevHal = selectFilterHalaqah.value;
+    selectFilterHalaqah.innerHTML = '<option value="">Semua Halaqah Tahfidz</option>';
+    const listHalaqah = getHalaqahOptionsByFilter('Tahfidz', genderFilter);
     listHalaqah.forEach(h => {
       const opt = document.createElement('option');
       opt.value = h;
       opt.textContent = h;
       selectFilterHalaqah.appendChild(opt);
     });
+    if (prevHal && listHalaqah.includes(prevHal)) selectFilterHalaqah.value = prevHal;
   }
 
   tbody.innerHTML = '';
@@ -4979,8 +5223,8 @@ function onProgramUjianChange(preselectedSantriId) {
     selectHalaqah.appendChild(optAll);
 
     const listHalaqah = prog === 'Tahfidz'
-      ? (AppState.settings?.daftarHalaqahTahfidz || DEFAULT_SETTINGS?.daftarHalaqahTahfidz || [])
-      : (AppState.settings?.daftarKelasBinnadzor || DEFAULT_SETTINGS?.daftarKelasBinnadzor || []);
+      ? getHalaqahOptionsByFilter('Tahfidz', AppState.activeGenderFilter || '')
+      : getHalaqahOptionsByFilter('Binnadzor', AppState.activeGenderFilter || '');
 
     listHalaqah.forEach(h => {
       const opt = document.createElement('option');
@@ -10015,6 +10259,18 @@ function renderPengaturanTab() {
   if (elPasca) {
     elPasca.value = (AppState.settings.daftarHalaqahPascaTahfidz || DEFAULT_SETTINGS.daftarHalaqahPascaTahfidz || []).join('\n');
   }
+  const elKelasPutri = document.getElementById('settingKelasBinnadzorPutriList');
+  if (elKelasPutri) {
+    elKelasPutri.value = (AppState.settings.daftarKelasBinnadzorPutri || DEFAULT_SETTINGS.daftarKelasBinnadzorPutri || []).join('\n');
+  }
+  const elTahfidzPutri = document.getElementById('settingHalaqahTahfidzPutriList');
+  if (elTahfidzPutri) {
+    elTahfidzPutri.value = (AppState.settings.daftarHalaqahTahfidzPutri || DEFAULT_SETTINGS.daftarHalaqahTahfidzPutri || []).join('\n');
+  }
+  const elPascaPutri = document.getElementById('settingHalaqahPascaTahfidzPutriList');
+  if (elPascaPutri) {
+    elPascaPutri.value = (AppState.settings.daftarHalaqahPascaTahfidzPutri || DEFAULT_SETTINGS.daftarHalaqahPascaTahfidzPutri || []).join('\n');
+  }
   const elOldHalaqah = document.getElementById('settingHalaqahList');
   if (elOldHalaqah) {
     elOldHalaqah.value = (AppState.settings.daftarHalaqah || []).join('\n');
@@ -10586,7 +10842,7 @@ function simpanPengaturan() {
   const elKontakPutri = document.getElementById('settingKontakPutri');
   if (elKontakPutri) AppState.settings.noKontakPutri = elKontakPutri.value.trim();
 
-  // Kelas Binnadzor & Halaqah Tahfidz
+  // Kelas Binnadzor & Halaqah Tahfidz (Putra & Putri dipisah)
   const elKelas = document.getElementById('settingKelasBinnadzorList');
   if (elKelas) {
     AppState.settings.daftarKelasBinnadzor = elKelas.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -10599,10 +10855,25 @@ function simpanPengaturan() {
   if (elPasca) {
     AppState.settings.daftarHalaqahPascaTahfidz = elPasca.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   }
+  const elKelasPutri = document.getElementById('settingKelasBinnadzorPutriList');
+  if (elKelasPutri) {
+    AppState.settings.daftarKelasBinnadzorPutri = elKelasPutri.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  }
+  const elTahfidzPutri = document.getElementById('settingHalaqahTahfidzPutriList');
+  if (elTahfidzPutri) {
+    AppState.settings.daftarHalaqahTahfidzPutri = elTahfidzPutri.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  }
+  const elPascaPutri = document.getElementById('settingHalaqahPascaTahfidzPutriList');
+  if (elPascaPutri) {
+    AppState.settings.daftarHalaqahPascaTahfidzPutri = elPascaPutri.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  }
   AppState.settings.daftarHalaqah = [
     ...(AppState.settings.daftarKelasBinnadzor || []),
+    ...(AppState.settings.daftarKelasBinnadzorPutri || []),
     ...(AppState.settings.daftarHalaqahTahfidz || []),
-    ...(AppState.settings.daftarHalaqahPascaTahfidz || [])
+    ...(AppState.settings.daftarHalaqahTahfidzPutri || []),
+    ...(AppState.settings.daftarHalaqahPascaTahfidz || []),
+    ...(AppState.settings.daftarHalaqahPascaTahfidzPutri || [])
   ];
 
   // Sinkronkan daftar asatidz otomatis dengan perubahan nama kelas / halaqah
@@ -10700,14 +10971,16 @@ function initFormDropdowns() {
   const halaqahFilter = document.getElementById('santriFilterHalaqah');
   if (halaqahFilter) {
     const curHalaqah = halaqahFilter.value;
+    const santriGenderFilter = getActiveTabGenderFilter('santriFilterGender');
+    const filteredHalaqahList = getHalaqahOptionsByFilter('', santriGenderFilter);
     halaqahFilter.innerHTML = `<option value="">Semua Halaqah</option>`;
-    (AppState.settings.daftarHalaqah || []).forEach(h => {
+    filteredHalaqahList.forEach(h => {
       const opt = document.createElement('option');
       opt.value = h;
       opt.textContent = h;
       halaqahFilter.appendChild(opt);
     });
-    if (curHalaqah) halaqahFilter.value = curHalaqah;
+    if (curHalaqah && filteredHalaqahList.includes(curHalaqah)) halaqahFilter.value = curHalaqah;
   }
 
   // Sesi dropdown in filter absensi ustadz (Admin Only)

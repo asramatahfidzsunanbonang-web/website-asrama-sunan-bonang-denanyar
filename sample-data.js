@@ -60,6 +60,12 @@ const DEFAULT_SETTINGS = {
   daftarHalaqahPascaTahfidz: [
     "Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd."
   ],
+  // Daftar Kelas / Halaqah Khusus Santri Putri (Putra & Putri dipisah)
+  daftarKelasBinnadzorPutri: [],
+  daftarHalaqahTahfidzPutri: [],
+  daftarHalaqahPascaTahfidzPutri: [
+    "Halaqah Pasca Tahfidz Hj. Mazidatul Faizah, M.Si."
+  ],
   // Backward compatibility daftar halaqah
   daftarHalaqah: [
     "Kelas A (Ust. Fatih Prayogi)",
@@ -83,7 +89,8 @@ const DEFAULT_SETTINGS = {
     "Halaqah Ust. Dzul Fahmi Al Haqiqi",
     "Halaqah Ust. Izzul Walady",
     "Halaqah Ust. Rosyid Ridlo",
-    "Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd."
+    "Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd.",
+    "Halaqah Pasca Tahfidz Hj. Mazidatul Faizah, M.Si."
   ],
   kamarList: [
     "Asrama Umar / Kamar 01",
@@ -430,28 +437,29 @@ const SAMPLE_ABSENSI = [];
 
 // ================= DATA ASATIDZ & PRESENSI GURU TAHFIDZ =================
 const SAMPLE_USTADZ = [
-  { id: "UST-001", nama: "Ust. Misbahul Mujtahidin", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Misbahul Mujtahidin", noHp: "0812-1111-2001", status: "Aktif" },
-  { id: "UST-002", nama: "Ust. Syafi'ul Kholiq", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Syafi'ul Kholiq", noHp: "0812-1111-2002", status: "Aktif" },
-  { id: "UST-003", nama: "Ust. Mudzakir", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Mudzakir", noHp: "0812-1111-2003", status: "Aktif" },
-  { id: "UST-004", nama: "Ust. Burhanuddin", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Burhanuddin", noHp: "0812-1111-2004", status: "Aktif" },
-  { id: "UST-005", nama: "Ust. Abdul Ghoffar Wijaya", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Abdul Ghoffar Wijaya", noHp: "0812-1111-2005", status: "Aktif" },
-  { id: "UST-006", nama: "Ust. Fatih Bagus Aslamuddin", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Fatih Bagus Aslamuddin", noHp: "0812-1111-2006", status: "Aktif" },
-  { id: "UST-007", nama: "Ust. Dzul Fahmi Al Haqiqi", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Dzul Fahmi Al Haqiqi", noHp: "0812-1111-2007", status: "Aktif" },
-  { id: "UST-008", nama: "Ust. Izzul Walady", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Izzul Walady", noHp: "0812-1111-2008", status: "Aktif" },
-  { id: "UST-009", nama: "Ust. Rosyid Ridlo", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Rosyid Ridlo", noHp: "0812-1111-2009", status: "Aktif" },
-  { id: "UST-010", nama: "H. M. Jauharul Afif, Lc., M.Ag., M.Pd.", peran: "Pengasuh Pondok", halaqah: "Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd.", noHp: "0812-1111-2000", status: "Aktif" },
-  { id: "UST-011", nama: "Ust. Fatih Prayogi", peran: "Pengajar Binnadzor", halaqah: "Kelas A (Ust. Fatih Prayogi)", noHp: "0812-1111-2011", status: "Aktif" },
-  { id: "UST-012", nama: "Ust. Fazaki Sadid Al Kaffa", peran: "Pengajar Binnadzor", halaqah: "Kelas B1 (Ust. Fazaki Sadid Al Kaffa)", noHp: "0812-1111-2012", status: "Aktif" },
-  { id: "UST-013", nama: "Ust. Jauhar Baihaqi", peran: "Pengajar Binnadzor", halaqah: "Kelas B2 (Ust. Jauhar Baihaqi)", noHp: "0812-1111-2013", status: "Aktif" },
-  { id: "UST-014", nama: "Ust. Sholahuddin Ilham", peran: "Pengajar Binnadzor", halaqah: "Kelas B3 (Ust. Sholahuddin Ilham)", noHp: "0812-1111-2014", status: "Aktif" },
-  { id: "UST-015", nama: "Ust. Hafi Masruli", peran: "Pengajar Binnadzor", halaqah: "Kelas C1 (Ust. Hafi Masruli)", noHp: "0812-1111-2015", status: "Aktif" },
-  { id: "UST-016", nama: "Ust. Alfan Athallah", peran: "Pengajar Binnadzor", halaqah: "Kelas C2 (Ust. Alfan Athallah)", noHp: "0812-1111-2016", status: "Aktif" },
-  { id: "UST-017", nama: "Ust. Imam Rosyid", peran: "Pengajar Binnadzor", halaqah: "Kelas C3 (Ust. Imam Rosyid)", noHp: "0812-1111-2017", status: "Aktif" },
-  { id: "UST-018", nama: "Ust. Indra Bayu Sadewo", peran: "Pengajar Binnadzor", halaqah: "Kelas D1 (Ust. Indra Bayu Sadewo)", noHp: "0812-1111-2018", status: "Aktif" },
-  { id: "UST-019", nama: "Ust. Syahrul Huda", peran: "Pengajar Binnadzor", halaqah: "Kelas D2 (Ust. Syahrul Huda)", noHp: "0812-1111-2019", status: "Aktif" },
-  { id: "UST-020", nama: "Ust. Abdul Muhith", peran: "Pengajar Binnadzor", halaqah: "Kelas D3 (Ust. Abdul Muhith)", noHp: "0812-1111-2020", status: "Aktif" },
-  { id: "UST-021", nama: "Ust. Aladinil Hanif", peran: "Pengajar Binnadzor", halaqah: "Kelas E1 (Ust. Aladinil Hanif)", noHp: "0812-1111-2021", status: "Aktif" },
-  { id: "UST-022", nama: "Ust. Rizqi Mauludin", peran: "Pengajar Binnadzor", halaqah: "Kelas E2 (Ust. Rizqi Mauludin)", noHp: "0812-1111-2022", status: "Aktif" }
+  { id: "UST-001", nama: "Ust. Misbahul Mujtahidin", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Misbahul Mujtahidin", noHp: "0812-1111-2001", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-002", nama: "Ust. Syafi'ul Kholiq", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Syafi'ul Kholiq", noHp: "0812-1111-2002", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-003", nama: "Ust. Mudzakir", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Mudzakir", noHp: "0812-1111-2003", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-004", nama: "Ust. Burhanuddin", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Burhanuddin", noHp: "0812-1111-2004", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-005", nama: "Ust. Abdul Ghoffar Wijaya", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Abdul Ghoffar Wijaya", noHp: "0812-1111-2005", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-006", nama: "Ust. Fatih Bagus Aslamuddin", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Fatih Bagus Aslamuddin", noHp: "0812-1111-2006", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-007", nama: "Ust. Dzul Fahmi Al Haqiqi", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Dzul Fahmi Al Haqiqi", noHp: "0812-1111-2007", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-008", nama: "Ust. Izzul Walady", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Izzul Walady", noHp: "0812-1111-2008", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-009", nama: "Ust. Rosyid Ridlo", peran: "Musyrif Tahfidz", halaqah: "Halaqah Ust. Rosyid Ridlo", noHp: "0812-1111-2009", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-010", nama: "H. M. Jauharul Afif, Lc., M.Ag., M.Pd.", peran: "Pengasuh Pondok", halaqah: "Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd.", noHp: "0812-1111-2000", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-011", nama: "Ust. Fatih Prayogi", peran: "Pengajar Binnadzor", halaqah: "Kelas A (Ust. Fatih Prayogi)", noHp: "0812-1111-2011", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-012", nama: "Ust. Fazaki Sadid Al Kaffa", peran: "Pengajar Binnadzor", halaqah: "Kelas B1 (Ust. Fazaki Sadid Al Kaffa)", noHp: "0812-1111-2012", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-013", nama: "Ust. Jauhar Baihaqi", peran: "Pengajar Binnadzor", halaqah: "Kelas B2 (Ust. Jauhar Baihaqi)", noHp: "0812-1111-2013", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-014", nama: "Ust. Sholahuddin Ilham", peran: "Pengajar Binnadzor", halaqah: "Kelas B3 (Ust. Sholahuddin Ilham)", noHp: "0812-1111-2014", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-015", nama: "Ust. Hafi Masruli", peran: "Pengajar Binnadzor", halaqah: "Kelas C1 (Ust. Hafi Masruli)", noHp: "0812-1111-2015", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-016", nama: "Ust. Alfan Athallah", peran: "Pengajar Binnadzor", halaqah: "Kelas C2 (Ust. Alfan Athallah)", noHp: "0812-1111-2016", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-017", nama: "Ust. Imam Rosyid", peran: "Pengajar Binnadzor", halaqah: "Kelas C3 (Ust. Imam Rosyid)", noHp: "0812-1111-2017", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-018", nama: "Ust. Indra Bayu Sadewo", peran: "Pengajar Binnadzor", halaqah: "Kelas D1 (Ust. Indra Bayu Sadewo)", noHp: "0812-1111-2018", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-019", nama: "Ust. Syahrul Huda", peran: "Pengajar Binnadzor", halaqah: "Kelas D2 (Ust. Syahrul Huda)", noHp: "0812-1111-2019", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-020", nama: "Ust. Abdul Muhith", peran: "Pengajar Binnadzor", halaqah: "Kelas D3 (Ust. Abdul Muhith)", noHp: "0812-1111-2020", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-021", nama: "Ust. Aladinil Hanif", peran: "Pengajar Binnadzor", halaqah: "Kelas E1 (Ust. Aladinil Hanif)", noHp: "0812-1111-2021", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-022", nama: "Ust. Rizqi Mauludin", peran: "Pengajar Binnadzor", halaqah: "Kelas E2 (Ust. Rizqi Mauludin)", noHp: "0812-1111-2022", status: "Aktif", jenisKelamin: "L" },
+  { id: "UST-023", nama: "Hj. Mazidatul Faizah, M.Si.", peran: "Asatidzah Putri", halaqah: "Halaqah Pasca Tahfidz Hj. Mazidatul Faizah, M.Si.", noHp: "-", status: "Aktif", jenisKelamin: "P" }
 ];
 
 const SAMPLE_ABSENSI_USTADZ = [];

@@ -645,7 +645,7 @@
               </div>
               <div class="form-group" style="margin-bottom:0; min-width:155px;">
                 <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
-                <select id="absensiFilterGender" class="form-control gender-filter-select" onchange="renderPresensiTable()">
+                <select id="absensiFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzChips(); renderPresensiTable();">
                   <option value="">👥 Semua (Putra &amp; Putri)</option>
                   <option value="L">👳 Santri Putra (L)</option>
                   <option value="P">🧕 Santri Putri (P)</option>
@@ -744,7 +744,7 @@
             <div class="filter-bar">
               <input type="text" id="setoranSearch" class="search-input" placeholder="Cari santri, surat, catatan..." oninput="renderSetoranTable()">
               
-              <select id="setoranFilterGender" class="gender-filter-select" onchange="renderSetoranTable()">
+              <select id="setoranFilterGender" class="gender-filter-select" onchange="renderSetoranUstadzChips(); renderSetoranTable();">
                 <option value="">👥 Semua (Putra &amp; Putri)</option>
                 <option value="L">👳 Santri Putra (L)</option>
                 <option value="P">🧕 Santri Putri (P)</option>
@@ -878,6 +878,14 @@
                     <!-- Dynamic from settings -->
                   </select>
                 </div>
+                <div class="form-group" style="margin-bottom:0; min-width:155px;">
+                  <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
+                  <select id="absensiUstadzFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzTable()">
+                    <option value="">Semua (Putra &amp; Putri)</option>
+                    <option value="L">Ustadz Putra</option>
+                    <option value="P">Ustadzah Putri</option>
+                  </select>
+                </div>
                 <div class="form-group" style="margin-bottom:0; min-width:180px;">
                   <label class="form-label" style="margin-bottom:2px;">Filter Peran / Bagian</label>
                   <select id="absensiUstadzFilterPeran" class="form-control" onchange="renderAbsensiUstadzTable()">
@@ -954,6 +962,14 @@
                     <option value="2024" selected>2024</option>
                     <option value="2025">2025</option>
                     <option value="2026">2026</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0; min-width:155px;">
+                  <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
+                  <select id="rekapUstadzFilterGender" class="form-control gender-filter-select" onchange="renderRekapBulananUstadz()">
+                    <option value="">Semua (Putra &amp; Putri)</option>
+                    <option value="L">Ustadz Putra</option>
+                    <option value="P">Ustadzah Putri</option>
                   </select>
                 </div>
                 <div class="form-group" style="margin-bottom:0; flex:1; min-width:180px;">
@@ -1054,7 +1070,7 @@
             <div class="filter-bar">
               <input type="text" id="santriSearch" class="search-input" placeholder="Cari berdasarkan nama, NIS, kelas sekolah, asrama..." oninput="renderSantriTable()">
               
-              <select id="santriFilterGender" class="gender-filter-select" onchange="renderSantriTable()">
+              <select id="santriFilterGender" class="gender-filter-select" onchange="initFormDropdowns(); renderSantriTable();">
                 <option value="">👥 Semua (Putra &amp; Putri)</option>
                 <option value="L">👳 Santri Putra (L)</option>
                 <option value="P">🧕 Santri Putri (P)</option>
@@ -2585,29 +2601,63 @@
                   </div>
                 </div>
 
-                <div class="form-row">
-                  <div class="form-col form-group">
-                    <label class="form-label">Daftar Kelas Binnadzor (Satu per baris)</label>
-                    <textarea id="settingKelasBinnadzorList" class="form-control" rows="4" placeholder="Kelas A1 (Ust. Miftah Faridl)&#10;Kelas A2 (Ust. Fikri Maulana)&#10;Kelas B1 (Ust. Hasan Basri)"></textarea>
-                    <small style="display:block; font-size:11px; color:#64748b; margin-top:3px;">
-                      ℹ️ Binnadzor memakai kelas A s.d. E (A1, A2, B1, B2... dst.) beserta nama Ustadz pengampu.
-                    </small>
+                <!-- DAFTAR KELAS BINNADZOR & HALAQAH TAHFIDZ (DIPISAH PUTRA & PUTRI) -->
+                <div style="background:#f8fafc; border:1px solid #bfdbfe; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
+                  <div style="font-size:13px; font-weight:800; color:#1e40af; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+                    <span>👳‍♂️</span> Kelas &amp; Halaqah Santri Putra (Putra)
                   </div>
-                  <div class="form-col form-group">
-                    <label class="form-label">Daftar Halaqah Tahfidz (Satu per baris)</label>
-                    <textarea id="settingHalaqahTahfidzList" class="form-control" rows="4" placeholder="Halaqah Ust. Muhammad Ridwan, Al-Hafidz&#10;Halaqah Ust. Zainal Abidin, Al-Hafidz"></textarea>
+                  <div class="form-row">
+                    <div class="form-col form-group">
+                      <label class="form-label">Kelas Binnadzor Putra (Satu per baris)</label>
+                      <textarea id="settingKelasBinnadzorList" class="form-control" rows="4" placeholder="Kelas A (Ust. Fatih Prayogi)&#10;Kelas B1 (Ust. Fazaki Sadid Al Kaffa)"></textarea>
+                      <small style="display:block; font-size:11px; color:#64748b; margin-top:3px;">
+                        ℹ️ Binnadzor Putra memakai kelas A s.d. E beserta nama Ustadz pengampu.
+                      </small>
+                    </div>
+                    <div class="form-col form-group">
+                      <label class="form-label">Halaqah Tahfidz Putra (Satu per baris)</label>
+                      <textarea id="settingHalaqahTahfidzList" class="form-control" rows="4" placeholder="Halaqah Ust. Misbahul Mujtahidin&#10;Halaqah Ust. Syafi'ul Kholiq"></textarea>
+                      <small style="display:block; font-size:11px; color:#64748b; margin-top:3px;">
+                        ℹ️ Halaqah Tahfidz Putra dibina langsung per Ustadz.
+                      </small>
+                    </div>
+                  </div>
+                  <div class="form-group" style="margin-top:4px; margin-bottom:0;">
+                    <label class="form-label">Halaqah Pasca Tahfidz Putra (Satu per baris)</label>
+                    <textarea id="settingHalaqahPascaTahfidzList" class="form-control" rows="2" placeholder="Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd."></textarea>
                     <small style="display:block; font-size:11px; color:#64748b; margin-top:3px;">
-                      ℹ️ Tahfidz tidak ada kelas, langsung dibimbing per Ustadz (Halaqah Ustadz).
+                      ℹ️ Kelas Pasca Tahfidz Putra khusus santri wisuda 30 juz, dibina langsung per Pengasuh / Ustadz.
                     </small>
                   </div>
                 </div>
 
-                <div class="form-group" style="margin-top:4px;">
-                  <label class="form-label">Daftar Halaqah Ustadz Pengampu Pasca Tahfidz (Satu per baris)</label>
-                  <textarea id="settingHalaqahPascaTahfidzList" class="form-control" rows="3" placeholder="Halaqah Pasca Tahfidz H. M. Jauharul Afif, Lc., M.Ag., M.Pd."></textarea>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:3px;">
-                    ℹ️ Kelas Pasca Tahfidz khusus santri wisuda 30 juz, dibina langsung per Ustadz Pengampu untuk progres Tasmi' & Sanad.
-                  </small>
+                <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
+                  <div style="font-size:13px; font-weight:800; color:#be185d; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
+                    <span>🧕</span> Kelas &amp; Halaqah Santri Putri (Putri)
+                  </div>
+                  <div class="form-row">
+                    <div class="form-col form-group">
+                      <label class="form-label" style="color:#9d174d;">Kelas Binnadzor Putri (Satu per baris)</label>
+                      <textarea id="settingKelasBinnadzorPutriList" class="form-control" rows="4" placeholder="Contoh:&#10;Kelas A Putri (Ustadzah ...)&#10;Kelas B Putri (Ustadzah ...)"></textarea>
+                      <small style="display:block; font-size:11px; color:#9d174d; margin-top:3px;">
+                        ℹ️ Isi daftar Kelas Binnadzor khusus Putri beserta nama Ustadzah pengampu.
+                      </small>
+                    </div>
+                    <div class="form-col form-group">
+                      <label class="form-label" style="color:#9d174d;">Halaqah Tahfidz Putri (Satu per baris)</label>
+                      <textarea id="settingHalaqahTahfidzPutriList" class="form-control" rows="4" placeholder="Contoh:&#10;Halaqah Ustadzah ...&#10;Halaqah Ustadzah ..."></textarea>
+                      <small style="display:block; font-size:11px; color:#9d174d; margin-top:3px;">
+                        ℹ️ Isi daftar Halaqah Tahfidz khusus Putri beserta nama Ustadzah pembimbing.
+                      </small>
+                    </div>
+                  </div>
+                  <div class="form-group" style="margin-top:4px; margin-bottom:0;">
+                    <label class="form-label" style="color:#9d174d;">Halaqah Pasca Tahfidz Putri (Satu per baris)</label>
+                    <textarea id="settingHalaqahPascaTahfidzPutriList" class="form-control" rows="2" placeholder="Halaqah Pasca Tahfidz Hj. Mazidatul Faizah, M.Si."></textarea>
+                    <small style="display:block; font-size:11px; color:#9d174d; margin-top:3px;">
+                      ℹ️ Halaqah Pasca Tahfidz khusus santriwati wisuda 30 juz.
+                    </small>
+                  </div>
                 </div>
                 <input type="hidden" id="settingHalaqahList">
 
@@ -3613,7 +3663,7 @@
             </div>
             <div class="form-col form-group">
               <label class="form-label">Jenis Kelamin <span style="color:red;">*</span></label>
-              <select id="formSantriJK" class="form-control" required>
+              <select id="formSantriJK" class="form-control" onchange="onProgramSantriFormChange()" required>
                 <option value="L">Laki-laki (Ikhwan / Putra)</option>
                 <option value="P">Perempuan (Akhwat / Putri)</option>
               </select>
@@ -4994,31 +5044,43 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 16px;">
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-sm" onclick="tampilkanFormTambahUstadz()" style="font-weight:700;">
-              ➕ Tambah Ustadz Baru
+              ➕ Tambah Ustadz / Ustadzah
             </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="sinkronkanUstadzDariPengaturanManual()" title="Sinkronkan otomatis dengan daftar nama di Pengaturan Pondok">
               🔄 Sinkronkan dari Pengaturan
             </button>
           </div>
-          <div style="min-width:240px; flex:1; max-width:320px;">
-            <input type="text" id="cariUstadzKelolaInput" class="form-control" placeholder="Cari nama ustadz / halaqah..." style="font-size:12.5px; padding:6px 12px;" oninput="renderTabelKelolaUstadz()">
+          <div style="display:flex; gap:8px; flex:1; justify-content:flex-end; flex-wrap:wrap;">
+            <select id="filterUstadzKelolaGender" class="form-control" style="max-width:170px; font-size:12.5px; padding:6px 10px;" onchange="renderTabelKelolaUstadz()">
+              <option value="">Semua (Putra &amp; Putri)</option>
+              <option value="L">👳‍♂️ Ustadz Putra</option>
+              <option value="P">🧕 Ustadzah Putri</option>
+            </select>
+            <input type="text" id="cariUstadzKelolaInput" class="form-control" placeholder="Cari nama ustadz / halaqah..." style="font-size:12.5px; padding:6px 12px; max-width:260px;" oninput="renderTabelKelolaUstadz()">
           </div>
         </div>
 
         <!-- Form Tambah / Edit Ustadz (Collapsible) -->
         <div id="formUstadzContainer" style="display:none; background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:16px; margin-bottom:18px;">
           <h4 id="formUstadzTitle" style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; display:flex; align-items:center; gap:6px;">
-            ➕ Tambah Ustadz Baru
+            ➕ Tambah Ustadz / Ustadzah Baru
           </h4>
           <input type="hidden" id="formUstadzId">
           <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" style="font-size:12px; font-weight:700;">Nama Lengkap &amp; Gelar <span style="color:red;">*</span></label>
-              <input type="text" id="formUstadzNama" class="form-control" placeholder="Contoh: Ust. Adin">
+              <input type="text" id="formUstadzNama" class="form-control" placeholder="Contoh: Ust. Adin / Ustadzah ...">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:12px; font-weight:700;">Bagian / Wilayah <span style="color:red;">*</span></label>
+              <select id="formUstadzGender" class="form-control">
+                <option value="L">👳‍♂️ Ustadz Putra (Santri Putra)</option>
+                <option value="P">🧕 Ustadzah Putri (Santri Putri)</option>
+              </select>
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" style="font-size:12px; font-weight:700;">Peran / Tugas</label>
-              <select id="formUstadzPeran" class="form-control">
+              <select id="formUstadzPeran" class="form-control" onchange="if(this.value==='Asatidzah Putri') document.getElementById('formUstadzGender').value='P';">
                 <option value="Pengajar Binnadzor">Pengajar Binnadzor</option>
                 <option value="Musyrif Tahfidz">Musyrif Tahfidz</option>
                 <option value="Kepala Tahfidz">Kepala Tahfidz</option>
@@ -5045,7 +5107,7 @@
           </div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="sembunyikanFormUstadz()">Batal</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="simpanFormUstadz()" style="font-weight:700;">💾 Simpan Data Ustadz</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="simpanFormUstadz()" style="font-weight:700;">💾 Simpan Data Asatidz</button>
           </div>
         </div>
 
@@ -5055,7 +5117,8 @@
             <thead style="position:sticky; top:0; background:#f8fafc; z-index:2; box-shadow:0 1px 2px rgba(0,0,0,0.05);">
               <tr>
                 <th style="width:40px; text-align:center;">No</th>
-                <th>Nama Ustadz</th>
+                <th>Nama Ustadz / Ustadzah</th>
+                <th>Bagian</th>
                 <th>Peran</th>
                 <th>Halaqah / Kelas</th>
                 <th>WhatsApp</th>

@@ -37,8 +37,104 @@ let AppState = {
   selectedAbsensiUstadz: '',
   selectedSetoranUstadz: '',
   selectedMutabaahSantriId: null,
-  activeFilterJuz: null
+  activeFilterJuz: null,
+  activeGenderFilter: ''
 };
+
+// ================= HELPER PEMISAHAN SANTRI PUTRA & PUTRI (L / P) =================
+function getSantriGender(santriIdOrObj) {
+  if (!santriIdOrObj) return 'L';
+  if (typeof santriIdOrObj === 'object') {
+    if (santriIdOrObj.jenisKelamin === 'P' || santriIdOrObj.jenisKelamin === 'L') {
+      return santriIdOrObj.jenisKelamin;
+    }
+    if (santriIdOrObj.santriId) {
+      const found = (AppState.santri || []).find(s => s.id === santriIdOrObj.santriId);
+      if (found && found.jenisKelamin) return found.jenisKelamin;
+    }
+    return 'L';
+  }
+  const found = (AppState.santri || []).find(s => s.id === santriIdOrObj || s.nis === santriIdOrObj);
+  return (found && found.jenisKelamin === 'P') ? 'P' : 'L';
+}
+
+function getGenderLabel(jk) {
+  return jk === 'P' ? 'Putri' : 'Putra';
+}
+
+function getGenderBadgeHtml(jk) {
+  return jk === 'P'
+    ? `<span class="badge-putri">🧕 Putri</span>`
+    : `<span class="badge-putra">👳 Putra</span>`;
+}
+
+function getActiveTabGenderFilter(selectId) {
+  if (selectId) {
+    const el = document.getElementById(selectId);
+    if (el) return el.value || '';
+  }
+  return AppState.activeGenderFilter || '';
+}
+
+function setGlobalGenderFilter(val) {
+  const cleanVal = (val === 'L' || val === 'P') ? val : '';
+  AppState.activeGenderFilter = cleanVal;
+  try {
+    sessionStorage.setItem('sitahfidz_gender_filter', cleanVal);
+  } catch (e) {}
+
+  // Update active pill buttons
+  const btnAll = document.getElementById('btnGlobalGenderAll');
+  const btnPutra = document.getElementById('btnGlobalGenderPutra');
+  const btnPutri = document.getElementById('btnGlobalGenderPutri');
+  const notice = document.getElementById('globalGenderActiveNotice');
+
+  if (btnAll) btnAll.className = `gender-mode-pill ${cleanVal === '' ? 'active-all' : ''}`;
+  if (btnPutra) btnPutra.className = `gender-mode-pill ${cleanVal === 'L' ? 'active-putra' : ''}`;
+  if (btnPutri) btnPutri.className = `gender-mode-pill ${cleanVal === 'P' ? 'active-putri' : ''}`;
+
+  if (notice) {
+    if (cleanVal === 'L') {
+      notice.textContent = '👳 Fokus Santri Putra (L)';
+      notice.style.background = '#e0e7ff';
+      notice.style.color = '#3730a3';
+    } else if (cleanVal === 'P') {
+      notice.textContent = '🧕 Fokus Santri Putri (P)';
+      notice.style.background = '#fce7f3';
+      notice.style.color = '#be185d';
+    } else {
+      notice.textContent = 'Semua Santri (Putra & Putri)';
+      notice.style.background = '#ecfdf5';
+      notice.style.color = '#047857';
+    }
+  }
+
+  // Synchronize all per-tab gender filter dropdowns
+  document.querySelectorAll('.gender-filter-select').forEach(sel => {
+    sel.value = cleanVal;
+  });
+
+  renderAll();
+}
+
+function updateGlobalGenderCounters() {
+  const list = AppState.santri || [];
+  const totalL = list.filter(s => (s.jenisKelamin || 'L') === 'L').length;
+  const totalP = list.filter(s => s.jenisKelamin === 'P').length;
+
+  const elAll = document.getElementById('pillGenderCountAll');
+  const elL = document.getElementById('pillGenderCountL');
+  const elP = document.getElementById('pillGenderCountP');
+
+  if (elAll) elAll.textContent = `(${list.length})`;
+  if (elL) elL.textContent = `(${totalL})`;
+  if (elP) elP.textContent = `(${totalP})`;
+}
+
+window.getSantriGender = getSantriGender;
+window.getGenderLabel = getGenderLabel;
+window.getGenderBadgeHtml = getGenderBadgeHtml;
+window.setGlobalGenderFilter = setGlobalGenderFilter;
 
 // ================= HELPER NORMALISASI HALAQAH & ASATIDZ =================
 function normalizeHalaqah(raw, listHalaqah) {
@@ -124,7 +220,12 @@ document.addEventListener('DOMContentLoaded', () => {
   checkPinProtection();
   initHeader();
   initFormDropdowns();
-  renderAll();
+  const savedGender = sessionStorage.getItem('sitahfidz_gender_filter') || '';
+  if (savedGender) {
+    setGlobalGenderFilter(savedGender);
+  } else {
+    renderAll();
+  }
   autoSelectInitialSesi();
 });
 
@@ -533,6 +634,13 @@ function switchTab(tabId) {
     activePane.classList.add('active');
   }
 
+  // Toggle global Putra/Putri bar visibility (only shown on student-related tabs)
+  const genderBar = document.getElementById('globalGenderModeBar');
+  if (genderBar) {
+    const hideOnTabs = ['pengaturan', 'website', 'absensi-ustadz', 'psb'];
+    genderBar.style.display = hideOnTabs.includes(tabId) ? 'none' : 'flex';
+  }
+
   // Trigger tab-specific renders
   if (tabId === 'dashboard') renderDashboard();
   if (tabId === 'absensi') {
@@ -648,6 +756,8 @@ function updateNavPills() {
   if (pillPsb) {
     pillPsb.textContent = (AppState.psbPendaftar || []).length;
   }
+
+  updateGlobalGenderCounters();
 }
 
 // ================= RENDER ALL =================
@@ -731,12 +841,32 @@ function animateCounter(el, target, duration = 750, suffix = '') {
 
 // ================= 1. DASHBOARD =================
 function renderDashboard() {
-  const totalSantri = AppState.santri.length;
-  const binnadzorSantri = AppState.santri.filter(s => s.program === 'Binnadzor' || s.program === 'Program Maqbul');
-  const tahfidzSantri = AppState.santri.filter(s => s.program === 'Tahfidz');
-  const pascaSantri = AppState.santri.filter(s => s.program === 'Pasca Tahfidz');
+  const genderFilter = AppState.activeGenderFilter || '';
+  const allSantri = AppState.santri || [];
+  const totalPutra = allSantri.filter(s => getSantriGender(s) === 'L').length;
+  const totalPutri = allSantri.filter(s => getSantriGender(s) === 'P').length;
+
+  const baseSantri = genderFilter
+    ? allSantri.filter(s => getSantriGender(s) === genderFilter)
+    : allSantri;
+
+  const totalSantri = baseSantri.length;
+  const binnadzorSantri = baseSantri.filter(s => s.program === 'Binnadzor' || s.program === 'Program Maqbul');
+  const tahfidzSantri = baseSantri.filter(s => s.program === 'Tahfidz');
+  const pascaSantri = baseSantri.filter(s => s.program === 'Pasca Tahfidz');
 
   animateCounter(document.getElementById('dashTotalSantri'), totalSantri);
+  const elGenderDesc = document.getElementById('dashGenderBreakdown');
+  if (elGenderDesc) {
+    if (genderFilter === 'L') {
+      elGenderDesc.innerHTML = `<span style="color:#3730a3; font-weight:700;">👳 Mode Santri Putra (L)</span>`;
+    } else if (genderFilter === 'P') {
+      elGenderDesc.innerHTML = `<span style="color:#be185d; font-weight:700;">🧕 Mode Santri Putri (P)</span>`;
+    } else {
+      elGenderDesc.innerHTML = `👳 Putra: <strong>${totalPutra}</strong> • 🧕 Putri: <strong>${totalPutri}</strong>`;
+    }
+  }
+
   animateCounter(document.getElementById('dashTotalBinnadzor'), binnadzorSantri.length);
   animateCounter(document.getElementById('dashTotalTahfidz'), tahfidzSantri.length);
   const elPasca = document.getElementById('dashTotalPascaTahfidz');
@@ -744,11 +874,17 @@ function renderDashboard() {
 
   // Setoran hari ini
   const todayStr = new Date().toISOString().split('T')[0];
-  const setoranToday = AppState.setoran.filter(s => s.tanggal === todayStr);
+  const baseSetoran = genderFilter
+    ? (AppState.setoran || []).filter(item => getSantriGender(item.santriId || item) === genderFilter)
+    : (AppState.setoran || []);
+  const setoranToday = baseSetoran.filter(s => s.tanggal === todayStr);
   animateCounter(document.getElementById('dashSetoranHariIni'), setoranToday.length);
 
   // Kehadiran hari ini
-  const absensiToday = AppState.absensi.filter(a => a.tanggal === todayStr);
+  const baseAbsensi = genderFilter
+    ? (AppState.absensi || []).filter(a => getSantriGender(a.santriId || a) === genderFilter)
+    : (AppState.absensi || []);
+  const absensiToday = baseAbsensi.filter(a => a.tanggal === todayStr);
   const hadirSetorCount = absensiToday.filter(a => a.status === 'Hadir (Setor)').length;
   const pct = totalSantri > 0 ? Math.round((hadirSetorCount / totalSantri) * 100) : 0;
   document.getElementById('dashKehadiranDesc').textContent = `Kehadiran Setor: ${pct}% (${hadirSetorCount}/${totalSantri})`;
@@ -793,7 +929,7 @@ function renderDashboard() {
   // Recent Setoran Table
   const tbody = document.getElementById('dashTableRecentSetoran');
   tbody.innerHTML = '';
-  const sortedSetoran = [...AppState.setoran].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)).slice(0, 5);
+  const sortedSetoran = [...baseSetoran].sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)).slice(0, 5);
 
   if (sortedSetoran.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Belum ada rekaman setoran hafalan.</td></tr>`;
@@ -804,15 +940,17 @@ function renderDashboard() {
         : `<span class="badge badge-tahfidz">Tahfidz</span>`;
 
       const chipNilai = typeof getNilaiChipHtml === 'function' ? getNilaiChipHtml(item.nilai) : `<span class="badge">${escapeHtml(item.nilai || 'Mumtaz')}</span>`;
+      const sObj = AppState.santri.find(s => s.id === item.santriId);
+      const jkBadge = getGenderBadgeHtml(getSantriGender(sObj || item));
 
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td>
-          <strong style="font-size:13px;">${escapeHtml(item.santriNama)}</strong>
-          ${(() => {
-            const sObj = AppState.santri.find(s => s.id === item.santriId);
-            return (sObj && sObj.kelasSekolah) ? `<div style="font-size:11px; color:#0284c7; font-weight:600; margin-top:2px;">🏫 Kelas ${escapeHtml(sObj.kelasSekolah)}</div>` : '';
-          })()}
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:13px;">${escapeHtml(item.santriNama)}</strong>
+            ${jkBadge}
+          </div>
+          ${(sObj && sObj.kelasSekolah) ? `<div style="font-size:11px; color:#0284c7; font-weight:600; margin-top:2px;">🏫 Kelas ${escapeHtml(sObj.kelasSekolah)}</div>` : ''}
         </td>
         <td>${badgeProgram}</td>
         <td><span style="font-size:12px; font-weight:500;">${escapeHtml(item.jenisSetoran)}</span></td>
@@ -1066,10 +1204,14 @@ function pilihAbsensiUstadz(halaqah) {
 
 function getFilteredAbsensiSantri() {
   const progFilter = document.getElementById('absensiFilterProgram')?.value || '';
+  const genderFilter = getActiveTabGenderFilter('absensiFilterGender');
   const search = document.getElementById('absensiSearch')?.value?.toLowerCase().trim() || '';
   const selectedUstadz = AppState.selectedAbsensiUstadz || '';
 
   return AppState.santri.filter(s => {
+    if (genderFilter && getSantriGender(s) !== genderFilter) {
+      return false;
+    }
     if (selectedUstadz) {
       let isMatch = isSameHalaqah(s.halaqah, selectedUstadz);
       // Santri Pasca Tahfidz: tetap di ustadz asal untuk setoran reguler, dan JUGA tampil saat H.M. Jauharul Afif dipilih untuk murojaah
@@ -1154,7 +1296,10 @@ function renderPresensiTable() {
       <td style="text-align:center;"><input type="checkbox" class="check-absensi-item" value="${santri.id}" onchange="updateSelectedAbsensiUI()"></td>
       <td>${idx + 1}</td>
       <td>
-        <strong>${escapeHtml(santri.nama)}</strong>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(santri.nama)}</strong>
+          ${getGenderBadgeHtml(getSantriGender(santri))}
+        </div>
         <div style="font-size:11.5px; color:var(--dark-500);">NIS: ${escapeHtml(santri.nis)}</div>
       </td>
       <td>${badgeProgram}</td>
@@ -2455,6 +2600,7 @@ function pilihSetoranUstadz(halaqah) {
 
 function renderSetoranTable() {
   const search = document.getElementById('setoranSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('setoranFilterGender');
   const progFilter = document.getElementById('setoranFilterProgram')?.value || '';
   const jenisFilter = document.getElementById('setoranFilterJenis')?.value || '';
   const nilaiFilter = document.getElementById('setoranFilterNilai')?.value || '';
@@ -2465,9 +2611,12 @@ function renderSetoranTable() {
   tbody.innerHTML = '';
 
   let filtered = [...AppState.setoran].filter(item => {
+    const santriObj = AppState.santri.find(s => s.id === item.santriId);
+    if (genderFilter && getSantriGender(santriObj || item) !== genderFilter) {
+      return false;
+    }
     // If an ustadz is selected, check if setoran belongs to that ustadz
     if (selectedUstadz) {
-      const santriObj = AppState.santri.find(s => s.id === item.santriId);
       const halaqahSantri = santriObj ? santriObj.halaqah : (item.halaqah || '');
       const matchUstadz = isSameHalaqah(halaqahSantri, selectedUstadz) || 
         (item.penyimak && item.penyimak.toLowerCase().includes(selectedUstadz.toLowerCase()));
@@ -2499,6 +2648,8 @@ function renderSetoranTable() {
       : `<span class="badge badge-tahfidz">Tahfidz</span>`;
 
     const chipNilai = getNilaiChipHtml(item.nilai);
+    const sObj = AppState.santri.find(s => s.id === item.santriId);
+    const jkBadge = getGenderBadgeHtml(getSantriGender(sObj || item));
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -2508,11 +2659,11 @@ function renderSetoranTable() {
         <div style="font-size:11.5px; color:var(--dark-500);">${escapeHtml(item.sesi || '-')}</div>
       </td>
       <td>
-        <strong style="font-size:13px;">${escapeHtml(item.santriNama)}</strong>
-        ${(() => {
-          const sObj = AppState.santri.find(s => s.id === item.santriId);
-          return (sObj && sObj.kelasSekolah) ? `<div style="font-size:11px; color:#0284c7; font-weight:600; margin-top:2px;">🏫 Kelas ${escapeHtml(sObj.kelasSekolah)}</div>` : '';
-        })()}
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:13px;">${escapeHtml(item.santriNama)}</strong>
+          ${jkBadge}
+        </div>
+        ${(sObj && sObj.kelasSekolah) ? `<div style="font-size:11px; color:#0284c7; font-weight:600; margin-top:2px;">🏫 Kelas ${escapeHtml(sObj.kelasSekolah)}</div>` : ''}
       </td>
       <td>${badgeProgram}</td>
       <td><span style="font-weight:600; font-size:12px;">${escapeHtml(item.jenisSetoran)}</span></td>
@@ -2540,13 +2691,18 @@ function openModalSetoran(preselectedSantriId = null) {
   document.getElementById('formSetoranId').value = '';
   document.getElementById('modalSetoranTitle').textContent = '📖 Catat Hasil Setoran Harian Santri';
 
-  // Populate Santri Dropdown
+  // Populate Santri Dropdown (respect Putra/Putri filter if active unless preselected)
   const selectSantri = document.getElementById('formSetoranSantri');
   selectSantri.innerHTML = `<option value="">-- Pilih Santri --</option>`;
-  AppState.santri.forEach(s => {
+  const activeG = getActiveTabGenderFilter('setoranFilterGender');
+  const poolSantri = (!preselectedSantriId && activeG)
+    ? AppState.santri.filter(s => getSantriGender(s) === activeG)
+    : AppState.santri;
+  poolSantri.forEach(s => {
     const opt = document.createElement('option');
     opt.value = s.id;
-    opt.textContent = `${s.nama} (${s.program}${s.kelasSekolah ? ' - Kls ' + s.kelasSekolah : ''} - NIS: ${s.nis})`;
+    const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
+    opt.textContent = `${s.nama} [${gLbl}] (${s.program}${s.kelasSekolah ? ' - Kls ' + s.kelasSekolah : ''} - NIS: ${s.nis})`;
     selectSantri.appendChild(opt);
   });
 
@@ -3048,6 +3204,7 @@ function hapusSetoranBulk() {
 // ================= 4. DATA SANTRI =================
 function renderSantriTable() {
   const search = document.getElementById('santriSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('santriFilterGender');
   const progFilter = document.getElementById('santriFilterProgram')?.value || '';
   const halaqahFilter = document.getElementById('santriFilterHalaqah')?.value || '';
   const kelasFilter = document.getElementById('santriFilterKelasSekolah')?.value || '';
@@ -3072,6 +3229,7 @@ function renderSantriTable() {
   tbody.innerHTML = '';
 
   let filtered = AppState.santri.filter(s => {
+    if (genderFilter && getSantriGender(s) !== genderFilter) return false;
     const matchSearch = !search || 
       s.nama.toLowerCase().includes(search) || 
       s.nis.toLowerCase().includes(search) || 
@@ -3223,7 +3381,7 @@ function renderSantriTable() {
         <strong style="font-size:13.5px;">${escapeHtml(s.nama)}</strong>
         <div style="font-size:11.5px; color:var(--dark-500);">Wali: ${escapeHtml(s.namaWali || '-')} (${escapeHtml(s.noHpWali || '-')})</div>
       </td>
-      <td><span class="badge" style="background:var(--light-200);">${s.jenisKelamin === 'L' ? 'L (Putra)' : 'P (Putri)'}</span></td>
+      <td>${getGenderBadgeHtml(getSantriGender(s))}</td>
       <td>
         <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700; font-size:11.5px; padding:3px 8px; border-radius:6px;">
           ${s.kelasSekolah ? 'Kelas ' + escapeHtml(s.kelasSekolah) : '-'}
@@ -4246,6 +4404,7 @@ function renderUjianBinnadzorTable() {
   if (!tbody) return;
 
   const search = document.getElementById('ujianBinnadzorSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('ujianBinnadzorFilterGender');
   const filterSem = document.getElementById('ujianBinnadzorFilterSemester')?.value || '';
   const filterThn = document.getElementById('ujianBinnadzorFilterTahun')?.value || '';
   const filterKelas = document.getElementById('ujianBinnadzorFilterKelas')?.value || '';
@@ -4266,6 +4425,7 @@ function renderUjianBinnadzorTable() {
   const list = (AppState.ujianSemester || []).filter(u => u.program === 'Binnadzor');
 
   const filtered = list.filter(u => {
+    if (genderFilter && getSantriGender(u.santriId || u) !== genderFilter) return false;
     const matchSearch = !search || 
       u.santriNama.toLowerCase().includes(search) || 
       u.nis.toLowerCase().includes(search) || 
@@ -4355,6 +4515,7 @@ function renderUjianTahfidzTable() {
   if (!tbody) return;
 
   const search = document.getElementById('ujianTahfidzSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('ujianTahfidzFilterGender');
   const filterSem = document.getElementById('ujianTahfidzFilterSemester')?.value || '';
   const filterThn = document.getElementById('ujianTahfidzFilterTahun')?.value || '';
   const filterHalaqah = document.getElementById('ujianTahfidzFilterHalaqah')?.value || '';
@@ -4375,6 +4536,7 @@ function renderUjianTahfidzTable() {
   const list = (AppState.ujianSemester || []).filter(u => u.program === 'Tahfidz');
 
   const filtered = list.filter(u => {
+    if (genderFilter && getSantriGender(u.santriId || u) !== genderFilter) return false;
     const matchSearch = !search || 
       u.santriNama.toLowerCase().includes(search) || 
       u.nis.toLowerCase().includes(search) || 
@@ -5085,11 +5247,13 @@ function eksporUjianExcel() {
   const wb = XLSX.utils.book_new();
 
   if (isBnzVisible) {
-    const list = (AppState.ujianSemester || []).filter(u => u.program === 'Binnadzor');
+    const genderFilter = getActiveTabGenderFilter('ujianBinnadzorFilterGender');
+    const list = (AppState.ujianSemester || []).filter(u => u.program === 'Binnadzor' && (!genderFilter || getSantriGender(u.santriId || u) === genderFilter));
     const data = list.map((u, idx) => ({
       "No": idx + 1,
       "Nama Santri": u.santriNama,
       "NIS": u.nis,
+      "Putra / Putri": getGenderLabel(getSantriGender(u.santriId || u)),
       "Kelas Lama": u.kelasLama,
       "Semester": u.semester,
       "Tahun Ajaran": u.tahunAjaran,
@@ -5105,16 +5269,19 @@ function eksporUjianExcel() {
       "Penguji": u.penguji,
       "Catatan": u.catatan
     }));
+    const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
     const ws = XLSX.utils.json_to_sheet(data);
     XLSX.utils.book_append_sheet(wb, ws, "Ujian_Binnadzor");
-    XLSX.writeFile(wb, "Rekap_Ujian_Binnadzor_Dan_Perombakan_Kelas.xlsx");
-    showToast("📥 File Excel Hasil Ujian Binnadzor berhasil diunduh!", "success");
+    XLSX.writeFile(wb, `Rekap_Ujian_Binnadzor_Dan_Perombakan_Kelas${suffixGender}.xlsx`);
+    showToast(`📥 File Excel Hasil Ujian Binnadzor${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
   } else {
-    const list = (AppState.ujianSemester || []).filter(u => u.program === 'Tahfidz');
+    const genderFilter = getActiveTabGenderFilter('ujianTahfidzFilterGender');
+    const list = (AppState.ujianSemester || []).filter(u => u.program === 'Tahfidz' && (!genderFilter || getSantriGender(u.santriId || u) === genderFilter));
     const data = list.map((u, idx) => ({
       "No": idx + 1,
       "Nama Santri": u.santriNama,
       "NIS": u.nis,
+      "Putra / Putri": getGenderLabel(getSantriGender(u.santriId || u)),
       "Halaqah Tahfidz": u.halaqah,
       "Semester": u.semester,
       "Tahun Ajaran": u.tahunAjaran,
@@ -5128,10 +5295,11 @@ function eksporUjianExcel() {
       "Penguji": u.penguji,
       "Catatan Musyrif": u.catatan
     }));
+    const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
     const ws = XLSX.utils.json_to_sheet(data);
     XLSX.utils.book_append_sheet(wb, ws, "Ujian_Tahfidz");
-    XLSX.writeFile(wb, "Rekap_Ujian_Tasmi_Tahfidz_Semester.xlsx");
-    showToast("📥 File Excel Hasil Ujian Tahfidz berhasil diunduh!", "success");
+    XLSX.writeFile(wb, `Rekap_Ujian_Tasmi_Tahfidz_Semester${suffixGender}.xlsx`);
+    showToast(`📥 File Excel Hasil Ujian Tahfidz${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
   }
 }
 
@@ -5544,11 +5712,14 @@ function switchWisudaPanel(panelKey) {
 }
 
 function renderWisudaTables() {
+  const genderFilter = getActiveTabGenderFilter('wisudaFilterGender');
+  const matchG = s => !genderFilter || getSantriGender(s) === genderFilter;
+
   // 1. Table 1: Peserta Sidang Tes Maqbul (Evaluasi 3 Bulanan Binnadzor)
   const tbodyMaqbul = document.getElementById('tableTesMaqbulBody');
   if (tbodyMaqbul) {
     tbodyMaqbul.innerHTML = '';
-    const bnzList = AppState.santri.filter(s => s.program === 'Binnadzor');
+    const bnzList = AppState.santri.filter(s => s.program === 'Binnadzor' && matchG(s));
     const badgeBnz = document.getElementById('badgeWisudaBinnadzor');
     if (badgeBnz) badgeBnz.textContent = bnzList.length;
 
@@ -5614,11 +5785,11 @@ function renderWisudaTables() {
   const tbodySiap = document.getElementById('tableSiapWisudaBody');
   if (tbodySiap) {
     tbodySiap.innerHTML = '';
-    const maqbulList = AppState.santri.filter(s => 
+    const maqbulList = AppState.santri.filter(s => matchG(s) && (
       s.program === 'Program Maqbul' || 
       (s.program === 'Binnadzor' && s.binnadzorProgress?.statusTesMaqbul === 'Lolos Tes Maqbul') ||
       (s.program === 'Binnadzor' && s.binnadzorProgress?.statusWisuda === 'Siap Wisuda')
-    );
+    ));
 
     const badgeMaqbul = document.getElementById('badgeWisudaMaqbul');
     if (badgeMaqbul) badgeMaqbul.textContent = maqbulList.length;
@@ -5655,10 +5826,10 @@ function renderWisudaTables() {
   const tbodyCalonTahfidz = document.getElementById('tableCalonWisudaTahfidzBody');
   if (tbodyCalonTahfidz) {
     tbodyCalonTahfidz.innerHTML = '';
-    const calonList = AppState.santri.filter(s => 
+    const calonList = AppState.santri.filter(s => matchG(s) && (
       (s.program === 'Tahfidz' && ((s.tahfidzProgress?.totalJuzHafal || 0) >= 30 || (s.tahfidzProgress?.juzZiyadahList?.length || 0) >= 30)) ||
       (s.tahfidzProgress?.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz')
-    );
+    ));
 
     if (calonList.length === 0) {
       tbodyCalonTahfidz.innerHTML = `<tr><td colspan="7" class="empty-state">Saat ini belum ada santri Tahfidz yang mencapai 30 Juz khatam.</td></tr>`;
@@ -5707,10 +5878,10 @@ function renderWisudaTables() {
   const tbodyAlumni = document.getElementById('tableAlumniWisudaBody');
   if (tbodyAlumni) {
     tbodyAlumni.innerHTML = '';
-    const alumniList = AppState.santri.filter(s => s.program === 'Tahfidz' && s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda');
+    const alumniList = AppState.santri.filter(s => matchG(s) && s.program === 'Tahfidz' && s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda');
 
     // Update Badge Total Tahfidz
-    const tahfidzTotal = AppState.santri.filter(s => s.program === 'Tahfidz').length;
+    const tahfidzTotal = AppState.santri.filter(s => matchG(s) && s.program === 'Tahfidz').length;
     const badgeTahfidz = document.getElementById('badgeWisudaTahfidz');
     if (badgeTahfidz) badgeTahfidz.textContent = tahfidzTotal;
 
@@ -5744,7 +5915,7 @@ function renderWisudaTables() {
   const tbodyPasca = document.getElementById('tablePascaTahfidzBody');
   if (tbodyPasca) {
     tbodyPasca.innerHTML = '';
-    const pascaList = AppState.santri.filter(s => s.program === 'Pasca Tahfidz');
+    const pascaList = AppState.santri.filter(s => matchG(s) && s.program === 'Pasca Tahfidz');
     const badgePasca = document.getElementById('badgeWisudaPascaTahfidz');
     if (badgePasca) badgePasca.textContent = pascaList.length;
 
@@ -6023,22 +6194,29 @@ function cetakSertifikat() {
 // ================= 6. BUKU MUTABA'AH 30 JUZ =================
 function renderMutabaahTab() {
   const select = document.getElementById('mutabaahSantriSelect');
+  if (!select) return;
   select.innerHTML = '';
 
-  if (AppState.santri.length === 0) {
-    select.innerHTML = `<option value="">Belum ada data santri</option>`;
+  const genderFilter = getActiveTabGenderFilter('mutabaahFilterGender');
+  const pool = genderFilter
+    ? AppState.santri.filter(s => getSantriGender(s) === genderFilter)
+    : AppState.santri;
+
+  if (pool.length === 0) {
+    select.innerHTML = `<option value="">Belum ada data santri sesuai filter</option>`;
     return;
   }
 
-  AppState.santri.forEach(s => {
+  pool.forEach(s => {
     const opt = document.createElement('option');
     opt.value = s.id;
-    opt.textContent = `${s.nama} (${s.program}${s.kelasSekolah ? ' - Kls ' + s.kelasSekolah : ''} - NIS: ${s.nis})`;
+    const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
+    opt.textContent = `${s.nama} [${gLbl}] (${s.program}${s.kelasSekolah ? ' - Kls ' + s.kelasSekolah : ''} - NIS: ${s.nis})`;
     select.appendChild(opt);
   });
 
-  if (!AppState.selectedMutabaahSantriId || !AppState.santri.some(s => s.id === AppState.selectedMutabaahSantriId)) {
-    AppState.selectedMutabaahSantriId = AppState.santri[0].id;
+  if (!AppState.selectedMutabaahSantriId || !pool.some(s => s.id === AppState.selectedMutabaahSantriId)) {
+    AppState.selectedMutabaahSantriId = pool[0].id;
   }
 
   select.value = AppState.selectedMutabaahSantriId;
@@ -6482,10 +6660,12 @@ function renderRekapBulanan() {
   const monthStr = String(selectedMonth).padStart(2, '0');
   const yearMonthPrefix = `${selectedYear}-${monthStr}`;
 
+  const genderFilter = getActiveTabGenderFilter('rekapFilterGender');
   const progFilter = progEl?.value || '';
   const search = (searchEl?.value || '').toLowerCase().trim();
 
   let filteredSantri = AppState.santri.filter(s => {
+    if (genderFilter && getSantriGender(s) !== genderFilter) return false;
     const matchProg = !progFilter || s.program === progFilter;
     const matchSearch = !search ||
       s.nama.toLowerCase().includes(search) ||
@@ -6698,7 +6878,10 @@ function renderRekapBulanan() {
       <tr>
         <td style="font-size:12px; text-align:center;">${idx + 1}</td>
         <td>
-          <strong style="font-size:13.5px; color:#0f172a;">${escapeHtml(s.nama)}</strong>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:13.5px; color:#0f172a;">${escapeHtml(s.nama)}</strong>
+            ${getGenderBadgeHtml(getSantriGender(s))}
+          </div>
           <div style="font-size:11px; color:#64748b;">NIS: ${escapeHtml(s.nis)}</div>
         </td>
         <td>${badgeProg}</td>
@@ -6750,17 +6933,22 @@ const unduhTemplateRekapBulananCSV = unduhTemplateRekapBulananExcel;
 function eksporRekapBulananExcel() {
   const bulanEl = document.getElementById('rekapFilterBulan');
   const tahunEl = document.getElementById('rekapFilterTahun');
+  const genderFilter = getActiveTabGenderFilter('rekapFilterGender');
   const selectedMonth = parseInt(bulanEl?.value || (new Date().getMonth() + 1), 10);
   const selectedYear = parseInt(tahunEl?.value || new Date().getFullYear(), 10);
   const monthStr = String(selectedMonth).padStart(2, '0');
   const yearMonthPrefix = `${selectedYear}-${monthStr}`;
 
-  const headers = ['Tahun', 'Bulan', 'NIS', 'Nama Santri', 'Program', 'Kelas / Halaqah', 'Sesi Hadir', 'Sesi Izin', 'Sesi Sakit', 'Sesi Alpa', 'Persen Kehadiran', 'Capaian Baca Binnadzor (Hlm)', 'Ziyadah Baru (Hlm)', 'Murajaah (Hlm)', 'Predikat Nilai'];
+  const headers = ['Tahun', 'Bulan', 'NIS', 'Nama Santri', 'Putra / Putri', 'Program', 'Kelas / Halaqah', 'Sesi Hadir', 'Sesi Izin', 'Sesi Sakit', 'Sesi Alpa', 'Persen Kehadiran', 'Capaian Baca Binnadzor (Hlm)', 'Ziyadah Baru (Hlm)', 'Murajaah (Hlm)', 'Predikat Nilai'];
 
   const monthAbsensi = AppState.absensi.filter(a => a.tanggal && a.tanggal.startsWith(yearMonthPrefix));
   const monthSetoran = AppState.setoran.filter(s => s.tanggal && s.tanggal.startsWith(yearMonthPrefix));
 
-  const rows = AppState.santri.map(s => {
+  const targetSantri = genderFilter
+    ? AppState.santri.filter(s => getSantriGender(s) === genderFilter)
+    : AppState.santri;
+
+  const rows = targetSantri.map(s => {
     const sAbsensi = monthAbsensi.filter(a => {
       if (a.santriId !== s.id) return false;
       const st = cekStatusHari(a.tanggal, AppState.settings);
@@ -6801,6 +6989,7 @@ function eksporRekapBulananExcel() {
       selectedMonth,
       s.nis,
       s.nama,
+      getGenderLabel(getSantriGender(s)),
       s.program,
       s.halaqah || '',
       hCount,
@@ -6815,9 +7004,10 @@ function eksporRekapBulananExcel() {
     ];
   });
 
-  const widths = [10, 10, 14, 28, 16, 32, 12, 12, 12, 12, 16, 24, 18, 18, 16];
-  exportWorkbookExcel(headers, rows, 'RekapBulanan', `Rekap_Bulanan_${selectedYear}_${monthStr}.xlsx`, widths);
-  showToast("Rekap Bulanan berhasil diekspor ke Microsoft Excel (.xlsx)!", "success");
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  const widths = [10, 10, 14, 28, 14, 16, 32, 12, 12, 12, 12, 16, 24, 18, 18, 16];
+  exportWorkbookExcel(headers, rows, 'RekapBulanan', `Rekap_Bulanan_${selectedYear}_${monthStr}${suffixGender}.xlsx`, widths);
+  showToast(`Rekap Bulanan${suffixGender.replace('_', ' ')} berhasil diekspor ke Excel (.xlsx)!`, "success");
 }
 const eksporRekapBulananCSV = eksporRekapBulananExcel;
 
@@ -7095,14 +7285,20 @@ function unduhTemplateExcel() {
 const unduhTemplateCSV = unduhTemplateExcel;
 
 function eksporSantriExcel() {
-  const headers = ['NIS', 'Nama Lengkap', 'Jenis Kelamin', 'Kelas Sekolah', 'Program', 'Halaqah / Kelas Ustadz', 'Asrama / Kamar', 'Nama Wali', 'No. WhatsApp Wali', 'Tanggal Masuk', 'Status Wisuda Binnadzor', 'Tanggal Wisuda', 'Total Juz Tahfidz'];
-  const rows = AppState.santri.map(s => {
+  const genderFilter = getActiveTabGenderFilter('santriFilterGender');
+  const headers = ['NIS', 'Nama Lengkap', 'Jenis Kelamin', 'Putra / Putri', 'Kelas Sekolah', 'Program', 'Halaqah / Kelas Ustadz', 'Asrama / Kamar', 'Nama Wali', 'No. WhatsApp Wali', 'Tanggal Masuk', 'Status Wisuda Binnadzor', 'Tanggal Wisuda', 'Total Juz Tahfidz'];
+  const list = genderFilter
+    ? AppState.santri.filter(s => getSantriGender(s) === genderFilter)
+    : AppState.santri;
+  const rows = list.map(s => {
     const bp = s.binnadzorProgress || {};
     const tp = s.tahfidzProgress || {};
+    const jk = getSantriGender(s);
     return [
       s.nis,
       s.nama,
-      s.jenisKelamin || 'L',
+      jk,
+      getGenderLabel(jk),
       s.kelasSekolah || '',
       s.program,
       s.halaqah || '',
@@ -7115,9 +7311,10 @@ function eksporSantriExcel() {
       tp.totalJuzHafal || 0
     ];
   });
-  const widths = [14, 28, 14, 16, 18, 32, 26, 22, 20, 16, 22, 16, 16];
-  exportWorkbookExcel(headers, rows, 'DataSantri', `Master_Santri_Tahfidz_${getTodayDateStr()}.xlsx`, widths);
-  showToast("Data Santri berhasil diekspor ke Microsoft Excel (.xlsx)!", "success");
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  const widths = [14, 28, 14, 14, 16, 18, 32, 26, 22, 20, 16, 22, 16, 16];
+  exportWorkbookExcel(headers, rows, 'DataSantri', `Master_Santri_Tahfidz${suffixGender}_${getTodayDateStr()}.xlsx`, widths);
+  showToast(`Data Santri${suffixGender.replace('_', ' ')} berhasil diekspor ke Excel (.xlsx)!`, "success");
 }
 const eksporSantriCSV = eksporSantriExcel;
 
@@ -7282,21 +7479,31 @@ const unduhTemplateAbsensiCSV = unduhTemplateAbsensiExcel;
 
 function eksporAbsensiExcel() {
   const tanggal = document.getElementById('absensiTanggal')?.value || getTodayDateStr();
-  const headers = ['Tanggal', 'Sesi Halaqah', 'NIS', 'Nama Santri', 'Program', 'Halaqah / Kelas', 'Status Kehadiran', 'Catatan / Keterangan', 'Dicatat Oleh'];
-  const rows = AppState.absensi.map(a => [
-    a.tanggal,
-    a.sesi || '',
-    a.santriNis || '',
-    a.santriNama,
-    a.program,
-    a.halaqah || '',
-    a.status,
-    a.keterangan || '',
-    a.dicatatOleh || ''
-  ]);
-  const widths = [14, 24, 14, 28, 16, 32, 18, 28, 22];
-  exportWorkbookExcel(headers, rows, 'Presensi', `Rekap_Presensi_Tahfidz_${tanggal}.xlsx`, widths);
-  showToast("Data Presensi Santri berhasil diekspor ke Microsoft Excel (.xlsx)!", "success");
+  const genderFilter = getActiveTabGenderFilter('absensiFilterGender');
+  const headers = ['Tanggal', 'Sesi Halaqah', 'NIS', 'Nama Santri', 'Putra / Putri', 'Program', 'Halaqah / Kelas', 'Status Kehadiran', 'Catatan / Keterangan', 'Dicatat Oleh'];
+  const list = genderFilter
+    ? AppState.absensi.filter(a => getSantriGender(a.santriId || a) === genderFilter)
+    : AppState.absensi;
+  const rows = list.map(a => {
+    const santriObj = AppState.santri.find(s => s.id === a.santriId);
+    const jkLabel = getGenderLabel(getSantriGender(santriObj || a));
+    return [
+      a.tanggal,
+      a.sesi || '',
+      a.santriNis || (santriObj ? santriObj.nis : ''),
+      a.santriNama,
+      jkLabel,
+      a.program,
+      a.halaqah || '',
+      a.status,
+      a.keterangan || '',
+      a.dicatatOleh || ''
+    ];
+  });
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  const widths = [14, 24, 14, 28, 14, 16, 32, 18, 28, 22];
+  exportWorkbookExcel(headers, rows, 'Presensi', `Rekap_Presensi_Tahfidz${suffixGender}_${tanggal}.xlsx`, widths);
+  showToast(`Data Presensi Santri${suffixGender.replace('_', ' ')} berhasil diekspor ke Excel (.xlsx)!`, "success");
 }
 const eksporAbsensiCSV = eksporAbsensiExcel;
 
@@ -7387,14 +7594,20 @@ function unduhTemplateSetoranExcel() {
 const unduhTemplateSetoranCSV = unduhTemplateSetoranExcel;
 
 function eksporSetoranExcel() {
-  const headers = ['Tanggal', 'Sesi Halaqah', 'NIS', 'Nama Santri', 'Program', 'Jenis Setoran', 'Juz', 'Nama Surat', 'Ayat Awal', 'Ayat Akhir', 'Halaman', 'Nilai', 'Catatan Musyrif', 'Penyimak'];
-  const rows = AppState.setoran.map(s => {
+  const genderFilter = getActiveTabGenderFilter('setoranFilterGender');
+  const headers = ['Tanggal', 'Sesi Halaqah', 'NIS', 'Nama Santri', 'Putra / Putri', 'Program', 'Jenis Setoran', 'Juz', 'Nama Surat', 'Ayat Awal', 'Ayat Akhir', 'Halaman', 'Nilai', 'Catatan Musyrif', 'Penyimak'];
+  const list = genderFilter
+    ? AppState.setoran.filter(s => getSantriGender(s.santriId || s) === genderFilter)
+    : AppState.setoran;
+  const rows = list.map(s => {
     let santri = AppState.santri.find(st => st.id === s.santriId);
+    const jkLabel = getGenderLabel(getSantriGender(santri || s));
     return [
       s.tanggal,
       s.sesi || '',
       santri ? santri.nis : '',
       s.santriNama,
+      jkLabel,
       s.program,
       s.jenisSetoran,
       s.juz,
@@ -7407,9 +7620,10 @@ function eksporSetoranExcel() {
       s.penyimak || ''
     ];
   });
-  const widths = [14, 24, 14, 28, 16, 20, 8, 18, 12, 12, 10, 18, 32, 22];
-  exportWorkbookExcel(headers, rows, 'LogSetoran', `Log_Hasil_Setoran_${getTodayDateStr()}.xlsx`, widths);
-  showToast("Log Hasil Setoran berhasil diekspor ke Microsoft Excel (.xlsx)!", "success");
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  const widths = [14, 24, 14, 28, 14, 16, 20, 8, 18, 12, 12, 10, 18, 32, 22];
+  exportWorkbookExcel(headers, rows, 'LogSetoran', `Log_Hasil_Setoran${suffixGender}_${getTodayDateStr()}.xlsx`, widths);
+  showToast(`Log Hasil Setoran${suffixGender.replace('_', ' ')} berhasil diekspor ke Excel (.xlsx)!`, "success");
 }
 const eksporSetoranCSV = eksporSetoranExcel;
 
@@ -8411,6 +8625,7 @@ function renderPelanggaranTable() {
   if (!tbody) return;
 
   const search = document.getElementById('pelanggaranSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('pelanggaranFilterGender');
   const filterKat = document.getElementById('pelanggaranFilterKategori')?.value || '';
   const filterStat = document.getElementById('pelanggaranFilterStatus')?.value || '';
 
@@ -8418,6 +8633,7 @@ function renderPelanggaranTable() {
   const list = AppState.pelanggaran || [];
 
   const filtered = list.filter(p => {
+    if (genderFilter && getSantriGender(p.santriId || p) !== genderFilter) return false;
     const matchSearch = !search || 
       p.santriNama.toLowerCase().includes(search) || 
       p.nis.toLowerCase().includes(search) || 
@@ -8447,11 +8663,18 @@ function renderPelanggaranTable() {
       statBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">✕ Belum Selesai</span>`;
     }
 
+    const jkBadge = getGenderBadgeHtml(getSantriGender(p.santriId || p));
+
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
       <td>${formatTanggalIndo(p.tanggal)}</td>
-      <td><strong>${escapeHtml(p.santriNama)}</strong></td>
+      <td>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(p.santriNama)}</strong>
+          ${jkBadge}
+        </div>
+      </td>
       <td><code>${escapeHtml(p.nis)}</code></td>
       <td>${katBadge}</td>
       <td style="font-weight:600; color:#0f172a;">${escapeHtml(p.jenisPelanggaran)}</td>
@@ -8492,10 +8715,13 @@ function openModalInputPelanggaran(id) {
   const selectSantri = document.getElementById('formPelanggaranSantriId');
   if (selectSantri) {
     selectSantri.innerHTML = '';
-    AppState.santri.forEach(s => {
+    const activeG = !id ? getActiveTabGenderFilter('pelanggaranFilterGender') : '';
+    const pool = activeG ? AppState.santri.filter(s => getSantriGender(s) === activeG) : AppState.santri;
+    pool.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
-      opt.textContent = `${s.nama} (${s.nis}) • ${s.halaqah || '-'}`;
+      const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
+      opt.textContent = `${s.nama} [${gLbl}] (${s.nis}) • ${s.halaqah || '-'}`;
       selectSantri.appendChild(opt);
     });
   }
@@ -8714,11 +8940,14 @@ function eksporPelanggaranExcel() {
     alert("Library SheetJS belum termuat.");
     return;
   }
-  const data = (AppState.pelanggaran || []).map((p, idx) => ({
+  const genderFilter = getActiveTabGenderFilter('pelanggaranFilterGender');
+  const list = (AppState.pelanggaran || []).filter(p => !genderFilter || getSantriGender(p.santriId || p) === genderFilter);
+  const data = list.map((p, idx) => ({
     "No": idx + 1,
     "Tanggal": p.tanggal,
     "Nama Santri": p.santriNama,
     "NIS": p.nis,
+    "Putra / Putri": getGenderLabel(getSantriGender(p.santriId || p)),
     "Kategori": p.kategori,
     "Poin": p.poin,
     "Jenis Pelanggaran": p.jenisPelanggaran,
@@ -8727,11 +8956,12 @@ function eksporPelanggaranExcel() {
     "Tanggal Selesai": p.tanggalSelesai || "-",
     "Petugas": p.dicatatOleh
   }));
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb, ws, "Pelanggaran");
-  XLSX.writeFile(wb, "Data_Pelanggaran_Dan_Takziran_Santri.xlsx");
-  showToast("📥 File Excel Data Pelanggaran berhasil diunduh!", "success");
+  XLSX.writeFile(wb, `Data_Pelanggaran_Dan_Takziran_Santri${suffixGender}.xlsx`);
+  showToast(`📥 File Excel Data Pelanggaran${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
 // ================= PERIZINAN PULANG SANTRI =================
@@ -8740,6 +8970,7 @@ function renderPerizinanTable() {
   if (!tbody) return;
 
   const search = document.getElementById('perizinanSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('perizinanFilterGender');
   const filterJenis = document.getElementById('perizinanFilterJenis')?.value || '';
   const filterStat = document.getElementById('perizinanFilterStatus')?.value || '';
 
@@ -8747,6 +8978,7 @@ function renderPerizinanTable() {
   const list = AppState.perizinan || [];
 
   const filtered = list.filter(p => {
+    if (genderFilter && getSantriGender(p.santriId || p) !== genderFilter) return false;
     const matchSearch = !search || 
       p.santriNama.toLowerCase().includes(search) || 
       p.nis.toLowerCase().includes(search) || 
@@ -8772,11 +9004,18 @@ function renderPerizinanTable() {
       statBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">⚠️ Terlambat</span>`;
     }
 
+    const jkBadge = getGenderBadgeHtml(getSantriGender(p.santriId || p));
+
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
       <td><code>${escapeHtml(p.noSurat)}</code></td>
-      <td><strong>${escapeHtml(p.santriNama)}</strong></td>
+      <td>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(p.santriNama)}</strong>
+          ${jkBadge}
+        </div>
+      </td>
       <td><code>${escapeHtml(p.nis)}</code></td>
       <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(p.jenisIzin)}</span></td>
       <td>${formatTanggalIndo(p.tanggalKeluar)} (${escapeHtml(p.jamKeluar || '-')})</td>
@@ -8820,10 +9059,13 @@ function openModalInputPerizinan(id) {
   const selectSantri = document.getElementById('formPerizinanSantriId');
   if (selectSantri) {
     selectSantri.innerHTML = '';
-    AppState.santri.forEach(s => {
+    const activeG = !id ? getActiveTabGenderFilter('perizinanFilterGender') : '';
+    const pool = activeG ? AppState.santri.filter(s => getSantriGender(s) === activeG) : AppState.santri;
+    pool.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
-      opt.textContent = `${s.nama} (${s.nis}) • Kamar: ${s.asrama || '-'}`;
+      const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
+      opt.textContent = `${s.nama} [${gLbl}] (${s.nis}) • Kamar: ${s.asrama || '-'}`;
       selectSantri.appendChild(opt);
     });
   }
@@ -9049,11 +9291,14 @@ function eksporPerizinanExcel() {
     alert("Library SheetJS belum termuat.");
     return;
   }
-  const data = (AppState.perizinan || []).map((p, idx) => ({
+  const genderFilter = getActiveTabGenderFilter('perizinanFilterGender');
+  const list = (AppState.perizinan || []).filter(p => !genderFilter || getSantriGender(p.santriId || p) === genderFilter);
+  const data = list.map((p, idx) => ({
     "No": idx + 1,
     "No Surat": p.noSurat,
     "Nama Santri": p.santriNama,
     "NIS": p.nis,
+    "Putra / Putri": getGenderLabel(getSantriGender(p.santriId || p)),
     "Jenis Izin": p.jenisIzin,
     "Tanggal Keluar": p.tanggalKeluar,
     "Jam Keluar": p.jamKeluar,
@@ -9065,17 +9310,28 @@ function eksporPerizinanExcel() {
     "Status": p.status,
     "Petugas": p.petugasPemberiIzin
   }));
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb, ws, "Perizinan");
-  XLSX.writeFile(wb, "Data_Perizinan_Santri.xlsx");
-  showToast("📥 File Excel Data Perizinan berhasil diunduh!", "success");
+  XLSX.writeFile(wb, `Data_Perizinan_Santri${suffixGender}.xlsx`);
+  showToast(`📥 File Excel Data Perizinan${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
 // ================= REKAPITULASI KEAMANAN & POIN =================
 function renderRekapKeamanan() {
-  const plgList = AppState.pelanggaran || [];
-  const izinList = AppState.perizinan || [];
+  const genderFilter = getActiveTabGenderFilter('rekapKeamananFilterGender');
+  const search = (document.getElementById('rekapKeamananSearch')?.value || '').toLowerCase().trim();
+
+  const plgListAll = AppState.pelanggaran || [];
+  const izinListAll = AppState.perizinan || [];
+
+  const plgList = genderFilter
+    ? plgListAll.filter(p => getSantriGender(p.santriId || p) === genderFilter)
+    : plgListAll;
+  const izinList = genderFilter
+    ? izinListAll.filter(p => getSantriGender(p.santriId || p) === genderFilter)
+    : izinListAll;
 
   const totalPlg = plgList.length;
   const santriDiLuar = izinList.filter(p => p.status === 'Sedang di Luar').length;
@@ -9096,7 +9352,23 @@ function renderRekapKeamanan() {
   if (!tbody) return;
   tbody.innerHTML = '';
 
-  AppState.santri.forEach((s, idx) => {
+  const filteredSantri = AppState.santri.filter(s => {
+    if (genderFilter && getSantriGender(s) !== genderFilter) return false;
+    if (search) {
+      const m = (s.nama || '').toLowerCase().includes(search) ||
+        (s.nis || '').toLowerCase().includes(search) ||
+        (s.asrama || '').toLowerCase().includes(search);
+      if (!m) return false;
+    }
+    return true;
+  });
+
+  if (filteredSantri.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-state">Tidak ada santri yang sesuai filter.</td></tr>`;
+    return;
+  }
+
+  filteredSantri.forEach((s, idx) => {
     const santriPlg = plgList.filter(p => p.santriId === s.id);
     const santriIzin = izinList.filter(p => p.santriId === s.id);
     const sumPoin = santriPlg.reduce((acc, p) => acc + (p.poin || 0), 0);
@@ -9115,7 +9387,12 @@ function renderRekapKeamanan() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
-      <td><strong>${escapeHtml(s.nama)}</strong></td>
+      <td>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(s.nama)}</strong>
+          ${getGenderBadgeHtml(getSantriGender(s))}
+        </div>
+      </td>
       <td><code>${escapeHtml(s.nis)}</code></td>
       <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(s.program)} • ${escapeHtml(s.halaqah || '-')}</span></td>
       <td>${escapeHtml(s.asrama || '-')}</td>
@@ -9164,10 +9441,15 @@ function eksporRekapKeamananExcel() {
     alert("Library SheetJS belum termuat.");
     return;
   }
+  const genderFilter = getActiveTabGenderFilter('rekapKeamananFilterGender');
   const plgList = AppState.pelanggaran || [];
   const izinList = AppState.perizinan || [];
 
-  const data = AppState.santri.map((s, idx) => {
+  const targetSantri = genderFilter
+    ? AppState.santri.filter(s => getSantriGender(s) === genderFilter)
+    : AppState.santri;
+
+  const data = targetSantri.map((s, idx) => {
     const santriPlg = plgList.filter(p => p.santriId === s.id);
     const santriIzin = izinList.filter(p => p.santriId === s.id);
     const sumPoin = santriPlg.reduce((acc, p) => acc + (p.poin || 0), 0);
@@ -9175,6 +9457,7 @@ function eksporRekapKeamananExcel() {
       "No": idx + 1,
       "Nama Santri": s.nama,
       "NIS": s.nis,
+      "Putra / Putri": getGenderLabel(getSantriGender(s)),
       "Program": s.program,
       "Kelas / Halaqah": s.halaqah,
       "Kamar Asrama": s.asrama,
@@ -9184,14 +9467,24 @@ function eksporRekapKeamananExcel() {
       "Status": sumPoin === 0 ? "Sangat Disiplin" : (sumPoin <= 15 ? "Pembinaan Ringan" : "Peringatan")
     };
   });
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb, ws, "Rekap_Keamanan");
-  XLSX.writeFile(wb, "Rekapitulasi_Kedisiplinan_Santri.xlsx");
-  showToast("📥 File Rekap Kedisiplinan berhasil diunduh!", "success");
+  XLSX.writeFile(wb, `Rekapitulasi_Kedisiplinan_Santri${suffixGender}.xlsx`);
+  showToast(`📥 File Rekap Kedisiplinan${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
 // ================= DIVISI UBUDIYAH & PEMBIASAAN IBADAH =================
+function getFilteredJamaahSantri() {
+  const genderFilter = getActiveTabGenderFilter('jamaahFilterGender');
+  const search = document.getElementById('jamaahSearch')?.value?.toLowerCase() || '';
+  return AppState.santri.filter(s => {
+    if (genderFilter && getSantriGender(s) !== genderFilter) return false;
+    return !search || s.nama.toLowerCase().includes(search) || s.nis.toLowerCase().includes(search);
+  });
+}
+
 function renderJamaahTable() {
   const tbody = document.getElementById('tableJamaahBody');
   if (!tbody) return;
@@ -9202,12 +9495,9 @@ function renderJamaahTable() {
   }
   const tgl = tglInput?.value || new Date().toISOString().split('T')[0];
   const waktu = document.getElementById('jamaahFilterWaktu')?.value || 'Shubuh';
-  const search = document.getElementById('jamaahSearch')?.value?.toLowerCase() || '';
 
   tbody.innerHTML = '';
-  const santriList = AppState.santri.filter(s => {
-    return !search || s.nama.toLowerCase().includes(search) || s.nis.toLowerCase().includes(search);
-  });
+  const santriList = getFilteredJamaahSantri();
 
   if (santriList.length === 0) {
     tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Tidak ada santri yang cocok.</td></tr>`;
@@ -9218,11 +9508,17 @@ function renderJamaahTable() {
     const existing = (AppState.ubudiyahJamaah || []).find(j => j.santriId === s.id && j.tanggal === tgl && j.waktuShalat === waktu);
     const curStatus = existing ? existing.status : 'Hadir Jamaah';
     const curKet = existing ? (existing.keterangan || existing.shaf || '') : '';
+    const jkBadge = getGenderBadgeHtml(getSantriGender(s));
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
-      <td><strong>${escapeHtml(s.nama)}</strong></td>
+      <td>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(s.nama)}</strong>
+          ${jkBadge}
+        </div>
+      </td>
       <td><code>${escapeHtml(s.nis)}</code></td>
       <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(s.halaqah || '-')}</span></td>
       <td>${escapeHtml(s.asrama || '-')}</td>
@@ -9299,9 +9595,15 @@ function updateJamaahKet(santriId) {
 function quickSetSemuaHadirJamaah() {
   const tgl = document.getElementById('jamaahFilterTanggal')?.value || new Date().toISOString().split('T')[0];
   const waktu = document.getElementById('jamaahFilterWaktu')?.value || 'Shubuh';
+  const targetList = getFilteredJamaahSantri();
+
+  if (targetList.length === 0) {
+    showToast("Tidak ada santri pada filter saat ini.", "warning");
+    return;
+  }
 
   AppState.ubudiyahJamaah = AppState.ubudiyahJamaah || [];
-  AppState.santri.forEach(s => {
+  targetList.forEach(s => {
     let existing = AppState.ubudiyahJamaah.find(j => j.santriId === s.id && j.tanggal === tgl && j.waktuShalat === waktu);
     if (!existing) {
       AppState.ubudiyahJamaah.push({
@@ -9322,7 +9624,9 @@ function quickSetSemuaHadirJamaah() {
   saveToStorage();
   renderJamaahTable();
   renderRekapUbudiyah();
-  showToast(`✓ Seluruh santri (${AppState.santri.length}) ditandai HADIR JAMAAH ${waktu}!`, "success");
+  const genderFilter = getActiveTabGenderFilter('jamaahFilterGender');
+  const labelG = genderFilter === 'L' ? 'Santri Putra' : (genderFilter === 'P' ? 'Santri Putri' : 'santri');
+  showToast(`✓ ${targetList.length} ${labelG} ditandai HADIR JAMAAH ${waktu}!`, "success");
 }
 
 function simpanPresensiJamaah() {
@@ -9336,20 +9640,24 @@ function eksporJamaahExcel() {
     alert("Library SheetJS belum termuat.");
     return;
   }
-  const data = (AppState.ubudiyahJamaah || []).map((j, idx) => ({
+  const genderFilter = getActiveTabGenderFilter('jamaahFilterGender');
+  const list = (AppState.ubudiyahJamaah || []).filter(j => !genderFilter || getSantriGender(j.santriId || j) === genderFilter);
+  const data = list.map((j, idx) => ({
     "No": idx + 1,
     "Tanggal": j.tanggal,
     "Waktu Shalat": j.waktuShalat,
     "Nama Santri": j.santriNama,
+    "Putra / Putri": getGenderLabel(getSantriGender(j.santriId || j)),
     "Status": j.status,
     "Posisi Shaf": j.shaf || "-",
     "Keterangan": j.keterangan || "-"
   }));
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb, ws, "Presensi_Jamaah");
-  XLSX.writeFile(wb, "Presensi_Shalat_Berjamaah_Santri.xlsx");
-  showToast("📥 File Excel Presensi Jamaah berhasil diunduh!", "success");
+  XLSX.writeFile(wb, `Presensi_Shalat_Berjamaah_Santri${suffixGender}.xlsx`);
+  showToast(`📥 File Excel Presensi Jamaah${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
 // ================= EKSTRAKURIKULER & KAJIAN UBUDIYAH =================
@@ -9358,12 +9666,14 @@ function renderEkskulTable() {
   if (!tbody) return;
 
   const search = document.getElementById('ekskulSearch')?.value?.toLowerCase() || '';
+  const genderFilter = getActiveTabGenderFilter('ekskulFilterGender');
   const filterKat = document.getElementById('ekskulFilterKategori')?.value || '';
 
   tbody.innerHTML = '';
   const list = AppState.ubudiyahEkskul || [];
 
   const filtered = list.filter(e => {
+    if (genderFilter && getSantriGender(e.santriId || e) !== genderFilter) return false;
     const matchSearch = !search || 
       e.santriNama.toLowerCase().includes(search) || 
       e.namaKegiatan.toLowerCase().includes(search) || 
@@ -9378,10 +9688,16 @@ function renderEkskulTable() {
   }
 
   filtered.forEach((e, idx) => {
+    const jkBadge = getGenderBadgeHtml(getSantriGender(e.santriId || e));
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
-      <td><strong>${escapeHtml(e.santriNama)}</strong></td>
+      <td>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(e.santriNama)}</strong>
+          ${jkBadge}
+        </div>
+      </td>
       <td><code>${escapeHtml(e.santriId)}</code></td>
       <td><strong style="color:#0f172a;">${escapeHtml(e.namaKegiatan)}</strong></td>
       <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHtml(e.kategori)}</span></td>
@@ -9414,10 +9730,13 @@ function openModalInputEkskul(id) {
   const selectSantri = document.getElementById('formEkskulSantriId');
   if (selectSantri) {
     selectSantri.innerHTML = '';
-    AppState.santri.forEach(s => {
+    const activeG = !id ? getActiveTabGenderFilter('ekskulFilterGender') : '';
+    const pool = activeG ? AppState.santri.filter(s => getSantriGender(s) === activeG) : AppState.santri;
+    pool.forEach(s => {
       const opt = document.createElement('option');
       opt.value = s.id;
-      opt.textContent = `${s.nama} (${s.nis})`;
+      const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
+      opt.textContent = `${s.nama} [${gLbl}] (${s.nis})`;
       selectSantri.appendChild(opt);
     });
   }
@@ -9514,9 +9833,12 @@ function eksporEkskulExcel() {
     alert("Library SheetJS belum termuat.");
     return;
   }
-  const data = (AppState.ubudiyahEkskul || []).map((e, idx) => ({
+  const genderFilter = getActiveTabGenderFilter('ekskulFilterGender');
+  const list = (AppState.ubudiyahEkskul || []).filter(e => !genderFilter || getSantriGender(e.santriId || e) === genderFilter);
+  const data = list.map((e, idx) => ({
     "No": idx + 1,
     "Nama Santri": e.santriNama,
+    "Putra / Putri": getGenderLabel(getSantriGender(e.santriId || e)),
     "Nama Kegiatan": e.namaKegiatan,
     "Kategori": e.kategori,
     "Jadwal": e.jadwal,
@@ -9524,17 +9846,28 @@ function eksporEkskulExcel() {
     "Pembimbing": e.pembimbing,
     "Catatan & Prestasi": e.prestasiCatatan
   }));
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb, ws, "Ekstrakurikuler");
-  XLSX.writeFile(wb, "Data_Ekstrakurikuler_Santri.xlsx");
-  showToast("📥 File Excel Ekskul berhasil diunduh!", "success");
+  XLSX.writeFile(wb, `Data_Ekstrakurikuler_Santri${suffixGender}.xlsx`);
+  showToast(`📥 File Excel Ekskul${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
 // ================= REKAPITULASI UBUDIYAH =================
 function renderRekapUbudiyah() {
-  const jamaahList = AppState.ubudiyahJamaah || [];
-  const ekskulList = AppState.ubudiyahEkskul || [];
+  const genderFilter = getActiveTabGenderFilter('rekapUbudiyahFilterGender');
+  const search = (document.getElementById('rekapUbudiyahSearch')?.value || '').toLowerCase().trim();
+
+  const jamaahAll = AppState.ubudiyahJamaah || [];
+  const ekskulAll = AppState.ubudiyahEkskul || [];
+
+  const jamaahList = genderFilter
+    ? jamaahAll.filter(j => getSantriGender(j.santriId || j) === genderFilter)
+    : jamaahAll;
+  const ekskulList = genderFilter
+    ? ekskulAll.filter(e => getSantriGender(e.santriId || e) === genderFilter)
+    : ekskulAll;
 
   const totalHadir = jamaahList.filter(j => j.status === 'Hadir Jamaah').length;
   const totalJamaah = jamaahList.length;
@@ -9549,9 +9882,27 @@ function renderRekapUbudiyah() {
   if (!tbody) return;
   tbody.innerHTML = '';
 
+  const targetSantri = AppState.santri.filter(s => {
+    if (genderFilter && getSantriGender(s) !== genderFilter) return false;
+    if (search) {
+      const m = (s.nama || '').toLowerCase().includes(search) ||
+        (s.nis || '').toLowerCase().includes(search) ||
+        (s.halaqah || '').toLowerCase().includes(search);
+      if (!m) return false;
+    }
+    return true;
+  });
+
   let istiqomahCount = 0;
 
-  AppState.santri.forEach((s, idx) => {
+  if (targetSantri.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty-state">Tidak ada santri yang sesuai filter.</td></tr>`;
+    const elIst = document.getElementById('statUbudiyahSantriIstiqomah');
+    if (elIst) animateCounter(elIst, 0, 750, ' Santri');
+    return;
+  }
+
+  targetSantri.forEach((s, idx) => {
     const sJamaah = jamaahList.filter(j => j.santriId === s.id);
     const sHadir = sJamaah.filter(j => j.status === 'Hadir Jamaah').length;
     const sMasbuk = sJamaah.filter(j => j.status && j.status.includes('Masbuk')).length;
@@ -9574,7 +9925,12 @@ function renderRekapUbudiyah() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
-      <td><strong>${escapeHtml(s.nama)}</strong></td>
+      <td>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong>${escapeHtml(s.nama)}</strong>
+          ${getGenderBadgeHtml(getSantriGender(s))}
+        </div>
+      </td>
       <td><code>${escapeHtml(s.nis)}</code></td>
       <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(s.halaqah || '-')}</span></td>
       <td style="text-align:center;"><strong style="font-size:14px; color:#065f46;">${pct}%</strong></td>
@@ -9595,10 +9951,15 @@ function eksporRekapUbudiyahExcel() {
     alert("Library SheetJS belum termuat.");
     return;
   }
+  const genderFilter = getActiveTabGenderFilter('rekapUbudiyahFilterGender');
   const jamaahList = AppState.ubudiyahJamaah || [];
   const ekskulList = AppState.ubudiyahEkskul || [];
 
-  const data = AppState.santri.map((s, idx) => {
+  const targetSantri = genderFilter
+    ? AppState.santri.filter(s => getSantriGender(s) === genderFilter)
+    : AppState.santri;
+
+  const data = targetSantri.map((s, idx) => {
     const sJamaah = jamaahList.filter(j => j.santriId === s.id);
     const sHadir = sJamaah.filter(j => j.status === 'Hadir Jamaah').length;
     const sMasbuk = sJamaah.filter(j => j.status && j.status.includes('Masbuk')).length;
@@ -9609,6 +9970,7 @@ function eksporRekapUbudiyahExcel() {
       "No": idx + 1,
       "Nama Santri": s.nama,
       "NIS": s.nis,
+      "Putra / Putri": getGenderLabel(getSantriGender(s)),
       "Kelas / Halaqah": s.halaqah,
       "Kehadiran Jamaah (%)": pct,
       "Masbuk": sMasbuk,
@@ -9616,11 +9978,12 @@ function eksporRekapUbudiyahExcel() {
       "Status": pct >= 95 ? "Sangat Istiqomah" : "Cukup"
     };
   });
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(data);
   XLSX.utils.book_append_sheet(wb, ws, "Rekap_Ubudiyah");
-  XLSX.writeFile(wb, "Rekapitulasi_Keaktifan_Ubudiyah_Santri.xlsx");
-  showToast("📥 File Rekap Ubudiyah berhasil diunduh!", "success");
+  XLSX.writeFile(wb, `Rekapitulasi_Keaktifan_Ubudiyah_Santri${suffixGender}.xlsx`);
+  showToast(`📥 File Rekap Ubudiyah${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
 // ================= 8. PENGATURAN PONDOK =================

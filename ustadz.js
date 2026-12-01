@@ -611,14 +611,46 @@ function pilihMyUstadz(halaqah) {
   renderSetoranTable();
 }
 
+function getUstadzSantriGender(santriIdOrObj) {
+  if (!santriIdOrObj) return 'L';
+  if (typeof santriIdOrObj === 'object') {
+    if (santriIdOrObj.jenisKelamin === 'P' || santriIdOrObj.jenisKelamin === 'L') return santriIdOrObj.jenisKelamin;
+    if (santriIdOrObj.santriId) {
+      const f = (UstadzState.santri || []).find(s => s.id === santriIdOrObj.santriId);
+      if (f && f.jenisKelamin) return f.jenisKelamin;
+    }
+    return 'L';
+  }
+  const f = (UstadzState.santri || []).find(s => s.id === santriIdOrObj || s.nis === santriIdOrObj);
+  return (f && f.jenisKelamin === 'P') ? 'P' : 'L';
+}
+
+function getUstadzGenderBadgeHtml(jk) {
+  return jk === 'P'
+    ? `<span class="badge" style="background:#fce7f3; color:#be185d; border:1px solid #fbcfe8; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px;">🧕 Putri</span>`
+    : `<span class="badge" style="background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px;">👳 Putra</span>`;
+}
+
+function syncUstadzGenderFilter(val) {
+  const elAbs = document.getElementById('absensiFilterGender');
+  const elSet = document.getElementById('setoranFilterGender');
+  if (elAbs && elAbs.value !== val) elAbs.value = val;
+  if (elSet && elSet.value !== val) elSet.value = val;
+  renderPresensiTable();
+  renderSetoranTable();
+}
+window.syncUstadzGenderFilter = syncUstadzGenderFilter;
+
 function getFilteredAbsensiSantri() {
   const search = document.getElementById('absensiSearch')?.value?.toLowerCase().trim() || '';
+  const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
   const selectedUstadz = UstadzState.selectedUstadz || '';
 
   if (!search) {
     // KONDISI DEFAULT (Cari Kosong): hanya menampilkan santri halaqah binaan beliau sendiri
     return UstadzState.santri
       .filter(s => {
+        if (genderFilter && getUstadzSantriGender(s) !== genderFilter) return false;
         if (!selectedUstadz) return true;
         // 1. Santri terdaftar di halaqah tersebut
         if (isSameHalaqah(s.halaqah, selectedUstadz)) return true;
@@ -635,6 +667,7 @@ function getFilteredAbsensiSantri() {
   // KONDISI PENCARIAN AKTIF: Cari ke seluruh santri pondok (Mendukung Titip Setoran / Badal Lintas Halaqah)
   return UstadzState.santri
     .filter(s => {
+      if (genderFilter && getUstadzSantriGender(s) !== genderFilter) return false;
       const match = s.nama.toLowerCase().includes(search) || 
         s.nis.toLowerCase().includes(search) || 
         (s.halaqah && s.halaqah.toLowerCase().includes(search));
@@ -753,7 +786,10 @@ function renderPresensiTable() {
       <td style="text-align:center;"><input type="checkbox" class="check-absensi-item" value="${santri.id}" onchange="updateSelectedAbsensiUI()"></td>
       <td>${idx + 1}</td>
       <td>
-        <strong style="font-size:13.5px;">${escapeHtml(santri.nama)}</strong>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:13.5px;">${escapeHtml(santri.nama)}</strong>
+          ${getUstadzGenderBadgeHtml(getUstadzSantriGender(santri))}
+        </div>
         <div style="font-size:11.5px; color:var(--dark-500); display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:2px;">
           <span>NIS: ${escapeHtml(santri.nis)}</span>
           ${santri.kelasSekolah ? `<span class="badge" style="background:#e0f2fe; color:#0284c7; font-size:10.5px; font-weight:700; padding:1px 5px; border-radius:4px;">Kls ${escapeHtml(santri.kelasSekolah)}</span>` : ''}
@@ -1131,6 +1167,7 @@ function pilihSetoranUstadz(halaqah) {
 
 function renderSetoranTable() {
   const search = document.getElementById('setoranSearch')?.value?.toLowerCase() || '';
+  const genderFilter = document.getElementById('setoranFilterGender')?.value || '';
   const jenisFilter = document.getElementById('setoranFilterJenis')?.value || '';
   const nilaiFilter = document.getElementById('setoranFilterNilai')?.value || '';
   const selectedUstadz = UstadzState.selectedSetoranUstadz || '';
@@ -1140,8 +1177,9 @@ function renderSetoranTable() {
   tbody.innerHTML = '';
 
   let filtered = [...UstadzState.setoran].filter(item => {
+    const santriObj = UstadzState.santri.find(s => s.id === item.santriId);
+    if (genderFilter && getUstadzSantriGender(santriObj || item) !== genderFilter) return false;
     if (selectedUstadz) {
-      const santriObj = UstadzState.santri.find(s => s.id === item.santriId);
       const halaqahSantri = santriObj ? santriObj.halaqah : (item.halaqah || '');
       const matchUstadz = isSameHalaqah(halaqahSantri, selectedUstadz) || 
         (item.penyimak && item.penyimak.toLowerCase().includes(selectedUstadz.toLowerCase()));
@@ -1178,6 +1216,8 @@ function renderSetoranTable() {
     }
 
     const chipNilai = getNilaiChipHtml(item.nilai);
+    const sObj = UstadzState.santri.find(s => s.id === item.santriId);
+    const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(sObj || item));
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
@@ -1187,11 +1227,11 @@ function renderSetoranTable() {
         <div style="font-size:11.5px; color:var(--dark-500);">${escapeHtml(item.sesi || '-')}</div>
       </td>
       <td>
-        <strong style="font-size:13px;">${escapeHtml(item.santriNama)}</strong>
-        ${(() => {
-          const sObj = UstadzState.santri.find(s => s.id === item.santriId);
-          return (sObj && sObj.kelasSekolah) ? `<div style="font-size:11px; color:#0284c7; font-weight:600; margin-top:2px;">🏫 Kelas ${escapeHtml(sObj.kelasSekolah)}</div>` : '';
-        })()}
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:13px;">${escapeHtml(item.santriNama)}</strong>
+          ${jkBadge}
+        </div>
+        ${(sObj && sObj.kelasSekolah) ? `<div style="font-size:11px; color:#0284c7; font-weight:600; margin-top:2px;">🏫 Kelas ${escapeHtml(sObj.kelasSekolah)}</div>` : ''}
       </td>
       <td>${badgeProgram}</td>
       <td><span style="font-weight:600; font-size:12px;">${escapeHtml(item.jenisSetoran)}</span></td>

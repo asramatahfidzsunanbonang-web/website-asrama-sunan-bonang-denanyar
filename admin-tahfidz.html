@@ -52,6 +52,93 @@
       border-color: #0284c7;
       box-shadow: 0 4px 14px rgba(2, 132, 199, 0.15);
     }
+    .gender-mode-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .gender-mode-pills {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .gender-mode-pill {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .gender-mode-pill:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .gender-mode-pill.active-all {
+      background: #065f46;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(6, 95, 70, 0.25);
+    }
+    .gender-mode-pill.active-putra {
+      background: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25);
+    }
+    .gender-mode-pill.active-putri {
+      background: #be185d;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(190, 24, 93, 0.25);
+    }
+    .badge-putra {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #e0e7ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-putri {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #fce7f3;
+      color: #be185d;
+      border: 1px solid #fbcfe8;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .gender-filter-select {
+      font-weight: 700 !important;
+      color: #0f172a;
+      border-color: #cbd5e1;
+      min-width: 155px;
+    }
   </style>
 </head>
 <body>
@@ -247,6 +334,33 @@
     <!-- CONTENT AREA -->
     <main class="tab-content-area">
 
+      <!-- GLOBAL MODE WILAYAH SANTRI (SEMUA / PUTRA / PUTRI) -->
+      <div class="gender-mode-bar" id="globalGenderModeBar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span style="font-size:18px;">🏫</span>
+          <div>
+            <div style="font-size:12.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
+              <span>Filter Wilayah / Asrama Santri:</span>
+              <span id="globalGenderActiveNotice" class="badge" style="background:#ecfdf5; color:#047857; font-size:11px; padding:2px 8px;">Semua Santri (Putra &amp; Putri)</span>
+            </div>
+            <div style="font-size:11px; color:#64748b;">
+              Pisahkan data Absensi, Setoran, Keamanan &amp; Ubudiyah antara Santri Putra (L) dan Putri (P) secara otomatis.
+            </div>
+          </div>
+        </div>
+        <div class="gender-mode-pills">
+          <button type="button" id="btnGlobalGenderAll" class="gender-mode-pill active-all" onclick="setGlobalGenderFilter('')">
+            <span>👥</span> Semua Santri <span id="pillGenderCountAll" style="font-size:11px; opacity:0.85;">(0)</span>
+          </button>
+          <button type="button" id="btnGlobalGenderPutra" class="gender-mode-pill" onclick="setGlobalGenderFilter('L')">
+            <span>👳</span> Santri Putra <span id="pillGenderCountL" style="font-size:11px; opacity:0.85;">(0)</span>
+          </button>
+          <button type="button" id="btnGlobalGenderPutri" class="gender-mode-pill" onclick="setGlobalGenderFilter('P')">
+            <span>🧕</span> Santri Putri <span id="pillGenderCountP" style="font-size:11px; opacity:0.85;">(0)</span>
+          </button>
+        </div>
+      </div>
+
       <!-- ================= 1. TAB DASHBOARD ================= -->
       <section id="pane-dashboard" class="tab-pane active">
         <!-- Stat Cards -->
@@ -257,7 +371,7 @@
               <div class="stat-icon-wrap">👥</div>
             </div>
             <div class="stat-card-value" id="dashTotalSantri">0</div>
-            <div class="stat-card-desc">Binnadzor & Tahfidz terdaftar</div>
+            <div class="stat-card-desc" id="dashGenderBreakdown">Binnadzor &amp; Tahfidz • Putra: 0 • Putri: 0</div>
           </div>
 
           <div class="stat-card card-binnadzor">
@@ -529,6 +643,14 @@
                   <!-- Dynamic from settings -->
                 </select>
               </div>
+              <div class="form-group" style="margin-bottom:0; min-width:155px;">
+                <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
+                <select id="absensiFilterGender" class="form-control gender-filter-select" onchange="renderPresensiTable()">
+                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="L">👳 Santri Putra (L)</option>
+                  <option value="P">🧕 Santri Putri (P)</option>
+                </select>
+              </div>
               <div class="form-group" style="margin-bottom:0; min-width:150px;">
                 <label class="form-label" style="margin-bottom:2px;">Filter Program</label>
                 <select id="absensiFilterProgram" class="form-control" onchange="renderPresensiTable()">
@@ -622,6 +744,12 @@
             <div class="filter-bar">
               <input type="text" id="setoranSearch" class="search-input" placeholder="Cari santri, surat, catatan..." oninput="renderSetoranTable()">
               
+              <select id="setoranFilterGender" class="gender-filter-select" onchange="renderSetoranTable()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
+
               <select id="setoranFilterProgram" onchange="renderSetoranTable()">
                 <option value="">Semua Program</option>
                 <option value="Binnadzor">Binnadzor (Baca / Juz 28-30)</option>
@@ -926,6 +1054,12 @@
             <div class="filter-bar">
               <input type="text" id="santriSearch" class="search-input" placeholder="Cari berdasarkan nama, NIS, kelas sekolah, asrama..." oninput="renderSantriTable()">
               
+              <select id="santriFilterGender" class="gender-filter-select" onchange="renderSantriTable()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
+
               <select id="santriFilterProgram" onchange="renderSantriTable()">
                 <option value="">Semua Program</option>
                 <option value="Binnadzor">Binnadzor Saja</option>
@@ -1042,6 +1176,11 @@
               <!-- Filter Bar Binnadzor -->
               <div class="filter-bar">
                 <input type="text" id="ujianBinnadzorSearch" class="search-input" placeholder="Cari nama santri, NIS, kelas..." oninput="renderUjianBinnadzorTable()">
+                <select id="ujianBinnadzorFilterGender" class="gender-filter-select" onchange="renderUjianBinnadzorTable()">
+                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="L">👳 Santri Putra (L)</option>
+                  <option value="P">🧕 Santri Putri (P)</option>
+                </select>
                 <select id="ujianBinnadzorFilterSemester" onchange="renderUjianBinnadzorTable()">
                   <option value="Semester Ganjil">Semester Ganjil</option>
                   <option value="Semester Genap">Semester Genap</option>
@@ -1100,6 +1239,11 @@
               <!-- Filter Bar Tahfidz -->
               <div class="filter-bar">
                 <input type="text" id="ujianTahfidzSearch" class="search-input" placeholder="Cari santri tahfidz, NIS, halaqah..." oninput="renderUjianTahfidzTable()">
+                <select id="ujianTahfidzFilterGender" class="gender-filter-select" onchange="renderUjianTahfidzTable()">
+                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="L">👳 Santri Putra (L)</option>
+                  <option value="P">🧕 Santri Putri (P)</option>
+                </select>
                 <select id="ujianTahfidzFilterSemester" onchange="renderUjianTahfidzTable()">
                   <option value="Semester Ganjil">Semester Ganjil</option>
                   <option value="Semester Genap">Semester Genap</option>
@@ -1201,6 +1345,11 @@
               <button type="button" id="tabBtnWisudaSemua" class="btn btn-sm btn-outline-secondary" onclick="switchWisudaPanel('semua')" style="font-weight:600; font-size:11.5px; margin-left:auto;">
                 🌐 Tampilkan Semua
               </button>
+              <select id="wisudaFilterGender" class="form-control gender-filter-select" style="width:auto; padding:5px 10px; font-size:12px;" onchange="renderWisudaTables()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
             </div>
 
             <!-- SUB-PANEL 1: SIDANG TES MAQBUL BINNADZOR -->
@@ -1375,11 +1524,21 @@
           </div>
           <div class="panel-body">
             <!-- Selector Santri -->
-            <div class="form-group" style="max-width:400px; margin-bottom:20px;">
-              <label class="form-label">Pilih Santri yang Ditinjau:</label>
-              <select id="mutabaahSantriSelect" class="form-control" onchange="renderMutabaahSantriDetail()">
-                <!-- Dynamic -->
-              </select>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:20px;">
+              <div class="form-group" style="min-width:190px; margin-bottom:0;">
+                <label class="form-label">Filter Putra / Putri:</label>
+                <select id="mutabaahFilterGender" class="form-control gender-filter-select" onchange="renderMutabaahTab()">
+                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="L">👳 Santri Putra (L)</option>
+                  <option value="P">🧕 Santri Putri (P)</option>
+                </select>
+              </div>
+              <div class="form-group" style="flex:1; max-width:420px; min-width:240px; margin-bottom:0;">
+                <label class="form-label">Pilih Santri yang Ditinjau:</label>
+                <select id="mutabaahSantriSelect" class="form-control" onchange="renderMutabaahSantriDetail()">
+                  <!-- Dynamic -->
+                </select>
+              </div>
             </div>
 
             <!-- Profile Overview Card -->
@@ -1503,6 +1662,15 @@
                   <option value="2024">2024</option>
                   <option value="2025">2025</option>
                   <option value="2026">2026</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0; min-width:160px;">
+                <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
+                <select id="rekapFilterGender" class="form-control gender-filter-select" onchange="renderRekapBulanan()">
+                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="L">👳 Santri Putra (L)</option>
+                  <option value="P">🧕 Santri Putri (P)</option>
                 </select>
               </div>
 
@@ -1687,6 +1855,11 @@
             <!-- Filter Bar Pelanggaran -->
             <div class="filter-bar">
               <input type="text" id="pelanggaranSearch" class="search-input" placeholder="Cari santri, NIS, jenis pelanggaran..." oninput="renderPelanggaranTable()">
+              <select id="pelanggaranFilterGender" class="gender-filter-select" onchange="renderPelanggaranTable()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
               <select id="pelanggaranFilterKategori" onchange="renderPelanggaranTable()">
                 <option value="">Semua Kategori (Ringan/Sedang/Berat)</option>
                 <option value="Ringan">Ringan (1-10 Poin)</option>
@@ -1746,6 +1919,11 @@
             <!-- Filter Bar Perizinan -->
             <div class="filter-bar">
               <input type="text" id="perizinanSearch" class="search-input" placeholder="Cari santri, no surat, keperluan..." oninput="renderPerizinanTable()">
+              <select id="perizinanFilterGender" class="gender-filter-select" onchange="renderPerizinanTable()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
               <select id="perizinanFilterJenis" onchange="renderPerizinanTable()">
                 <option value="">Semua Jenis Izin</option>
                 <option value="Izin Pulang ke Rumah">Izin Pulang ke Rumah</option>
@@ -1828,12 +2006,20 @@
           <div class="panel-header">
             <h3 class="panel-title"><span>📈</span> Rekap Poin Kedisiplinan Seluruh Santri</h3>
             <div class="panel-actions">
+              <select id="rekapKeamananFilterGender" class="form-control gender-filter-select" style="width:auto; padding:4px 10px; font-size:12px;" onchange="renderRekapKeamanan()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
               <button class="btn btn-secondary btn-sm" onclick="eksporRekapKeamananExcel()">
                 📥 Ekspor Rekap (.xlsx)
               </button>
             </div>
           </div>
           <div class="panel-body">
+            <div class="filter-bar" style="margin-bottom:14px;">
+              <input type="text" id="rekapKeamananSearch" class="search-input" placeholder="Cari nama santri, NIS, kamar/asrama..." oninput="renderRekapKeamanan()">
+            </div>
             <div class="table-responsive">
               <table class="table-modern">
                 <thead>
@@ -1894,6 +2080,14 @@
                   <option value="Qiyamul Lail">Qiyamul Lail / Tahajjud</option>
                 </select>
               </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label style="font-size:12.5px; font-weight:700; color:#475569;">Putra / Putri:</label>
+                <select id="jamaahFilterGender" class="form-control gender-filter-select" style="width:auto; padding:5px 10px;" onchange="renderJamaahTable()">
+                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="L">👳 Santri Putra (L)</option>
+                  <option value="P">🧕 Santri Putri (P)</option>
+                </select>
+              </div>
               <input type="text" id="jamaahSearch" class="search-input" placeholder="Cari santri, NIS..." oninput="renderJamaahTable()">
             </div>
 
@@ -1938,6 +2132,11 @@
             <!-- Filter Bar Ekskul -->
             <div class="filter-bar">
               <input type="text" id="ekskulSearch" class="search-input" placeholder="Cari santri, kegiatan, ustadz..." oninput="renderEkskulTable()">
+              <select id="ekskulFilterGender" class="gender-filter-select" onchange="renderEkskulTable()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
               <select id="ekskulFilterKategori" onchange="renderEkskulTable()">
                 <option value="">Semua Kategori Kegiatan</option>
                 <option value="Kajian Kitab Kuning">Kajian Kitab Kuning</option>
@@ -2014,12 +2213,20 @@
           <div class="panel-header">
             <h3 class="panel-title"><span>📊</span> Rekap Keaktifan Ibadah & Pembiasaan Santri</h3>
             <div class="panel-actions">
+              <select id="rekapUbudiyahFilterGender" class="form-control gender-filter-select" style="width:auto; padding:4px 10px; font-size:12px;" onchange="renderRekapUbudiyah()">
+                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="L">👳 Santri Putra (L)</option>
+                <option value="P">🧕 Santri Putri (P)</option>
+              </select>
               <button class="btn btn-secondary btn-sm" onclick="eksporRekapUbudiyahExcel()">
                 📥 Ekspor Rekap (.xlsx)
               </button>
             </div>
           </div>
           <div class="panel-body">
+            <div class="filter-bar" style="margin-bottom:14px;">
+              <input type="text" id="rekapUbudiyahSearch" class="search-input" placeholder="Cari nama santri, NIS, halaqah..." oninput="renderRekapUbudiyah()">
+            </div>
             <div class="table-responsive">
               <table class="table-modern">
                 <thead>

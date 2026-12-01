@@ -2414,6 +2414,28 @@ function closeLightbox() {
   if (modal) modal.classList.remove('active');
 }
 
+function selectPsbGender(val) {
+  const sel = document.getElementById('psbJK');
+  if (sel && sel.value !== val) {
+    sel.value = val;
+  }
+  const btnL = document.getElementById('btnPsbGenderL');
+  const btnP = document.getElementById('btnPsbGenderP');
+  if (btnL) {
+    const activeL = val === 'L';
+    btnL.style.background = activeL ? '#1e40af' : '#fff';
+    btnL.style.color = activeL ? '#fff' : '#1e40af';
+    btnL.style.borderColor = activeL ? '#1e40af' : '#cbd5e1';
+  }
+  if (btnP) {
+    const activeP = val === 'P';
+    btnP.style.background = activeP ? '#be185d' : '#fff';
+    btnP.style.color = activeP ? '#fff' : '#be185d';
+    btnP.style.borderColor = activeP ? '#be185d' : '#cbd5e1';
+  }
+}
+window.selectPsbGender = selectPsbGender;
+
 // ================= PSB (PENDAFTARAN SANTRI BARU) =================
 function handleFormPSB(e) {
   e.preventDefault();
@@ -2426,10 +2448,19 @@ function handleFormPSB(e) {
   const nisn = document.getElementById('psbNisn')?.value.trim() || '';
   const tempatLahir = document.getElementById('psbTempatLahir')?.value.trim() || '';
   const tanggalLahir = document.getElementById('psbTanggalLahir')?.value || '';
-  const jk = document.getElementById('psbJK').value;
+  const jk = document.getElementById('psbJK')?.value || '';
   const anakKe = document.getElementById('psbAnakKe')?.value || '';
   const jumlahSaudara = document.getElementById('psbJumlahSaudara')?.value || '';
   const riwayatPenyakit = document.getElementById('psbRiwayatPenyakit')?.value.trim() || '';
+
+  if (jk !== 'L' && jk !== 'P') {
+    if (typeof showToast === 'function') {
+      showToast("Mohon pilih Jenis Kelamin (Putra / Putri) terlebih dahulu!", "warning");
+    }
+    const jkEl = document.getElementById('psbJK');
+    if (jkEl) jkEl.focus();
+    return;
+  }
 
   // 2. Pendidikan & Riwayat Hafalan
   const asal = document.getElementById('psbAsalSekolah').value.trim();
@@ -2821,15 +2852,19 @@ function hapusPendaftar(idx) {
 function eksporPendaftarExcel() {
   if (typeof XLSX !== 'undefined') {
     const headers = [
-      'No Registrasi', 'Tanggal Daftar', 'Nama Lengkap', 'Nama Panggilan', 'No KK', 'NIK', 'NISN',
-      'Tempat Lahir', 'Tanggal Lahir', 'Jenis Kelamin', 'Anak Ke', 'Dari Bersaudara',
+      'No', 'No Registrasi', 'Tanggal Daftar', 'Bagian (Putra / Putri)', 'Jenis Kelamin',
+      'Nama Lengkap', 'Nama Panggilan', 'No KK', 'NIK', 'NISN',
+      'Tempat Lahir', 'Tanggal Lahir', 'Anak Ke', 'Dari Bersaudara',
       'Riwayat Penyakit', 'Asal Sekolah', 'Sekolah Tujuan', 'Status Daftar Sekolah',
       'Riwayat Hafalan', 'Nama Ayah', 'Pekerjaan Ayah', 'Nama Ibu', 'Pekerjaan Ibu',
       'No WA Wali', 'Penghasilan Ortu', 'Alamat Lengkap', 'Status'
     ];
-    const rows = WebState.psbPendaftar.map(p => [
+    const mapRows = (arr) => arr.map((p, idx) => [
+      idx + 1,
       p.noRegistrasi || '',
       p.tanggalDaftar || '',
+      p.jenisKelamin === 'P' ? 'Putri' : 'Putra',
+      p.jenisKelamin === 'P' ? 'Perempuan' : 'Laki-laki',
       p.nama || '',
       p.namaPanggilan || '',
       p.noKk || '',
@@ -2837,7 +2872,6 @@ function eksporPendaftarExcel() {
       p.nisn || '',
       p.tempatLahir || '',
       p.tanggalLahir || '',
-      p.jenisKelamin === 'L' ? 'Laki-laki (Putra)' : 'Perempuan (Putri)',
       p.anakKe || '',
       p.jumlahSaudara || '',
       p.riwayatPenyakit || '',
@@ -2855,19 +2889,32 @@ function eksporPendaftarExcel() {
       p.status || ''
     ]);
 
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    ws['!cols'] = [
-      { wch: 18 }, { wch: 15 }, { wch: 25 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 15 },
-      { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 10 }, { wch: 14 },
+    const colWidths = [
+      { wch: 5 }, { wch: 18 }, { wch: 14 }, { wch: 18 }, { wch: 14 },
+      { wch: 25 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 15 },
+      { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 14 },
       { wch: 20 }, { wch: 25 }, { wch: 22 }, { wch: 22 },
       { wch: 20 }, { wch: 22 }, { wch: 18 }, { wch: 22 }, { wch: 18 },
       { wch: 16 }, { wch: 20 }, { wch: 35 }, { wch: 14 }
     ];
+
+    const makeSheet = (arr) => {
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...mapRows(arr)]);
+      ws['!cols'] = colWidths;
+      ws['!autofilter'] = { ref: `A1:${XLSX.utils.encode_col(headers.length - 1)}${Math.max(1, arr.length + 1)}` };
+      return ws;
+    };
+
+    const putraList = WebState.psbPendaftar.filter(p => (p.jenisKelamin || 'L') === 'L');
+    const putriList = WebState.psbPendaftar.filter(p => p.jenisKelamin === 'P');
+
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Data Pendaftar PSB");
+    XLSX.utils.book_append_sheet(wb, makeSheet(WebState.psbPendaftar), "Semua Pendaftar");
+    XLSX.utils.book_append_sheet(wb, makeSheet(putraList), "Santri Putra");
+    XLSX.utils.book_append_sheet(wb, makeSheet(putriList), "Santri Putri");
     const filename = `Data_Pendaftar_PSB_Pesantren_${new Date().toISOString().split('T')[0]}.xlsx`;
     XLSX.writeFile(wb, filename);
-    showToast("Alhamdulillah! Data pendaftar berhasil diunduh ke format Excel (.xlsx)!", "success");
+    showToast("Alhamdulillah! Data pendaftar (Semua, Putra & Putri) berhasil diunduh ke Excel (.xlsx)!", "success");
     return;
   }
 
@@ -2876,9 +2923,11 @@ function eksporPendaftarExcel() {
 }
 
 function eksporPendaftarCSV() {
-  let csv = 'No_Registrasi,Tanggal_Daftar,Nama_Lengkap,Nama_Panggilan,No_KK,NIK,NISN,Tempat_Lahir,Tanggal_Lahir,Jenis_Kelamin,Anak_Ke,Dari_Bersaudara,Riwayat_Penyakit,Asal_Sekolah,Sekolah_Tujuan,Status_Daftar_Sekolah,Riwayat_Hafalan,Nama_Ayah,Pekerjaan_Ayah,Nama_Ibu,Pekerjaan_Ibu,No_WA_Wali,Penghasilan_Ortu,Alamat_Lengkap,Status\n';
+  let csv = 'No_Registrasi,Tanggal_Daftar,Bagian,Jenis_Kelamin,Nama_Lengkap,Nama_Panggilan,No_KK,NIK,NISN,Tempat_Lahir,Tanggal_Lahir,Anak_Ke,Dari_Bersaudara,Riwayat_Penyakit,Asal_Sekolah,Sekolah_Tujuan,Status_Daftar_Sekolah,Riwayat_Hafalan,Nama_Ayah,Pekerjaan_Ayah,Nama_Ibu,Pekerjaan_Ibu,No_WA_Wali,Penghasilan_Ortu,Alamat_Lengkap,Status\n';
   WebState.psbPendaftar.forEach(p => {
-    csv += `"${p.noRegistrasi}","${p.tanggalDaftar}","${(p.nama || '').replace(/"/g, '""')}","${(p.namaPanggilan || '').replace(/"/g, '""')}","${p.noKk || ''}","${p.nik || ''}","${p.nisn || ''}","${(p.tempatLahir || '').replace(/"/g, '""')}","${p.tanggalLahir || ''}","${p.jenisKelamin === 'L' ? 'Laki-laki (Putra)' : 'Perempuan (Putri)'}","${p.anakKe || ''}","${p.jumlahSaudara || ''}","${(p.riwayatPenyakit || '').replace(/"/g, '""')}","${(p.asalSekolah || '').replace(/"/g, '""')}","${p.sekolahTujuan || p.programPilihan || ''}","${p.statusDaftarSekolah || 'Belum Mendaftar'}","${(p.riwayatHafalan || '').replace(/"/g, '""')}","${(p.namaAyah || p.namaWali || '').replace(/"/g, '""')}","${(p.pekerjaanAyah || '').replace(/"/g, '""')}","${(p.namaIbu || '').replace(/"/g, '""')}","${(p.pekerjaanIbu || '').replace(/"/g, '""')}","${p.noWaWali}","${p.penghasilan || ''}","${(p.alamat || '').replace(/"/g, '""')}","${p.status}"\n`;
+    const bagian = p.jenisKelamin === 'P' ? 'Putri' : 'Putra';
+    const jkText = p.jenisKelamin === 'P' ? 'Perempuan' : 'Laki-laki';
+    csv += `"${p.noRegistrasi}","${p.tanggalDaftar}","${bagian}","${jkText}","${(p.nama || '').replace(/"/g, '""')}","${(p.namaPanggilan || '').replace(/"/g, '""')}","${p.noKk || ''}","${p.nik || ''}","${p.nisn || ''}","${(p.tempatLahir || '').replace(/"/g, '""')}","${p.tanggalLahir || ''}","${p.anakKe || ''}","${p.jumlahSaudara || ''}","${(p.riwayatPenyakit || '').replace(/"/g, '""')}","${(p.asalSekolah || '').replace(/"/g, '""')}","${p.sekolahTujuan || p.programPilihan || ''}","${p.statusDaftarSekolah || 'Belum Mendaftar'}","${(p.riwayatHafalan || '').replace(/"/g, '""')}","${(p.namaAyah || p.namaWali || '').replace(/"/g, '""')}","${(p.pekerjaanAyah || '').replace(/"/g, '""')}","${(p.namaIbu || '').replace(/"/g, '""')}","${(p.pekerjaanIbu || '').replace(/"/g, '""')}","${p.noWaWali}","${p.penghasilan || ''}","${(p.alamat || '').replace(/"/g, '""')}","${p.status}"\n`;
   });
   downloadBlob(csv, `Data_Pendaftar_PSB_Pesantren_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv;charset=utf-8;');
   showToast("Data pendaftar lengkap berhasil diunduh ke format Excel (CSV)!", "success");
@@ -2933,6 +2982,7 @@ function showBuktiPendaftaran(p) {
     `Saya telah mengisi formulir pendaftaran online untuk calon santri:\n\n` +
     `*No. Registrasi:* ${p.noRegistrasi}\n` +
     `*Nama Calon Santri:* ${p.nama}\n` +
+    `*Jenis Kelamin / Bagian:* ${p.jenisKelamin === 'P' ? 'Perempuan (Santri Putri)' : 'Laki-laki (Santri Putra)'}\n` +
     `*No. KK:* ${p.noKk || '-'}\n` +
     `*NIK Santri:* ${p.nik || '-'}\n` +
     `*NISN:* ${p.nisn || '-'}\n` +

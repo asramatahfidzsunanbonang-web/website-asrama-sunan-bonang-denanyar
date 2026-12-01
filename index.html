@@ -1206,7 +1206,7 @@
             </a>
           </div>
 
-          <form id="formPSB" onsubmit="handleFormPSB(event)">
+          <form id="formPSB" onsubmit="handleFormPSB(event)" onreset="if(typeof selectPsbGender==='function') selectPsbGender('');">
             <!-- 1. DATA PRIBADI SANTRI -->
             <div style="margin-bottom:18px;">
               <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
@@ -1257,8 +1257,17 @@
                   <input type="date" id="psbTanggalLahir" class="form-control" required>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">Jenis Kelamin <span style="color:red;">*</span></label>
-                  <select id="psbJK" class="form-control" required>
+                  <label class="form-label">Jenis Kelamin (Putra / Putri) <span style="color:red;">*</span></label>
+                  <div style="display:flex; gap:8px; margin-bottom:6px;">
+                    <button type="button" id="btnPsbGenderL" onclick="selectPsbGender('L')" style="flex:1; padding:8px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#fff; color:#1e40af; font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">
+                      👳 Putra (Laki-laki)
+                    </button>
+                    <button type="button" id="btnPsbGenderP" onclick="selectPsbGender('P')" style="flex:1; padding:8px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#fff; color:#be185d; font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">
+                      🧕 Putri (Perempuan)
+                    </button>
+                  </div>
+                  <select id="psbJK" class="form-control" onchange="selectPsbGender(this.value)" required>
+                    <option value="">-- Pilih Jenis Kelamin (Wajib) --</option>
                     <option value="L">Laki-laki (Putra / Ikhwan)</option>
                     <option value="P">Perempuan (Putri / Akhwat)</option>
                   </select>

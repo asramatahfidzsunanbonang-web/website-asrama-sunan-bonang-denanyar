@@ -14306,7 +14306,7 @@ function handleSimpanPsbManual(e) {
   const noKk = document.getElementById('manualPsbNoKk')?.value.trim() || '';
   const nik = document.getElementById('manualPsbNik')?.value.trim() || '';
   const nisn = document.getElementById('manualPsbNisn')?.value.trim() || '';
-  const jk = document.getElementById('manualPsbJK')?.value || 'L';
+  const jk = document.getElementById('manualPsbJK')?.value || '';
   const tempatLahir = document.getElementById('manualPsbTempatLahir')?.value.trim() || '';
   const tanggalLahir = document.getElementById('manualPsbTanggalLahir')?.value || '';
   const asalSekolah = document.getElementById('manualPsbAsalSekolah')?.value.trim() || '';
@@ -14323,6 +14323,10 @@ function handleSimpanPsbManual(e) {
 
   if (!nama) {
     showToast("Nama lengkap santri wajib diisi!", "warning");
+    return;
+  }
+  if (jk !== 'L' && jk !== 'P') {
+    showToast("Mohon pilih Jenis Kelamin (Putra / Putri)!", "warning");
     return;
   }
   if (!noKk || noKk.length < 16) {
@@ -14393,8 +14397,8 @@ function handleSimpanPsbManual(e) {
 }
 
 function eksporPsbExcel() {
-  const list = AppState.psbPendaftar || [];
-  if (list.length === 0) {
+  const allList = AppState.psbPendaftar || [];
+  if (allList.length === 0) {
     showToast("Belum ada data pendaftar untuk diekspor ke Excel.", "warning");
     return;
   }
@@ -14404,14 +14408,25 @@ function eksporPsbExcel() {
     return;
   }
 
+  const filterJk = document.getElementById('filterPsbJk')?.value || '';
+  const exportList = filterJk
+    ? allList.filter(p => (p.jenisKelamin || 'L') === filterJk)
+    : allList;
+
+  if (exportList.length === 0) {
+    showToast(`Tidak ada pendaftar ${filterJk === 'P' ? 'Putri' : 'Putra'} untuk diekspor.`, "warning");
+    return;
+  }
+
   const headers = [
     'No',
     'No Registrasi',
     'Tanggal Daftar',
+    'Bagian (Putra / Putri)',
+    'Jenis Kelamin',
     'Status Seleksi',
     'Nama Lengkap Santri',
     'Nama Panggilan',
-    'Jenis Kelamin',
     'Tempat Lahir',
     'Tanggal Lahir',
     'No Kartu Keluarga (KK)',
@@ -14438,14 +14453,15 @@ function eksporPsbExcel() {
     'Foto Akta Kelahiran'
   ];
 
-  const rows = list.map((p, idx) => [
+  const mapRows = (arr) => arr.map((p, idx) => [
     idx + 1,
     p.noRegistrasi || '',
     p.tanggalDaftar || '',
+    p.jenisKelamin === 'P' ? 'Putri' : 'Putra',
+    p.jenisKelamin === 'P' ? 'Perempuan' : 'Laki-laki',
     p.status || 'Menunggu Seleksi',
     p.nama || '',
     p.namaPanggilan || '',
-    p.jenisKelamin === 'P' ? 'Perempuan (Putri)' : 'Laki-laki (Putra)',
     p.tempatLahir || '',
     p.tanggalLahir || '',
     p.noKk ? String(p.noKk) : '',
@@ -14472,15 +14488,15 @@ function eksporPsbExcel() {
     p.fotoAkta ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah'
   ]);
 
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  ws['!cols'] = [
+  const colWidths = [
     { wch: 5 },  // No
     { wch: 16 }, // No Reg
     { wch: 14 }, // Tgl Daftar
+    { wch: 18 }, // Bagian (Putra / Putri)
+    { wch: 14 }, // JK
     { wch: 18 }, // Status Seleksi
     { wch: 28 }, // Nama Lengkap
     { wch: 15 }, // Nama Panggilan
-    { wch: 18 }, // JK
     { wch: 16 }, // Tempat Lahir
     { wch: 14 }, // Tgl Lahir
     { wch: 20 }, // KK
@@ -14507,12 +14523,31 @@ function eksporPsbExcel() {
     { wch: 22 }  // Akta Foto
   ];
 
+  const makeSheet = (arr) => {
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...mapRows(arr)]);
+    ws['!cols'] = colWidths;
+    ws['!autofilter'] = { ref: `A1:${XLSX.utils.encode_col(headers.length - 1)}${Math.max(1, arr.length + 1)}` };
+    return ws;
+  };
+
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Pendaftar PSB");
-  const filename = `Data_Pendaftar_PSB_Sunan_Bonang_${new Date().toISOString().split('T')[0]}.xlsx`;
+  if (filterJk === 'L') {
+    XLSX.utils.book_append_sheet(wb, makeSheet(exportList), "Calon Santri Putra");
+  } else if (filterJk === 'P') {
+    XLSX.utils.book_append_sheet(wb, makeSheet(exportList), "Calon Santri Putri");
+  } else {
+    const putraList = exportList.filter(p => (p.jenisKelamin || 'L') === 'L');
+    const putriList = exportList.filter(p => p.jenisKelamin === 'P');
+    XLSX.utils.book_append_sheet(wb, makeSheet(exportList), "Semua Pendaftar");
+    XLSX.utils.book_append_sheet(wb, makeSheet(putraList), "Calon Santri Putra");
+    XLSX.utils.book_append_sheet(wb, makeSheet(putriList), "Calon Santri Putri");
+  }
+
+  const suffix = filterJk === 'L' ? '_Putra' : (filterJk === 'P' ? '_Putri' : '');
+  const filename = `Data_Pendaftar_PSB_Sunan_Bonang${suffix}_${new Date().toISOString().split('T')[0]}.xlsx`;
   XLSX.writeFile(wb, filename);
 
-  showToast(`Alhamdulillah! Berhasil mengekspor ${list.length} data pendaftar ke format Excel (.xlsx)!`, "success");
+  showToast(`Alhamdulillah! Berhasil mengekspor ${exportList.length} data pendaftar ke Excel (.xlsx)${filterJk ? '' : ' dengan sheet terpisah Putra & Putri'}!`, "success");
 }
 
 function refreshPsbData() {

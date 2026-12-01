@@ -1631,6 +1631,23 @@ function renderDynamicWebContent() {
       if (el) el.innerHTML = escapeHtml(data.descPascaTahfidz).replace(/\n/g, '<br>');
     }
 
+    // Foto 4 Kartu Program (Binnadzor, Maqbul, Tahfidz, Pasca Tahfidz)
+    const programImgMap = [
+      { elId: 'webImgBinnadzor', key: 'fotoBinnadzor', fallback: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80' },
+      { elId: 'webImgMaqbul', key: 'fotoMaqbul', fallback: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80' },
+      { elId: 'webImgTahfidz', key: 'fotoTahfidz', fallback: 'https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80' },
+      { elId: 'webImgPascaTahfidz', key: 'fotoPascaTahfidz', fallback: 'https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80' }
+    ];
+    programImgMap.forEach(item => {
+      const imgEl = document.getElementById(item.elId);
+      if (imgEl) {
+        const nextSrc = data[item.key] || item.fallback;
+        if (imgEl.getAttribute('src') !== nextSrc) {
+          imgEl.src = nextSrc;
+        }
+      }
+    });
+
     // Biaya PSB & Pendidikan
     if (data.biayaFormulir) {
       const el = document.getElementById('webBiayaFormulir');
@@ -2183,11 +2200,23 @@ function renderProgramModalContent() {
   const evaluasi = document.getElementById('progModalEvaluasi');
   const features = document.getElementById('progModalFeatures');
 
+  let customProgImg = '';
+  try {
+    const rawContent = localStorage.getItem(STORAGE_KEYS.CONTENT);
+    if (rawContent) {
+      const parsed = JSON.parse(rawContent);
+      if (currentProgramModalIndex === 0 && parsed.fotoBinnadzor) customProgImg = parsed.fotoBinnadzor;
+      if (currentProgramModalIndex === 1 && parsed.fotoMaqbul) customProgImg = parsed.fotoMaqbul;
+      if (currentProgramModalIndex === 2 && parsed.fotoTahfidz) customProgImg = parsed.fotoTahfidz;
+      if (currentProgramModalIndex === 3 && parsed.fotoPascaTahfidz) customProgImg = parsed.fotoPascaTahfidz;
+    }
+  } catch(e) {}
+
   if (img) {
     img.style.opacity = '0.3';
     img.style.transform = 'scale(0.97)';
     img.onerror = () => { img.onerror = null; if (typeof getProgramFallbackSvg === 'function') img.src = getProgramFallbackSvg(currentProgramModalIndex); };
-    img.src = p.image;
+    img.src = customProgImg || p.image;
     setTimeout(() => {
       img.style.opacity = '1';
       img.style.transform = 'scale(1)';

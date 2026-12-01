@@ -3104,25 +3104,116 @@
                 <textarea id="editWebMisi" class="form-control" rows="4" placeholder="Poin misi 1&#10;Poin misi 2&#10;Poin misi 3..."></textarea>
               </div>
 
-              <!-- Penjelasan 4 Program -->
-              <div class="form-group">
-                <label class="form-label">1. Penjelasan Program Binnadzor</label>
-                <textarea id="editWebDescBinnadzor" class="form-control" rows="3" placeholder="Deskripsi kurikulum binnadzor..."></textarea>
-              </div>
+              <!-- Penjelasan & Foto 4 Program Kurikulum -->
+              <div style="grid-column: 1 / -1; margin-top:8px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:18px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:16px;">
+                  <div>
+                    <h4 style="font-size:15px; font-weight:800; color:#0f172a; margin:0; display:flex; align-items:center; gap:8px;">
+                      <span>📖</span> Foto &amp; Deskripsi 4 Program Kurikulum (Binnadzor, Maqbul, Tahfidz, Pasca)
+                    </h4>
+                    <p style="font-size:12px; color:#64748b; margin:2px 0 0 0;">
+                      Unggah foto masing-masing program (rasio 16:9) serta ubah narasi ringkasnya yang tampil di beranda website.
+                    </p>
+                  </div>
+                </div>
 
-              <div class="form-group">
-                <label class="form-label">2. Penjelasan Tes Maqbul & Program Maqbul</label>
-                <textarea id="editWebDescMaqbul" class="form-control" rows="3" placeholder="Deskripsi tes triwulan dan program persiapan maqbul..."></textarea>
-              </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+                  <!-- 1. Binnadzor -->
+                  <div style="background:#fff; border:1.5px solid #bae6fd; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                      <strong style="font-size:13px; color:#0369a1;">📖 1. Program Binnadzor</strong>
+                      <span id="badgeFotoProgram_binnadzor" style="font-size:11px; color:#64748b;">Foto Standar</span>
+                    </div>
+                    <div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid #cbd5e1; background:#0f172a;">
+                      <img id="previewFotoProgram_binnadzor" src="https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80" alt="Foto Program Binnadzor" style="width:100%; height:100%; object-fit:cover; display:block;">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <input type="file" id="uploadFotoProgram_binnadzor" accept="image/*" style="display:none;" onchange="handleUploadFotoProgram(event, 'binnadzor')">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('uploadFotoProgram_binnadzor').click()" style="flex:1; font-size:11.5px; font-weight:700; justify-content:center;">
+                        📷 Ganti Foto Binnadzor
+                      </button>
+                      <button type="button" id="btnResetFotoProgram_binnadzor" class="btn btn-secondary btn-sm" onclick="hapusFotoProgram('binnadzor')" style="display:none; color:#dc2626; border-color:#fca5a5; background:#fff; font-size:11.5px;" title="Kembalikan ke foto standar">
+                        🗑️ Reset
+                      </button>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" style="font-size:12px;">Penjelasan Program Binnadzor</label>
+                      <textarea id="editWebDescBinnadzor" class="form-control" rows="3" placeholder="Deskripsi kurikulum binnadzor..."></textarea>
+                    </div>
+                  </div>
 
-              <div class="form-group">
-                <label class="form-label">3. Penjelasan Program Tahfidz 30 Juz (Halaqah Ustadz)</label>
-                <textarea id="editWebDescTahfidz" class="form-control" rows="3" placeholder="Deskripsi program tahfidz 30 juz..."></textarea>
-              </div>
+                  <!-- 2. Program Maqbul -->
+                  <div style="background:#fff; border:1.5px solid #fed7aa; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                      <strong style="font-size:13px; color:#c2410c;">🌟 2. Tes &amp; Program Maqbul</strong>
+                      <span id="badgeFotoProgram_maqbul" style="font-size:11px; color:#64748b;">Foto Standar</span>
+                    </div>
+                    <div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid #cbd5e1; background:#0f172a;">
+                      <img id="previewFotoProgram_maqbul" src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80" alt="Foto Program Maqbul" style="width:100%; height:100%; object-fit:cover; display:block;">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <input type="file" id="uploadFotoProgram_maqbul" accept="image/*" style="display:none;" onchange="handleUploadFotoProgram(event, 'maqbul')">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('uploadFotoProgram_maqbul').click()" style="flex:1; font-size:11.5px; font-weight:700; justify-content:center;">
+                        📷 Ganti Foto Maqbul
+                      </button>
+                      <button type="button" id="btnResetFotoProgram_maqbul" class="btn btn-secondary btn-sm" onclick="hapusFotoProgram('maqbul')" style="display:none; color:#dc2626; border-color:#fca5a5; background:#fff; font-size:11.5px;" title="Kembalikan ke foto standar">
+                        🗑️ Reset
+                      </button>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" style="font-size:12px;">Penjelasan Tes Maqbul &amp; Program Maqbul</label>
+                      <textarea id="editWebDescMaqbul" class="form-control" rows="3" placeholder="Deskripsi tes triwulan dan program persiapan maqbul..."></textarea>
+                    </div>
+                  </div>
 
-              <div class="form-group">
-                <label class="form-label">4. Penjelasan Kelas Pasca Tahfidz (Tasmi' & Sanad)</label>
-                <textarea id="editWebDescPasca" class="form-control" rows="3" placeholder="Deskripsi kelas pasca tahfidz bagi wisuda 30 juz..."></textarea>
+                  <!-- 3. Tahfidz -->
+                  <div style="background:#fff; border:1.5px solid #a7f3d0; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                      <strong style="font-size:13px; color:#065f46;">🕌 3. Program Tahfidz 30 Juz</strong>
+                      <span id="badgeFotoProgram_tahfidz" style="font-size:11px; color:#64748b;">Foto Standar</span>
+                    </div>
+                    <div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid #cbd5e1; background:#0f172a;">
+                      <img id="previewFotoProgram_tahfidz" src="https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80" alt="Foto Program Tahfidz" style="width:100%; height:100%; object-fit:cover; display:block;">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <input type="file" id="uploadFotoProgram_tahfidz" accept="image/*" style="display:none;" onchange="handleUploadFotoProgram(event, 'tahfidz')">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('uploadFotoProgram_tahfidz').click()" style="flex:1; font-size:11.5px; font-weight:700; justify-content:center;">
+                        📷 Ganti Foto Tahfidz
+                      </button>
+                      <button type="button" id="btnResetFotoProgram_tahfidz" class="btn btn-secondary btn-sm" onclick="hapusFotoProgram('tahfidz')" style="display:none; color:#dc2626; border-color:#fca5a5; background:#fff; font-size:11.5px;" title="Kembalikan ke foto standar">
+                        🗑️ Reset
+                      </button>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" style="font-size:12px;">Penjelasan Program Tahfidz 30 Juz</label>
+                      <textarea id="editWebDescTahfidz" class="form-control" rows="3" placeholder="Deskripsi program tahfidz 30 juz..."></textarea>
+                    </div>
+                  </div>
+
+                  <!-- 4. Pasca Tahfidz -->
+                  <div style="background:#fff; border:1.5px solid #fde68a; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                      <strong style="font-size:13px; color:#92400e;">👑 4. Kelas Pasca Tahfidz</strong>
+                      <span id="badgeFotoProgram_pasca" style="font-size:11px; color:#64748b;">Foto Standar</span>
+                    </div>
+                    <div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid #cbd5e1; background:#0f172a;">
+                      <img id="previewFotoProgram_pasca" src="https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80" alt="Foto Kelas Pasca Tahfidz" style="width:100%; height:100%; object-fit:cover; display:block;">
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                      <input type="file" id="uploadFotoProgram_pasca" accept="image/*" style="display:none;" onchange="handleUploadFotoProgram(event, 'pasca')">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('uploadFotoProgram_pasca').click()" style="flex:1; font-size:11.5px; font-weight:700; justify-content:center;">
+                        📷 Ganti Foto Pasca
+                      </button>
+                      <button type="button" id="btnResetFotoProgram_pasca" class="btn btn-secondary btn-sm" onclick="hapusFotoProgram('pasca')" style="display:none; color:#dc2626; border-color:#fca5a5; background:#fff; font-size:11.5px;" title="Kembalikan ke foto standar">
+                        🗑️ Reset
+                      </button>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" style="font-size:12px;">Penjelasan Kelas Pasca Tahfidz</label>
+                      <textarea id="editWebDescPasca" class="form-control" rows="3" placeholder="Deskripsi kelas pasca tahfidz bagi wisuda 30 juz..."></textarea>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <!-- 2.5 KELOLA INFO PEMBAYARAN, RINCIAN BIAYA & REKENING BANK -->

@@ -11108,6 +11108,10 @@ const DEFAULT_WEB_CONTENT = {
   descMaqbul: "Jembatan akselerasi pra-tahfidz. Setiap 3 bulan sekali diadakan Tes Maqbul untuk menguji ketuntasan bacaan dan hafalan santri Binnadzor.",
   descTahfidz: "Dikhususkan bagi alumni wisuda Binnadzor. Tidak menggunakan jenjang kelas, melainkan langsung dibina per Halaqah Ustadz pembimbing.",
   descPascaTahfidz: "Dikhususkan bagi mahasantri yang telah khatam 30 Juz, memenuhi kualifikasi ketuntasan, dan resmi diwisuda Tahfidz. Tidak memakai jenjang kelas, melainkan dibina langsung per Ustadz Pengampu.",
+  fotoBinnadzor: "",
+  fotoMaqbul: "",
+  fotoTahfidz: "",
+  fotoPascaTahfidz: "",
   biayaFormulir: "Rp 150.000",
   biayaGedung: "Rp 2.500.000",
   biayaSeragam: "Rp 650.000",
@@ -11282,6 +11286,106 @@ function getStoredWebContent() {
 // ========================================================
 
 let tempFotoProfilPesantren = null;
+const tempFotoProgram = {
+  binnadzor: null,
+  maqbul: null,
+  tahfidz: null,
+  pasca: null
+};
+
+const PROGRAM_PHOTO_CONFIG = {
+  binnadzor: {
+    field: 'fotoBinnadzor',
+    title: 'Sesuaikan Foto Program Binnadzor (16:9)',
+    fallback: 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80'
+  },
+  maqbul: {
+    field: 'fotoMaqbul',
+    title: 'Sesuaikan Foto Tes & Program Maqbul (16:9)',
+    fallback: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80'
+  },
+  tahfidz: {
+    field: 'fotoTahfidz',
+    title: 'Sesuaikan Foto Program Tahfidz 30 Juz (16:9)',
+    fallback: 'https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80'
+  },
+  pasca: {
+    field: 'fotoPascaTahfidz',
+    title: 'Sesuaikan Foto Kelas Pasca Tahfidz (16:9)',
+    fallback: 'https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80'
+  }
+};
+
+function handleUploadFotoProgram(event, progKey) {
+  const cfg = PROGRAM_PHOTO_CONFIG[progKey];
+  const file = event.target.files && event.target.files[0];
+  if (!cfg || !file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    event.target.value = '';
+    if (typeof openImageCropper === 'function') {
+      openImageCropper({
+        imageSrc: e.target.result,
+        title: cfg.title,
+        aspectRatio: '16:9',
+        defaultRatio: '16:9',
+        onSave: function(croppedBase64) {
+          applyCroppedFotoProgram(progKey, croppedBase64);
+        }
+      });
+    } else {
+      applyCroppedFotoProgram(progKey, e.target.result);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function applyCroppedFotoProgram(progKey, base64) {
+  const cfg = PROGRAM_PHOTO_CONFIG[progKey];
+  if (!cfg) return;
+  tempFotoProgram[progKey] = base64;
+  updateFotoProgramPreview(progKey, base64);
+
+  const content = getStoredWebContent();
+  content[cfg.field] = base64;
+  localStorage.setItem('sitahfidz_website_content', JSON.stringify(content));
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  showToast(`✓ Foto program (${progKey}) berhasil diperbarui & disimpan!`, 'success');
+}
+
+function hapusFotoProgram(progKey) {
+  const cfg = PROGRAM_PHOTO_CONFIG[progKey];
+  if (!cfg) return;
+  if (!confirm(`Kembalikan foto program ini ke foto standar bawaan sistem?`)) return;
+  tempFotoProgram[progKey] = '';
+  updateFotoProgramPreview(progKey, '');
+
+  const content = getStoredWebContent();
+  content[cfg.field] = '';
+  localStorage.setItem('sitahfidz_website_content', JSON.stringify(content));
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  showToast('Foto program dikembalikan ke foto standar bawaan.', 'info');
+}
+
+function updateFotoProgramPreview(progKey, src) {
+  const cfg = PROGRAM_PHOTO_CONFIG[progKey];
+  if (!cfg) return;
+  const previewImg = document.getElementById(`previewFotoProgram_${progKey}`);
+  const badge = document.getElementById(`badgeFotoProgram_${progKey}`);
+  const btnReset = document.getElementById(`btnResetFotoProgram_${progKey}`);
+
+  if (previewImg) previewImg.src = src || cfg.fallback;
+  if (badge) {
+    badge.innerHTML = src
+      ? '<span style="color:#16a34a; font-weight:700;">✓ Foto Kustom</span>'
+      : '<span style="color:#64748b;">Foto Standar</span>';
+  }
+  if (btnReset) btnReset.style.display = src ? 'inline-flex' : 'none';
+}
+
+window.handleUploadFotoProgram = handleUploadFotoProgram;
+window.hapusFotoProgram = hapusFotoProgram;
 
 function handleUploadFotoProfilPesantren(event) {
   const file = event.target.files && event.target.files[0];
@@ -11371,9 +11475,15 @@ function renderWebContentForm() {
     if (el) el.value = val || '';
   };
 
-  // Preview Foto Profil Pesantren
+  // Preview Foto Profil Pesantren & 4 Foto Program
   tempFotoProfilPesantren = content.fotoProfilPesantren || "";
   updateFotoProfilPesantrenPreview(tempFotoProfilPesantren);
+
+  Object.keys(PROGRAM_PHOTO_CONFIG).forEach(progKey => {
+    const field = PROGRAM_PHOTO_CONFIG[progKey].field;
+    tempFotoProgram[progKey] = content[field] || "";
+    updateFotoProgramPreview(progKey, tempFotoProgram[progKey]);
+  });
 
   setVal('editWebHeroBismillah', content.heroBismillah || 'Selamat Datang di Website Resmi');
   setVal('editWebHeroTitleName', content.heroTitleName || 'ASRAMA TAHFIDZ SUNAN BONANG');
@@ -11427,8 +11537,12 @@ function simpanKontenWebsiteAdmin() {
     heroTitlePrefix: getVal('editWebHeroYayasan') || getVal('editWebHeroTitlePrefix') || "Yayasan PP. Mamba'ul Ma'arif",
     heroSubtitle: getVal('editWebHeroSubtitle'),
 
-    // Kartu Profil Pesantren (Sebelah Kiri)
+    // Kartu Profil Pesantren (Sebelah Kiri) & Foto 4 Program
     fotoProfilPesantren: (tempFotoProfilPesantren !== null) ? tempFotoProfilPesantren : (currentContent.fotoProfilPesantren || ""),
+    fotoBinnadzor: (tempFotoProgram.binnadzor !== null) ? tempFotoProgram.binnadzor : (currentContent.fotoBinnadzor || ""),
+    fotoMaqbul: (tempFotoProgram.maqbul !== null) ? tempFotoProgram.maqbul : (currentContent.fotoMaqbul || ""),
+    fotoTahfidz: (tempFotoProgram.tahfidz !== null) ? tempFotoProgram.tahfidz : (currentContent.fotoTahfidz || ""),
+    fotoPascaTahfidz: (tempFotoProgram.pasca !== null) ? tempFotoProgram.pasca : (currentContent.fotoPascaTahfidz || ""),
     judulProfil: getVal('editWebJudulProfil') || "Profil Pondok Pesantren Tahfidzul Qur'an",
     descProfil: getVal('editWebDescProfil') || "Didirikan untuk menjaga kemurnian bacaan Al-Qur'an secara talaqqi musyafahah dengan sanad muttashil. Memadukan kedalaman kajian kitab kuning para ulama salaf dengan akselerasi hafalan 30 juz berdisiplin tinggi, melahirkan generasi Qur'ani yang tangguh, berakhlak mulia, dan berjiwa ikhlas.",
     modalJudulProfil: getVal('editWebModalJudulProfil') || "Tradisi Menjaga Al-Qur'an dengan Sanad Shahih",
@@ -11463,10 +11577,11 @@ function simpanKontenWebsiteAdmin() {
 function resetKontenWebsiteAdmin() {
   if (!confirm("Kembalikan seluruh teks narasi Beranda, Profil & Program ke standar awal?")) return;
   tempFotoProfilPesantren = "";
+  Object.keys(tempFotoProgram).forEach(k => { tempFotoProgram[k] = ""; });
   localStorage.setItem('sitahfidz_website_content', JSON.stringify(DEFAULT_WEB_CONTENT));
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderWebContentForm();
-  showToast("Teks konten website dikembalikan ke standar awal.", "info");
+  showToast("Teks & foto konten website dikembalikan ke standar awal.", "info");
 }
 
 // ========================================================

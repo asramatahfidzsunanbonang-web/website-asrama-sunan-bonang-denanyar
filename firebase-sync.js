@@ -183,6 +183,14 @@ function updateSyncStatusBadge(status, text) {
   }
 }
 
+const PROFIL_MEDIA_KEYS = [
+  'fotoProfilPesantren',
+  'fotoBinnadzor',
+  'fotoMaqbul',
+  'fotoTahfidz',
+  'fotoPascaTahfidz'
+];
+
 function applyMediaToLocal(media) {
   if (!media) return;
   try {
@@ -199,8 +207,14 @@ function applyMediaToLocal(media) {
 
     const wcRaw = localStorage.getItem('sitahfidz_website_content');
     const wc = wcRaw ? JSON.parse(wcRaw) : {};
-    if (media.fotoProfilPesantren && wc.fotoProfilPesantren !== media.fotoProfilPesantren) {
-      wc.fotoProfilPesantren = media.fotoProfilPesantren;
+    let wcChanged = false;
+    PROFIL_MEDIA_KEYS.forEach(k => {
+      if (media[k] && wc[k] !== media[k]) {
+        wc[k] = media[k];
+        wcChanged = true;
+      }
+    });
+    if (wcChanged) {
       localStorage.setItem('sitahfidz_website_content', JSON.stringify(wc));
     }
   } catch (e) {
@@ -213,10 +227,19 @@ function applyProfilMediaToLocal(media) {
   try {
     const wcRaw = localStorage.getItem('sitahfidz_website_content');
     const wc = wcRaw ? JSON.parse(wcRaw) : {};
-    if (media.fotoProfilPesantren && wc.fotoProfilPesantren !== media.fotoProfilPesantren) {
-      wc.fotoProfilPesantren = media.fotoProfilPesantren;
+    let changed = false;
+    PROFIL_MEDIA_KEYS.forEach(k => {
+      if (media[k] !== undefined && wc[k] !== media[k]) {
+        wc[k] = media[k];
+        changed = true;
+      }
+    });
+    if (changed) {
       localStorage.setItem('sitahfidz_website_content', JSON.stringify(wc));
       if (typeof renderDynamicWebContent === 'function') renderDynamicWebContent();
+      if (typeof renderWebContentForm === 'function' && typeof AppState !== 'undefined' && AppState.currentTab === 'website') {
+        renderWebContentForm();
+      }
     }
   } catch (e) {
     console.warn('Error applying profil media to local:', e);
@@ -395,9 +418,11 @@ function applyCloudDataToLocal(cloudData) {
         if (cloudKey === 'websiteContent' && incomingData && typeof incomingData === 'object') {
           try {
             const localWc = localRaw ? JSON.parse(localRaw) : {};
-            if (!incomingData.fotoProfilPesantren && localWc.fotoProfilPesantren) {
-              incomingData.fotoProfilPesantren = localWc.fotoProfilPesantren;
-            }
+            PROFIL_MEDIA_KEYS.forEach(k => {
+              if (!incomingData[k] && localWc[k]) {
+                incomingData[k] = localWc[k];
+              }
+            });
           } catch (e) {}
         }
 
@@ -537,12 +562,26 @@ function pushLocalToCloud(force = false) {
     });
 
     let mediaProfilPayload = null;
-    if (rawWebsiteContent.fotoProfilPesantren && typeof rawWebsiteContent.fotoProfilPesantren === 'string' && rawWebsiteContent.fotoProfilPesantren.startsWith('data:')) {
+    const profilMediaFields = {};
+    let hasProfilMediaChange = false;
+    PROFIL_MEDIA_KEYS.forEach(k => {
+      const val = rawWebsiteContent[k];
+      if (typeof val === 'string') {
+        if (val.startsWith('data:')) {
+          profilMediaFields[k] = val;
+          lightWebsiteContent[k] = '';
+          hasProfilMediaChange = true;
+        } else if (val === '') {
+          profilMediaFields[k] = '';
+          hasProfilMediaChange = true;
+        }
+      }
+    });
+    if (hasProfilMediaChange) {
       mediaProfilPayload = {
-        fotoProfilPesantren: rawWebsiteContent.fotoProfilPesantren,
+        ...profilMediaFields,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       };
-      lightWebsiteContent.fotoProfilPesantren = '';
     }
 
     // Pastikan sekolah formal bersih dari gambar di doc main agar sistem sangat ringan & bebas error

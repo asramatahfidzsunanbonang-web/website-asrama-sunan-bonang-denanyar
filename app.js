@@ -15475,3 +15475,59 @@ window.eksporPsbExcel = eksporPsbExcel;
 window.refreshPsbData = refreshPsbData;
 window.unduhSemuaBerkasZip = unduhSemuaBerkasZip;
 window.unduhBerkasSantriZip = unduhBerkasSantriZip;
+
+// ================= ENHANCER OTOMATIS KARTU TABEL HP (ZERO SIDE-SCROLL) =================
+function enhanceAdminTablesForMobile(root) {
+  const scope = root && root.querySelectorAll ? root : document;
+  scope.querySelectorAll('table.data-table, table.table-modern').forEach(table => {
+    const ths = Array.from(table.querySelectorAll('thead th'));
+    if (!ths.length) return;
+    const labels = ths.map(th => (th.textContent || '').replace(/\s+/g, ' ').trim());
+    table.querySelectorAll('tbody tr').forEach(tr => {
+      const tds = Array.from(tr.children).filter(el => el.tagName === 'TD');
+      tds.forEach((td, idx) => {
+        if (td.hasAttribute('colspan')) return;
+        const lbl = labels[idx] || '';
+        if (!lbl && td.querySelector('input[type="checkbox"]')) {
+          td.setAttribute('data-label', 'Pilih');
+        } else {
+          td.setAttribute('data-label', lbl);
+        }
+        const hasControls = Boolean(td.querySelector('input:not([type="checkbox"]), select, textarea, .quick-status-group, .btn'));
+        td.classList.toggle('m-td-stack', hasControls);
+        if (lbl.toLowerCase() === 'no' && tds.length > 3) {
+          td.classList.add('m-td-no');
+        }
+      });
+    });
+  });
+}
+
+(function initAdminMobileTableObserver() {
+  let timer = null;
+  const schedule = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => enhanceAdminTablesForMobile(document), 40);
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', schedule);
+  } else {
+    schedule();
+  }
+  if (typeof MutationObserver !== 'undefined') {
+    const startObs = () => {
+      if (!document.body) return;
+      const obs = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.addedNodes && m.addedNodes.length > 0) {
+            schedule();
+            break;
+          }
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.body) startObs();
+    else document.addEventListener('DOMContentLoaded', startObs);
+  }
+})();

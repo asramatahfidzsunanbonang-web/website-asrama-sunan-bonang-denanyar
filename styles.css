@@ -2864,3 +2864,193 @@ body.admin-in-subpage .admin-subpage-bar {
     gap: 4px !important;
   }
 }
+
+/* ================= ZERO HORIZONTAL SCROLL ON MOBILE (ADMIN, ASATIDZ, WALI) ================= */
+@media (max-width: 768px) {
+  html, body, .main-wrapper, .tab-content-area, .panel-box, .panel-body, .portal-container, .result-card, .search-card {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+
+  .main-wrapper {
+    padding: 10px !important;
+    gap: 12px !important;
+  }
+
+  .panel-header {
+    padding: 12px 14px !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+
+  .panel-body {
+    padding: 12px !important;
+  }
+
+  .panel-actions {
+    width: 100%;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .form-row {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  .form-col {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .gender-mode-bar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .gender-mode-pills {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .gender-mode-pill {
+    justify-content: center;
+    padding: 6px 6px !important;
+    font-size: 11.5px !important;
+  }
+
+  /* Ubah seluruh tabel menjadi kartu vertikal rapi di HP (NOL geser ke samping!) */
+  .table-responsive {
+    overflow-x: visible !important;
+    border: none !important;
+    background: transparent !important;
+  }
+
+  .table-responsive > table.data-table,
+  .table-responsive > table.table-modern {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border-collapse: separate !important;
+  }
+
+  .table-responsive > table.data-table > thead,
+  .table-responsive > table.table-modern > thead {
+    display: none !important;
+  }
+
+  .table-responsive > table.data-table > tbody,
+  .table-responsive > table.table-modern > tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr,
+  .table-responsive > table.table-modern > tbody > tr {
+    display: block !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    padding: 10px 12px !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+    box-sizing: border-box !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr.row-draft-unsaved,
+  .table-responsive > table.table-modern > tbody > tr.row-draft-unsaved {
+    border-left: 4px solid #f59e0b !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td,
+  .table-responsive > table.table-modern > tbody > tr > td {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 6px 0 !important;
+    border: none !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    text-align: right !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    box-sizing: border-box !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td:last-child,
+  .table-responsive > table.table-modern > tbody > tr > td:last-child {
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td::before,
+  .table-responsive > table.table-modern > tbody > tr > td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-align: left;
+    flex: 0 0 auto;
+    max-width: 44%;
+    line-height: 1.35;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td:not([data-label])::before,
+  .table-responsive > table.table-modern > tbody > tr > td:not([data-label])::before,
+  .table-responsive > table.data-table > tbody > tr > td[data-label=""]::before,
+  .table-responsive > table.table-modern > tbody > tr > td[data-label=""]::before {
+    display: none !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td.m-td-no,
+  .table-responsive > table.table-modern > tbody > tr > td.m-td-no {
+    display: none !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td.m-td-stack,
+  .table-responsive > table.table-modern > tbody > tr > td.m-td-stack {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    text-align: left !important;
+    gap: 5px !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td.m-td-stack::before,
+  .table-responsive > table.table-modern > tbody > tr > td.m-td-stack::before {
+    max-width: 100% !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td.m-td-stack .quick-status-group,
+  .table-responsive > table.table-modern > tbody > tr > td.m-td-stack .quick-status-group {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td.m-td-stack .btn-status-chip,
+  .table-responsive > table.table-modern > tbody > tr > td.m-td-stack .btn-status-chip {
+    padding: 8px 6px !important;
+    font-size: 12px !important;
+    text-align: center;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td[colspan],
+  .table-responsive > table.table-modern > tbody > tr > td[colspan] {
+    display: block !important;
+    text-align: center !important;
+    border-bottom: none !important;
+  }
+
+  .table-responsive > table.data-table > tbody > tr > td[colspan]::before,
+  .table-responsive > table.table-modern > tbody > tr > td[colspan]::before {
+    display: none !important;
+  }
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Wali Santri - Cek Perkembangan Hafalan & Absensi</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261208-noscroll">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     body {
@@ -158,11 +158,16 @@
       margin-top: 4px;
       line-height: 1.4;
     }
-    @media (max-width: 640px) {
-      .portal-header { padding: 24px 16px 36px 16px; }
-      .search-card { padding: 18px; }
-      .result-card { padding: 18px; }
+    @media (max-width: 768px) {
+      .portal-header { padding: 54px 14px 32px 14px; }
+      .portal-header h1 { font-size: 18px !important; }
+      .portal-container { padding: 0 10px; }
+      .search-card { padding: 16px 14px; }
+      .result-card { padding: 14px 12px; }
       .rekap-stat-grid { grid-template-columns: 1fr; }
+      .wali-pillar-tabs { display: grid !important; grid-template-columns: 1fr !important; gap: 6px !important; }
+      .wali-pillar-tabs > button { width: 100% !important; justify-content: center; min-height: 40px; }
+      .month-filter-wrap { padding: 12px !important; }
     }
     @media print {
       body {
@@ -1067,7 +1072,22 @@
       const ustadzPembimbing = findUstadzForSantri(s.halaqah);
       const labelNamaUstadz = ustadzPembimbing && ustadzPembimbing.nama ? ` (${escapeHtml(ustadzPembimbing.nama)})` : '';
 
+      const loginCardEl = document.getElementById('loginWaliCard');
+      if (loginCardEl) loginCardEl.style.display = 'none';
+      const multiCardEl = document.getElementById('multipleMatchesCard');
+      if (multiCardEl) multiCardEl.style.display = 'none';
+
       card.innerHTML = `
+        <!-- Tombol Kembali ke Pencarian Santri (Alur 2 Halaman Bersih di HP) -->
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="kembaliKeCariWali()" style="height:36px; padding:0 12px; font-weight:800; background:#ecfdf5; color:#065f46; border:1.5px solid #6ee7b7; border-radius:9px;">
+            ← Cari Santri Lain
+          </button>
+          <a href="index.html" class="btn btn-secondary btn-sm" style="height:36px; text-decoration:none; display:inline-flex; align-items:center; font-weight:700;">
+            🏠 Web Pondok
+          </a>
+        </div>
+
         <!-- Header Informasi -->
         <div style="text-align:center; border-bottom:2px dashed #cbd5e1; padding-bottom:16px; margin-bottom:20px;">
           <div style="font-size:18px; font-weight:800; color:#064e3b; text-transform:uppercase;">
@@ -1107,7 +1127,7 @@
         ${syahadahCardsHtml}
 
         <!-- 3 PILAR UTAMA INFORMASI SANTRI (TAB NAVIGASI WALI SANTRI) -->
-        <div style="display:flex; gap:8px; border-bottom:2px solid #e2e8f0; margin:24px 0 16px 0; padding-bottom:8px; flex-wrap:wrap;">
+        <div class="wali-pillar-tabs" style="display:flex; gap:8px; border-bottom:2px solid #e2e8f0; margin:20px 0 16px 0; padding-bottom:8px; flex-wrap:wrap;">
           <button type="button" id="tabBtnWaliPendidikan" class="btn btn-sm btn-primary" onclick="switchTabWali('pendidikan')">
             📚 1. Pendidikan & Capaian Ngaji
           </button>
@@ -1212,6 +1232,8 @@
 
       // Render monthly calculations immediately
       updateRekapBulanan();
+      enhanceWaliTablesForMobile();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
 
       setTimeout(() => {
         const waliSliderWrap = document.getElementById('waliPhotoSliderContainer');
@@ -1946,6 +1968,58 @@
       `);
       printWindow.document.close();
     }
+
+    function kembaliKeCariWali() {
+      const loginCard = document.getElementById('loginWaliCard');
+      const resultCard = document.getElementById('resultCard');
+      const multiCard = document.getElementById('multipleMatchesCard');
+      if (resultCard) resultCard.style.display = 'none';
+      if (multiCard) multiCard.style.display = 'none';
+      if (loginCard) loginCard.style.display = 'block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function enhanceWaliTablesForMobile() {
+      document.querySelectorAll('table.data-table, table.table-modern').forEach(table => {
+        const ths = Array.from(table.querySelectorAll('thead th'));
+        if (!ths.length) return;
+        const labels = ths.map(th => (th.textContent || '').replace(/\s+/g, ' ').trim());
+        table.querySelectorAll('tbody tr').forEach(tr => {
+          const tds = Array.from(tr.children).filter(el => el.tagName === 'TD');
+          tds.forEach((td, idx) => {
+            if (td.hasAttribute('colspan')) return;
+            const lbl = labels[idx] || '';
+            td.setAttribute('data-label', lbl);
+            if (lbl.toLowerCase() === 'no' && tds.length > 3) {
+              td.classList.add('m-td-no');
+            }
+          });
+        });
+      });
+    }
+
+    (function initWaliMobileTableObserver() {
+      let timer = null;
+      const schedule = () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(enhanceWaliTablesForMobile, 40);
+      };
+      if (typeof MutationObserver !== 'undefined') {
+        const startObs = () => {
+          if (!document.body) return;
+          new MutationObserver((mutations) => {
+            for (const m of mutations) {
+              if (m.addedNodes && m.addedNodes.length > 0) {
+                schedule();
+                break;
+              }
+            }
+          }).observe(document.body, { childList: true, subtree: true });
+        };
+        if (document.body) startObs();
+        else document.addEventListener('DOMContentLoaded', startObs);
+      }
+    })();
   </script>
 </body>
 </html>

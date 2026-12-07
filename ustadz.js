@@ -694,26 +694,72 @@ function renderAbsensiUstadzChips() {
 }
 
 function syncUstadzWorkspaceVisibility() {
-  const hasSelected = Boolean(UstadzState.selectedUstadz);
+  const current = UstadzState.selectedUstadz || '';
+  const hasSelected = Boolean(current);
+  const selectorEl = document.getElementById('ustadzSelectorSection');
   const promptEl = document.getElementById('ustadzSelectPrompt');
   const workspaceEl = document.getElementById('ustadzSantriWorkspace');
   const btnReset = document.getElementById('btnResetPilihanUstadz');
 
+  if (selectorEl) selectorEl.style.display = hasSelected ? 'none' : 'block';
   if (promptEl) promptEl.style.display = hasSelected ? 'none' : 'block';
   if (workspaceEl) workspaceEl.style.display = hasSelected ? 'block' : 'none';
   if (btnReset) btnReset.style.display = hasSelected ? 'inline-flex' : 'none';
+
+  if (hasSelected) {
+    const titleEl = document.getElementById('ustadzActiveHeaderTitle');
+    const subEl = document.getElementById('ustadzActiveHeaderSubtitle');
+    const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
+    const list = getDaftarUstadzHalaqah(genderFilter);
+    const match = list.find(l => l.name === current);
+    const count = match ? match.count : getFilteredAbsensiSantri().length;
+    const isPutri = match ? match.jenisKelamin === 'P' : (getUstadzHalaqahGender(current) === 'P');
+    const icon = isPutri ? '🧕' : '👳‍♂️';
+
+    if (titleEl) titleEl.textContent = `${icon} ${current}`;
+    if (subEl) {
+      const modeTag = isKelasE(current) ? ' • Mode Jilid 1–6' : '';
+      subEl.textContent = `${count} Santri Binaan${modeTag} • Presensi & Setoran Harian`;
+    }
+  }
 }
 window.syncUstadzWorkspaceVisibility = syncUstadzWorkspaceVisibility;
 
-function pilihMyUstadz(halaqah) {
+function kembaliKePilihUstadz() {
+  if (window.history && window.history.state && window.history.state.ustadzView) {
+    window.history.back();
+  } else {
+    pilihMyUstadz('', { fromPopState: true });
+  }
+}
+window.kembaliKePilihUstadz = kembaliKePilihUstadz;
+
+window.addEventListener('popstate', (event) => {
+  const stateView = event.state && event.state.ustadzView ? event.state.ustadzView : '';
+  if (!stateView && UstadzState.selectedUstadz) {
+    pilihMyUstadz('', { fromPopState: true });
+  } else if (stateView && stateView !== UstadzState.selectedUstadz) {
+    pilihMyUstadz(stateView, { fromPopState: true });
+  }
+});
+
+function pilihMyUstadz(halaqah, options = {}) {
+  const prev = UstadzState.selectedUstadz || '';
   UstadzState.selectedUstadz = halaqah || '';
   UstadzState.selectedSetoranUstadz = halaqah || '';
   const searchInput = document.getElementById('absensiSearch');
   if (searchInput) searchInput.value = '';
+  if (typeof toggleUstadzFilterPanel === 'function') {
+    toggleUstadzFilterPanel(false);
+  }
   if (halaqah) {
-    // Lipat daftar chip ustadz agar daftar santri binaan langsung tampil lega di layar
     ustadzGroupExpanded.binnadzor = false;
     ustadzGroupExpanded.tahfidz = false;
+    if (!options.fromPopState && !prev && window.history && typeof window.history.pushState === 'function') {
+      try {
+        window.history.pushState({ ustadzView: halaqah }, '', '#ustadz');
+      } catch (e) {}
+    }
   } else {
     localStorage.removeItem('sitahfidz_my_ustadz');
   }
@@ -722,6 +768,7 @@ function pilihMyUstadz(halaqah) {
   renderPresensiTable();
   renderSetoranUstadzChips();
   renderSetoranTable();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function getUstadzSantriGender(santriIdOrObj) {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-kelase">
+  <link rel="stylesheet" href="styles.css?v=20261208-2views">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -237,8 +237,8 @@
   <main class="ustadz-container">
     <div class="ustadz-panel-box">
 
-      <!-- 1. BAR PILIH NAMA USTADZ PENGAMPU (DIBAGI 2 KOLOM: BINNADZOR & TAHFIDZ) -->
-      <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:14px 14px; margin-bottom:18px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;">
+      <!-- HALAMAN 1: PILIH KELOMPOK & NAMA USTADZ PENGAMPU -->
+      <div id="ustadzSelectorSection" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:14px 14px; margin-bottom:18px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <div style="font-size:14px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
             <span style="font-size:22px;">👳‍♂️</span>
@@ -330,8 +330,26 @@
         </p>
       </div>
 
-      <!-- AREA KERJA SANTRI (BARU MUNCUL SETELAH NAMA USTADZ DIKLIK) -->
+      <!-- HALAMAN 2: AREA KERJA SANTRI (BARU MUNCUL SETELAH NAMA USTADZ DIKLIK) -->
       <div id="ustadzSantriWorkspace" style="display:none;">
+
+      <!-- HEADER NAVIGASI HALAMAN USTADZ + TOMBOL PANAH KEMBALI -->
+      <div id="ustadzActiveHeaderBar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;">
+          <button type="button" id="btnBackToPilihUstadz" onclick="kembaliKePilihUstadz()" class="btn btn-secondary btn-sm" style="height:36px; padding:0 12px; font-weight:800; background:#ffffff; color:#065f46; border:1.5px solid #6ee7b7; display:inline-flex; align-items:center; gap:6px; border-radius:9px;" title="Kembali ke halaman Pilih Kelompok & Asatidz">
+            <span style="font-size:16px; line-height:1;">←</span>
+            <span>Kembali</span>
+          </button>
+          <div style="min-width:0;">
+            <div id="ustadzActiveHeaderTitle" style="font-size:15px; font-weight:800; color:#064e3b; line-height:1.25; word-break:break-word;">
+              <!-- Dynamic Ustadz / Kelas Name -->
+            </div>
+            <div id="ustadzActiveHeaderSubtitle" style="font-size:11.5px; color:#047857; font-weight:600; margin-top:2px;">
+              <!-- Dynamic Count -->
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- 2. BAR RINGKAS PENCARIAN, FILTER & AKSI UTAMA -->
       <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
@@ -729,6 +747,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-kelase"></script>
+  <script src="ustadz.js?v=20261208-2views"></script>
 </body>
 </html>

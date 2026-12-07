@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-2views">
+  <link rel="stylesheet" href="styles.css?v=20261208-mobile">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -148,11 +148,37 @@
       overflow-x: clip;
     }
     @media (max-width: 768px) {
-      .ustadz-topbar { padding: 12px 14px; }
-      .ustadz-brand-title { font-size: 15px; }
-      .ustadz-panel-box { padding: 14px 10px !important; overflow-x: clip !important; }
+      .ustadz-topbar { position: relative; padding: 10px 12px; }
+      .ustadz-topbar-inner { gap: 8px; }
+      .ustadz-brand { gap: 8px; }
+      .ustadz-brand-logo { width: 38px; height: 38px; min-width: 38px; max-width: 38px; font-size: 20px; border-radius: 10px; }
+      .ustadz-brand-title { font-size: 14px; line-height: 1.25; }
+      .ustadz-brand-sub { display: none; }
+      .ustadz-top-actions { width: 100%; gap: 6px; }
+      .ustadz-top-actions .header-badge { font-size: 11px !important; padding: 3px 8px !important; }
+      .ustadz-top-actions .btn { font-size: 11.5px !important; padding: 5px 9px !important; }
+      .ustadz-banner-wrap { padding: 0 10px !important; margin-top: 10px !important; }
+      .ustadz-banner-inner { padding: 10px 14px !important; }
+      .ustadz-banner-sub { display: none !important; }
+      .ustadz-panel-box { padding: 12px 10px !important; overflow-x: clip !important; }
       .ustadz-container { padding: 0 10px !important; overflow-x: clip !important; }
       .ustadz-nav-tab-btn { font-size: 12.5px; padding: 10px 8px; }
+      #ustadzActiveHeaderBar {
+        position: sticky;
+        top: 0;
+        z-index: 45;
+        padding: 9px 10px !important;
+        box-shadow: 0 4px 12px rgba(6, 78, 59, 0.08);
+      }
+      #ustadzActiveHeaderTitle { font-size: 13.5px !important; }
+      #ustadzActiveHeaderSubtitle { font-size: 11px !important; }
+      .ustadz-action-bar { padding: 10px !important; gap: 8px !important; }
+      .ustadz-action-bar-left,
+      .ustadz-action-bar-right { width: 100% !important; flex: 1 1 100% !important; }
+      .ustadz-action-bar-left > * { width: 100% !important; flex: 1 1 100% !important; justify-content: space-between; }
+      .ustadz-action-bar-right { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+      .ustadz-action-bar-right > button { width: 100% !important; height: 40px !important; justify-content: center; font-size: 12px !important; padding: 0 8px !important; }
+      .ustadz-action-bar-right > button:last-child { grid-column: 1 / -1; }
       .ustadz-chip {
         width: 100% !important;
         max-width: 100% !important;
@@ -164,8 +190,8 @@
         word-break: break-word !important;
         overflow-wrap: break-word !important;
         text-align: left !important;
-        font-size: 12px !important;
-        padding: 8px 12px !important;
+        font-size: 12.5px !important;
+        padding: 10px 12px !important;
         border-radius: 10px !important;
         box-sizing: border-box !important;
         min-width: 0 !important;
@@ -221,13 +247,13 @@
   </header>
 
   <!-- ================= UNIFIED WORKSPACE HEADER BANNER ================= -->
-  <div style="max-width:1200px; width:100%; margin:16px auto 0 auto; padding:0 16px; box-sizing:border-box;">
-    <div style="background:#047857; color:#fff; border-radius:12px 12px 0 0; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+  <div class="ustadz-banner-wrap" style="max-width:1200px; width:100%; margin:16px auto 0 auto; padding:0 16px; box-sizing:border-box;">
+    <div class="ustadz-banner-inner" style="background:#047857; color:#fff; border-radius:12px 12px 0 0; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <div style="font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px;">
         <span style="font-size:18px;">📋</span>
         <span>Presensi & Hasil Setoran Harian Santri (Alur Terpadu)</span>
       </div>
-      <div style="font-size:12px; color:#a7f3d0;">
+      <div class="ustadz-banner-sub" style="font-size:12px; color:#a7f3d0;">
         Sekali duduk: Ustadz langsung mengabsen kehadiran dan mencatat capaian setoran santri binaan
       </div>
     </div>
@@ -352,8 +378,8 @@
       </div>
 
       <!-- 2. BAR RINGKAS PENCARIAN, FILTER & AKSI UTAMA -->
-      <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
-        <div style="display:flex; gap:8px; align-items:center; flex:1 1 320px; flex-wrap:wrap; min-width:0;">
+      <div class="ustadz-action-bar" style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+        <div class="ustadz-action-bar-left" style="display:flex; gap:8px; align-items:center; flex:1 1 320px; flex-wrap:wrap; min-width:0;">
           <input type="text" id="absensiSearch" class="form-control" placeholder="🔍 Cari nama santri atau santri titipan (badal)..." oninput="renderPresensiTable()" style="flex:1 1 200px; min-width:170px; height:38px;">
           <button type="button" id="btnToggleFilterJadwal" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel()" style="height:38px; font-weight:700; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:#fff; border-color:#cbd5e1; color:#0f172a;" title="Buka menu Filter & Jadwal Presensi">
             <span>🎛️ Filter:</span>
@@ -361,7 +387,7 @@
             <span id="iconToggleFilterJadwal" style="font-size:10px; color:#64748b;">▾</span>
           </button>
         </div>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div class="ustadz-action-bar-right" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" id="btnSetSemuaHadir" onclick="setSemuaAbsen('Hadir (Setor)')" style="height:38px;">
             ✓ Set Semua Hadir
           </button>

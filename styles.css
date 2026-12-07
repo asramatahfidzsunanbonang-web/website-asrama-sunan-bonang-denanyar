@@ -2535,4 +2535,60 @@ body:has(.modal-overlay.active) {
     -webkit-overflow-scrolling: touch !important;
     box-sizing: border-box !important;
   }
+
+  /* Optimasi Modal & Form di Layar HP */
+  .modal-overlay {
+    padding: 8px !important;
+    align-items: center !important;
+  }
+
+  .modal-box {
+    max-height: 94vh !important;
+    max-height: 94dvh !important;
+    border-radius: 14px !important;
+  }
+
+  .modal-header {
+    padding: 12px 14px !important;
+  }
+
+  .modal-title {
+    font-size: 15px !important;
+  }
+
+  .modal-body {
+    padding: 14px !important;
+  }
+
+  .modal-footer {
+    padding: 10px 14px !important;
+  }
+
+  .modal-footer .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .modal-body .form-control,
+  #panelFilterJadwalUstadz .form-control,
+  #absensiSearch {
+    font-size: 15px;
+    min-height: 40px;
+  }
+
+  .absensi-save-bar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .absensi-save-bar > div:last-child {
+    width: 100%;
+  }
+
+  .absensi-save-bar > div:last-child .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 38px;
+  }
 }

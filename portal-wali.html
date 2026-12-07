@@ -1688,8 +1688,9 @@
                 <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:600; font-size:11.5px;">${item.jenisSetoran || 'Ziyadah'}</span>
               </td>
               <td>
-                <strong style="color:#0f172a;">Juz ${item.juz || '-'}</strong> • QS. ${item.suratNama || '-'} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}
-                ${item.halaman ? `<span style="font-size:11px; color:#64748b; margin-left:4px;">(${item.halaman} hlm)</span>` : ''}
+                ${(item.jilid || item.jenisSetoran === 'Bacaan Jilid (Kelas E)')
+                  ? `<strong style="color:#1e40af;">📘 ${item.jilid || item.suratNama || 'Jilid 1'}</strong> • Halaman ${item.halaman || '-'}`
+                  : `<strong style="color:#0f172a;">Juz ${item.juz || '-'}</strong> • QS. ${item.suratNama || '-'} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}${item.halaman ? `<span style="font-size:11px; color:#64748b; margin-left:4px;">(${item.halaman} hlm)</span>` : ''}`}
               </td>
               <td>
                 <span class="nilai-chip ${badgeNilai}">${item.nilai || 'Mumtaz (A)'}</span>

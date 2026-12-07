@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-selectfirst">
+  <link rel="stylesheet" href="styles.css?v=20261208-kelase">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -481,6 +481,7 @@
             <option value="Ziyadah">Ziyadah (Hafalan Baru)</option>
             <option value="Muraja'ah">Muraja'ah (Penguatan)</option>
             <option value="Bacaan Al-Qur'an (Bin-Nadzor)">Bacaan Binnadzor</option>
+            <option value="Bacaan Jilid (Kelas E)">Bacaan Jilid (Kelas E)</option>
             <option value="Hafalan Juz 28">Hafalan Juz 28</option>
             <option value="Hafalan Juz 29">Hafalan Juz 29</option>
             <option value="Hafalan Juz 30">Hafalan Juz 30</option>
@@ -591,10 +592,11 @@
 
           <div class="form-group">
             <label class="form-label">Jenis Setoran</label>
-            <select id="formSetoranJenis" class="form-control" required>
+            <select id="formSetoranJenis" class="form-control" required onchange="syncModalSetoranMode()">
               <option value="Ziyadah">Ziyadah (Hafalan Baru)</option>
               <option value="Muraja'ah">Muraja'ah (Penguatan Hafalan)</option>
               <option value="Bacaan Al-Qur'an (Bin-Nadzor)">Bacaan Al-Qur'an (Bin-Nadzor)</option>
+              <option value="Bacaan Jilid (Kelas E)">📘 Bacaan Jilid (Kelas E - Jilid 1 s.d. 6)</option>
               <option value="Hafalan Juz 30">Hafalan Juz 30 (Binnadzor)</option>
               <option value="Hafalan Juz 29">Hafalan Juz 29 (Binnadzor)</option>
               <option value="Hafalan Juz 28">Hafalan Juz 28 (Binnadzor)</option>
@@ -603,33 +605,60 @@
             </select>
           </div>
 
-          <div class="form-row">
-            <div class="form-col form-group" style="flex:2;">
-              <label class="form-label">Pilih Surat Al-Qur'an</label>
-              <select id="formSetoranSurat" class="form-control" onchange="onSuratChange()">
-                <!-- Dynamic -->
-              </select>
+          <!-- MODE JILID KHUSUS KELAS E (JILID 1-6 + HALAMAN SAJA, TANPA AYAT) -->
+          <div id="formSetoranJilidFields" style="display:none; background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:700; color:#1e40af; margin-bottom:10px;">
+              📘 Setoran Jilid Kelas E — Pilih Jilid (1–6) &amp; Halaman saja
             </div>
-            <div class="form-col form-group" style="flex:1;">
-              <label class="form-label">Juz</label>
-              <select id="formSetoranJuz" class="form-control">
-                <!-- Dynamic -->
-              </select>
+            <div class="form-row">
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Pilih Jilid <span style="color:var(--danger)">*</span></label>
+                <select id="formSetoranJilid" class="form-control">
+                  <option value="Jilid 1">Jilid 1</option>
+                  <option value="Jilid 2">Jilid 2</option>
+                  <option value="Jilid 3">Jilid 3</option>
+                  <option value="Jilid 4">Jilid 4</option>
+                  <option value="Jilid 5">Jilid 5</option>
+                  <option value="Jilid 6">Jilid 6</option>
+                </select>
+              </div>
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Halaman <span style="color:var(--danger)">*</span></label>
+                <input type="number" id="formSetoranHalamanJilid" class="form-control" min="1" max="200" value="1" placeholder="Contoh: 12">
+              </div>
             </div>
           </div>
 
-          <div class="form-row">
-            <div class="form-col form-group">
-              <label class="form-label">Ayat Awal</label>
-              <input type="number" id="formSetoranAyatAwal" class="form-control" min="1" value="1">
+          <!-- MODE AL-QUR'AN (SURAT, JUZ, AYAT, HALAMAN) -->
+          <div id="formSetoranQuranFields">
+            <div class="form-row">
+              <div class="form-col form-group" style="flex:2;">
+                <label class="form-label">Pilih Surat Al-Qur'an</label>
+                <select id="formSetoranSurat" class="form-control" onchange="onSuratChange()">
+                  <!-- Dynamic -->
+                </select>
+              </div>
+              <div class="form-col form-group" style="flex:1;">
+                <label class="form-label">Juz</label>
+                <select id="formSetoranJuz" class="form-control">
+                  <!-- Dynamic -->
+                </select>
+              </div>
             </div>
-            <div class="form-col form-group">
-              <label class="form-label">Ayat Akhir</label>
-              <input type="number" id="formSetoranAyatAkhir" class="form-control" min="1" value="10">
-            </div>
-            <div class="form-col form-group">
-              <label class="form-label">Halaman (Mushaf)</label>
-              <input type="number" id="formSetoranHalaman" class="form-control" min="1" max="604" value="1">
+
+            <div class="form-row">
+              <div class="form-col form-group">
+                <label class="form-label">Ayat Awal</label>
+                <input type="number" id="formSetoranAyatAwal" class="form-control" min="1" value="1">
+              </div>
+              <div class="form-col form-group">
+                <label class="form-label">Ayat Akhir</label>
+                <input type="number" id="formSetoranAyatAkhir" class="form-control" min="1" value="10">
+              </div>
+              <div class="form-col form-group">
+                <label class="form-label">Halaman (Mushaf)</label>
+                <input type="number" id="formSetoranHalaman" class="form-control" min="1" max="604" value="1">
+              </div>
             </div>
           </div>
 
@@ -700,6 +729,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-selectfirst"></script>
+  <script src="ustadz.js?v=20261208-kelase"></script>
 </body>
 </html>

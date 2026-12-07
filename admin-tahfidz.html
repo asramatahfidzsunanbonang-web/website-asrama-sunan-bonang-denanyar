@@ -3732,7 +3732,7 @@
                 <!-- Dynamic options adjusted for Binnadzor / Tahfidz -->
               </select>
             </div>
-            <div class="form-col form-group">
+            <div class="form-col form-group" id="formSetoranJuzCol">
               <label class="form-label">Juz Al-Qur'an <span style="color:red;">*</span></label>
               <select id="formSetoranJuz" class="form-control" required onchange="onJuzChange()">
                 <!-- 1 to 30 -->
@@ -3740,7 +3740,31 @@
             </div>
           </div>
 
-          <div class="form-row">
+          <!-- Mode Jilid Khusus Kelas E (Jilid 1-6 + Halaman saja, tanpa ayat) -->
+          <div id="formSetoranJilidFields" style="display:none; background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:700; color:#1e40af; margin-bottom:10px;">
+              📘 Setoran Jilid Kelas E — Pilih Jilid (1–6) &amp; Halaman saja (tanpa ayat)
+            </div>
+            <div class="form-row">
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Pilih Jilid <span style="color:red;">*</span></label>
+                <select id="formSetoranJilid" class="form-control">
+                  <option value="Jilid 1">Jilid 1</option>
+                  <option value="Jilid 2">Jilid 2</option>
+                  <option value="Jilid 3">Jilid 3</option>
+                  <option value="Jilid 4">Jilid 4</option>
+                  <option value="Jilid 5">Jilid 5</option>
+                  <option value="Jilid 6">Jilid 6</option>
+                </select>
+              </div>
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Halaman <span style="color:red;">*</span></label>
+                <input type="number" id="formSetoranHalamanJilid" class="form-control" min="1" max="200" value="1" placeholder="Halaman">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row" id="formSetoranQuranRow">
             <div class="form-col form-group" style="flex:2;">
               <label class="form-label">Nama Surat <span style="color:red;">*</span></label>
               <select id="formSetoranSurat" class="form-control" required onchange="onSuratChange()">
@@ -4988,7 +5012,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261208-scrollfix"></script>
+  <script src="app.js?v=20261208-kelase"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

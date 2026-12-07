@@ -1066,7 +1066,7 @@ function renderDashboard() {
         </td>
         <td>${badgeProgram}</td>
         <td><span style="font-size:12px; font-weight:500;">${escapeHtml(item.jenisSetoran)}</span></td>
-        <td>Juz ${item.juz} • QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}</td>
+        <td>${formatSetoranMateriAdmin(item)}</td>
         <td>${chipNilai}</td>
         <td style="font-size:11.5px; color:var(--dark-500);">${formatTanggalIndo(item.tanggal)}</td>
       `;
@@ -3162,7 +3162,7 @@ function renderSetoranTable() {
       <td>${badgeProgram}</td>
       <td><span style="font-weight:600; font-size:12px;">${escapeHtml(item.jenisSetoran)}</span></td>
       <td>
-        <strong>Juz ${item.juz}</strong> • QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}
+        ${formatSetoranMateriAdmin(item, true)}
       </td>
       <td>${item.halaman ? `Hlm ${item.halaman}` : '-'}</td>
       <td>${chipNilai}</td>
@@ -3290,6 +3290,52 @@ function populateJuzDropdown() {
   selectJuz.value = 30; // default Juz 30
 }
 
+function isKelasEAdmin(target) {
+  const h = typeof target === 'string' ? target : (target && target.halaqah ? target.halaqah : '');
+  return Boolean(h && /\bkelas\s*e\d*\b/i.test(h));
+}
+
+function isJilidSetoranAdmin(item) {
+  if (!item) return false;
+  return Boolean(item.jilid) || item.jenisSetoran === 'Bacaan Jilid (Kelas E)';
+}
+
+function formatSetoranMateriAdmin(item, boldPrefix = false) {
+  if (!item) return '-';
+  if (isJilidSetoranAdmin(item)) {
+    const jilidLabel = item.jilid || item.suratNama || 'Jilid 1';
+    const hlmPart = item.halaman ? ` • Halaman ${item.halaman}` : '';
+    return boldPrefix
+      ? `<strong>📘 ${escapeHtml(jilidLabel)}</strong>${hlmPart}`
+      : `📘 ${escapeHtml(jilidLabel)}${hlmPart}`;
+  }
+  const juzText = boldPrefix ? `<strong>Juz ${item.juz || '-'}</strong>` : `Juz ${item.juz || '-'}`;
+  return `${juzText} • QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}`;
+}
+
+function syncAdminSetoranMode(forceMode) {
+  const jenisEl = document.getElementById('formSetoranJenis');
+  const jilidWrap = document.getElementById('formSetoranJilidFields');
+  const quranRow = document.getElementById('formSetoranQuranRow');
+  const juzCol = document.getElementById('formSetoranJuzCol');
+  const juzEl = document.getElementById('formSetoranJuz');
+  const suratEl = document.getElementById('formSetoranSurat');
+  const jilidEl = document.getElementById('formSetoranJilid');
+  const hlmJilidEl = document.getElementById('formSetoranHalamanJilid');
+
+  const isJilid = typeof forceMode === 'boolean'
+    ? forceMode
+    : (jenisEl && jenisEl.value === 'Bacaan Jilid (Kelas E)');
+
+  if (jilidWrap) jilidWrap.style.display = isJilid ? 'block' : 'none';
+  if (quranRow) quranRow.style.display = isJilid ? 'none' : 'flex';
+  if (juzCol) juzCol.style.display = isJilid ? 'none' : 'block';
+  if (juzEl) juzEl.required = !isJilid;
+  if (suratEl) suratEl.required = !isJilid;
+  if (jilidEl) jilidEl.required = isJilid;
+  if (hlmJilidEl) hlmJilidEl.required = isJilid;
+}
+
 function onSantriSetoranChange() {
   const santriId = document.getElementById('formSetoranSantri').value;
   const badgeWrap = document.getElementById('formSetoranProgramBadge');
@@ -3298,6 +3344,7 @@ function onSantriSetoranChange() {
 
   if (!santriId) {
     badgeWrap.innerHTML = `<span class="badge badge-binnadzor">Pilih santri terlebih dahulu</span>`;
+    syncAdminSetoranMode(false);
     return;
   }
 
@@ -3306,11 +3353,15 @@ function onSantriSetoranChange() {
 
   if (santri.program === 'Binnadzor' || santri.program === 'Program Maqbul') {
     const isMaqbul = santri.program === 'Program Maqbul';
+    const santriKelasE = isKelasEAdmin(santri);
     badgeWrap.innerHTML = isMaqbul
       ? `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">🌟 Program Maqbul (Lolos Tes Maqbul)</span><span style="font-size:11.5px; color:#b45309; margin-left:6px;">Persiapan Tahfidz</span>`
-      : `<span class="badge badge-binnadzor">📖 Program Binnadzor</span><span style="font-size:11.5px; color:#0369a1; margin-left:6px;">Target: Bacaan, Juz 28-30 & Surat Pilihan</span>`;
+      : (santriKelasE
+        ? `<span class="badge" style="background:#dbeafe; color:#1e40af; font-weight:700;">📘 Binnadzor Kelas E (Jilid 1–6)</span><span style="font-size:11.5px; color:#1d4ed8; margin-left:6px;">${escapeHtml(santri.halaqah || '')}</span>`
+        : `<span class="badge badge-binnadzor">📖 Program Binnadzor</span><span style="font-size:11.5px; color:#0369a1; margin-left:6px;">Target: Bacaan, Juz 28-30 & Surat Pilihan</span>`);
 
     const bnzOptions = [
+      { val: "Bacaan Jilid (Kelas E)", text: "📘 Bacaan Jilid (Kelas E - Jilid 1 s.d. 6)" },
       { val: "Hafalan Juz 30", text: "Hafalan Juz 30 ('Amma)" },
       { val: "Hafalan Juz 29", text: "Hafalan Juz 29 (Tabarak)" },
       { val: "Hafalan Juz 28", text: "Hafalan Juz 28 (Qadd Sami')" },
@@ -3326,9 +3377,15 @@ function onSantriSetoranChange() {
       jenisSelect.appendChild(o);
     });
 
-    // Auto set juz to 30 for Binnadzor
-    document.getElementById('formSetoranJuz').value = 30;
-    populateSurahDropdown(30);
+    if (santriKelasE) {
+      jenisSelect.value = "Bacaan Jilid (Kelas E)";
+      syncAdminSetoranMode(true);
+    } else {
+      jenisSelect.value = "Hafalan Juz 30";
+      syncAdminSetoranMode(false);
+      document.getElementById('formSetoranJuz').value = 30;
+      populateSurahDropdown(30);
+    }
 
   } else if (santri.program === 'Pasca Tahfidz') {
     // Pasca Tahfidz
@@ -3354,6 +3411,7 @@ function onSantriSetoranChange() {
 
     document.getElementById('formSetoranJuz').value = 30;
     populateSurahDropdown(30);
+    syncAdminSetoranMode(false);
 
   } else {
     // Tahfidz
@@ -3377,11 +3435,17 @@ function onSantriSetoranChange() {
     const lastJuz = santri.tahfidzProgress?.totalJuzHafal ? Math.min(30, Math.floor(santri.tahfidzProgress.totalJuzHafal) + 1) : 1;
     document.getElementById('formSetoranJuz').value = lastJuz;
     populateSurahDropdown(lastJuz);
+    syncAdminSetoranMode(false);
   }
 }
 
 function onJenisSetoranChange() {
   const jenis = document.getElementById('formSetoranJenis').value;
+  if (jenis === 'Bacaan Jilid (Kelas E)') {
+    syncAdminSetoranMode(true);
+    return;
+  }
+  syncAdminSetoranMode(false);
   if (jenis === 'Hafalan Juz 30') {
     document.getElementById('formSetoranJuz').value = 30;
     populateSurahDropdown(30);
@@ -3424,35 +3488,68 @@ function simpanFormSetoran(e) {
   const tanggal = document.getElementById('formSetoranTanggal').value;
   const sesi = document.getElementById('formSetoranSesi').value;
   const jenis = document.getElementById('formSetoranJenis').value;
-  const juz = Number(document.getElementById('formSetoranJuz').value);
-  const suratNo = Number(document.getElementById('formSetoranSurat').value);
-  const surah = QURAN_SURAHS.find(s => s.no === suratNo);
-  const suratNama = surah ? surah.latin : "";
-  const ayatAwal = Number(document.getElementById('formSetoranAyatAwal').value) || 1;
-  const ayatAkhir = Number(document.getElementById('formSetoranAyatAkhir').value) || 1;
-  const halaman = document.getElementById('formSetoranHalaman').value ? Number(document.getElementById('formSetoranHalaman').value) : null;
+  const isJilidMode = jenis === 'Bacaan Jilid (Kelas E)' || (document.getElementById('formSetoranJilidFields')?.style.display === 'block');
   const nilai = document.getElementById('formSetoranNilai').value;
   const penyimak = document.getElementById('formSetoranPenyimak').value;
   const catatan = document.getElementById('formSetoranCatatan').value;
 
-  const setoranData = {
-    id: id || ("SET-" + Date.now()),
-    santriId: santri.id,
-    santriNama: santri.nama,
-    program: santri.program,
-    tanggal: tanggal,
-    sesi: sesi,
-    jenisSetoran: jenis,
-    juz: juz,
-    suratNo: suratNo,
-    suratNama: suratNama,
-    ayatAwal: ayatAwal,
-    ayatAkhir: ayatAkhir,
-    halaman: halaman,
-    nilai: nilai,
-    catatan: catatan,
-    penyimak: penyimak
-  };
+  let setoranData;
+  let absKetText;
+  if (isJilidMode) {
+    const jilidVal = document.getElementById('formSetoranJilid')?.value || 'Jilid 1';
+    const halamanJilid = Number(document.getElementById('formSetoranHalamanJilid')?.value) || 1;
+    setoranData = {
+      id: id || ("SET-" + Date.now()),
+      santriId: santri.id,
+      santriNama: santri.nama,
+      program: santri.program,
+      halaqah: santri.halaqah,
+      tanggal: tanggal,
+      sesi: sesi,
+      jenisSetoran: jenis || 'Bacaan Jilid (Kelas E)',
+      jilid: jilidVal,
+      juz: null,
+      suratNo: 0,
+      suratNama: jilidVal,
+      ayatAwal: null,
+      ayatAkhir: null,
+      halaman: halamanJilid,
+      nilai: nilai,
+      catatan: catatan,
+      penyimak: penyimak
+    };
+    absKetText = `Setor ${jilidVal} Hlm ${halamanJilid}`;
+  } else {
+    const juz = Number(document.getElementById('formSetoranJuz').value);
+    const suratNo = Number(document.getElementById('formSetoranSurat').value);
+    const surah = QURAN_SURAHS.find(s => s.no === suratNo);
+    const suratNama = surah ? surah.latin : "";
+    const ayatAwal = Number(document.getElementById('formSetoranAyatAwal').value) || 1;
+    const ayatAkhir = Number(document.getElementById('formSetoranAyatAkhir').value) || 1;
+    const halaman = document.getElementById('formSetoranHalaman').value ? Number(document.getElementById('formSetoranHalaman').value) : null;
+
+    setoranData = {
+      id: id || ("SET-" + Date.now()),
+      santriId: santri.id,
+      santriNama: santri.nama,
+      program: santri.program,
+      halaqah: santri.halaqah,
+      tanggal: tanggal,
+      sesi: sesi,
+      jenisSetoran: jenis,
+      jilid: '',
+      juz: juz,
+      suratNo: suratNo,
+      suratNama: suratNama,
+      ayatAwal: ayatAwal,
+      ayatAkhir: ayatAkhir,
+      halaman: halaman,
+      nilai: nilai,
+      catatan: catatan,
+      penyimak: penyimak
+    };
+    absKetText = `Setor ${jenis} (QS. ${suratNama})`;
+  }
 
   if (id) {
     const idx = AppState.setoran.findIndex(s => s.id === id);
@@ -3465,7 +3562,7 @@ function simpanFormSetoran(e) {
   let absRecord = AppState.absensi.find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santri.id);
   if (absRecord) {
     absRecord.status = 'Hadir (Setor)';
-    absRecord.keterangan = `Setor ${jenis} (QS. ${suratNama})`;
+    absRecord.keterangan = absKetText;
   } else {
     AppState.absensi.push({
       id: "ABS-" + Date.now(),
@@ -3476,7 +3573,7 @@ function simpanFormSetoran(e) {
       program: santri.program,
       halaqah: santri.halaqah,
       status: 'Hadir (Setor)',
-      keterangan: `Setor ${jenis} (QS. ${suratNama})`,
+      keterangan: absKetText,
       dicatatOleh: penyimak
     });
   }
@@ -3513,8 +3610,10 @@ function updateSantriProgressFromSetoran(santri, setoran) {
       santri.binnadzorProgress.hafalanJuz29 = Math.min(100, (santri.binnadzorProgress.hafalanJuz29 || 0) + 15);
     } else if (setoran.jenisSetoran.includes('Juz 28')) {
       santri.binnadzorProgress.hafalanJuz28 = Math.min(100, (santri.binnadzorProgress.hafalanJuz28 || 0) + 15);
-    } else if (setoran.jenisSetoran.includes('Bacaan')) {
-      santri.binnadzorProgress.terakhirBacaan = `Juz ${setoran.juz}, QS. ${setoran.suratNama} ayat ${setoran.ayatAkhir}`;
+    } else if (setoran.jenisSetoran.includes('Bacaan') || isJilidSetoranAdmin(setoran)) {
+      santri.binnadzorProgress.terakhirBacaan = isJilidSetoranAdmin(setoran)
+        ? `${setoran.jilid || setoran.suratNama || 'Jilid 1'}, Halaman ${setoran.halaman || 1}`
+        : `Juz ${setoran.juz}, QS. ${setoran.suratNama} ayat ${setoran.ayatAkhir}`;
     }
 
     // Update Surat Pilihan
@@ -3625,13 +3724,22 @@ function editSetoran(id) {
 
   document.getElementById('formSetoranTanggal').value = item.tanggal;
   document.getElementById('formSetoranSesi').value = item.sesi;
-  document.getElementById('formSetoranJenis').value = item.jenisSetoran;
-  document.getElementById('formSetoranJuz').value = item.juz;
-  populateSurahDropdown(item.juz);
-  document.getElementById('formSetoranSurat').value = item.suratNo;
-  document.getElementById('formSetoranAyatAwal').value = item.ayatAwal;
-  document.getElementById('formSetoranAyatAkhir').value = item.ayatAkhir;
-  document.getElementById('formSetoranHalaman').value = item.halaman || '';
+  document.getElementById('formSetoranJenis').value = item.jenisSetoran || (isJilidSetoranAdmin(item) ? 'Bacaan Jilid (Kelas E)' : '');
+  if (isJilidSetoranAdmin(item)) {
+    syncAdminSetoranMode(true);
+    const jilidEl = document.getElementById('formSetoranJilid');
+    const hlmJilidEl = document.getElementById('formSetoranHalamanJilid');
+    if (jilidEl) jilidEl.value = item.jilid || item.suratNama || 'Jilid 1';
+    if (hlmJilidEl) hlmJilidEl.value = item.halaman || 1;
+  } else {
+    syncAdminSetoranMode(false);
+    document.getElementById('formSetoranJuz').value = item.juz;
+    populateSurahDropdown(item.juz);
+    document.getElementById('formSetoranSurat').value = item.suratNo;
+    document.getElementById('formSetoranAyatAwal').value = item.ayatAwal;
+    document.getElementById('formSetoranAyatAkhir').value = item.ayatAkhir;
+    document.getElementById('formSetoranHalaman').value = item.halaman || '';
+  }
   document.getElementById('formSetoranNilai').value = item.nilai;
   document.getElementById('formSetoranPenyimak').value = item.penyimak;
   document.getElementById('formSetoranCatatan').value = item.catatan || '';
@@ -6926,7 +7034,7 @@ function renderMutabaahHistoryTable(setoranList, filteredJuz = null) {
       <td>${formatTanggalIndo(item.tanggal)}</td>
       <td>${escapeHtml(item.sesi || '-')}</td>
       <td><strong>${escapeHtml(item.jenisSetoran)}</strong></td>
-      <td>Juz ${item.juz} • QS. ${escapeHtml(item.suratNama || '-')} (${item.ayatAwal || 1}-${item.ayatAkhir || 1})</td>
+      <td>${formatSetoranMateriAdmin(item)}</td>
       <td>${chipNilai}</td>
       <td style="font-size:12px; color:var(--dark-600);">${escapeHtml(item.catatan || '-')}</td>
       <td style="font-size:12px; color:var(--dark-500);">${escapeHtml(item.penyimak || '-')}</td>
@@ -6950,7 +7058,7 @@ function cetakKartuMutabaah() {
       <tr>
         <td>${formatTanggalIndo(item.tanggal)}</td>
         <td>${escapeHtml(item.jenisSetoran)}</td>
-        <td>Juz ${item.juz} • QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal}-${item.ayatAkhir}</td>
+        <td>${formatSetoranMateriAdmin(item)}</td>
         <td>${escapeHtml(item.nilai)}</td>
         <td>${escapeHtml(item.catatan || '-')}</td>
         <td>${escapeHtml(item.penyimak || '-')}</td>
@@ -7061,8 +7169,13 @@ function kirimLaporanWhatsAppSantri() {
     progressDetail = `*Program:* Tahfidz 30 Juz\n*Total Hafalan:* ${tp.totalJuzHafal || 3} dari 30 Juz\n*Juz Mutqin:* ${tp.juzMutqinList?.length || 0} Juz\n*Terakhir Setor:* ${tp.terakhirSetor || '-'}`;
   }
 
+  const lastSetorMateri = lastSetoran
+    ? (isJilidSetoranAdmin(lastSetoran)
+      ? `${lastSetoran.jilid || lastSetoran.suratNama || 'Jilid 1'}, Halaman ${lastSetoran.halaman || '-'}`
+      : `Juz ${lastSetoran.juz}, QS. ${lastSetoran.suratNama}`)
+    : '';
   let lastSetorInfo = lastSetoran 
-    ? `\n*Setoran Terakhir:* ${lastSetoran.jenisSetoran} (Juz ${lastSetoran.juz}, QS. ${lastSetoran.suratNama})\n*Nilai:* ${lastSetoran.nilai}\n*Catatan Musyrif:* _"${lastSetoran.catatan || 'Alhamdulillah lancar'}"_`
+    ? `\n*Setoran Terakhir:* ${lastSetoran.jenisSetoran} (${lastSetorMateri})\n*Nilai:* ${lastSetoran.nilai}\n*Catatan Musyrif:* _"${lastSetoran.catatan || 'Alhamdulillah lancar'}"_`
     : `\n*Setoran Terakhir:* Belum ada catatan pekan ini`;
 
   const now = new Date();

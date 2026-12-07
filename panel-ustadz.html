@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-noscroll">
+  <link rel="stylesheet" href="styles.css?v=20261208-1flow">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -233,20 +233,30 @@
       border-color: #047857;
       color: #ffffff;
     }
+    .m-status-btn.active-hadir-nosetor {
+      background: #d97706;
+      border-color: #b45309;
+      color: #ffffff;
+    }
     .m-status-btn.active-izin {
       background: #2563eb;
       border-color: #1d4ed8;
       color: #ffffff;
     }
     .m-status-btn.active-sakit {
-      background: #d97706;
-      border-color: #b45309;
+      background: #ea580c;
+      border-color: #c2410c;
       color: #ffffff;
     }
     .m-status-btn.active-alpa {
       background: #dc2626;
       border-color: #b91c1c;
       color: #ffffff;
+    }
+    .btn-status-chip.active-hadir-nosetor {
+      background: #d97706 !important;
+      border-color: #b45309 !important;
+      color: #ffffff !important;
     }
     .m-pill-hadir { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .m-pill-hadir-nosetor { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
@@ -564,8 +574,8 @@
         </table>
       </div>
 
-      <!-- Sticky Action Bar: Simpan & Kirim Presensi Ustadz -->
-      <div id="absensiSaveBar" class="absensi-save-bar">
+      <!-- Sticky Action Bar: Muncul otomatis hanya jika ada beberapa perubahan belum dikirim -->
+      <div id="absensiSaveBar" class="absensi-save-bar" style="display:none;">
         <div id="absensiDraftInfo" style="font-size:12.5px; color:#475569; font-weight:600;">
           ℹ️ Pilih status kehadiran santri di atas, lalu klik <strong>Simpan &amp; Kirim Absensi</strong>.
         </div>
@@ -838,7 +848,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeModalSetoran()">Batal</button>
-          <button type="submit" class="btn btn-gold" style="font-weight:700;">💾 Simpan &amp; Kirim Setoran</button>
+          <button type="submit" class="btn btn-primary" style="font-weight:800;">💾 Simpan &amp; Kirim Absensi</button>
         </div>
       </form>
     </div>
@@ -882,6 +892,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-ultraclean"></script>
+  <script src="ustadz.js?v=20261208-1flow"></script>
 </body>
 </html>

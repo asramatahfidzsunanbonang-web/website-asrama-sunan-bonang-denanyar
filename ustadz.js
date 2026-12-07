@@ -963,7 +963,7 @@ function renderPresensiTable() {
   if (mobileList) {
     const hintDiv = document.createElement('div');
     hintDiv.style.cssText = 'font-size:11.5px; color:#64748b; padding:2px 4px 4px 4px; font-weight:600;';
-    hintDiv.textContent = '👇 Ketuk nama santri untuk mengisi Hadir/Izin/Sakit/Alpa sekaligus Catat Setoran:';
+    hintDiv.textContent = '👇 Ketuk nama santri → pilih Hadir (isi setoran) atau Izin/Sakit/Tidak Setor/Alpa:';
     mobileList.appendChild(hintDiv);
   }
 
@@ -1023,17 +1023,25 @@ function renderPresensiTable() {
       `;
     }
 
+    const isNonSetorDraft = eff.isDraft && currentStatus !== 'Hadir (Setor)';
+
     let setoranBtnHtml = '';
-    if (setoranRecord) {
+    if (isNonSetorDraft) {
       setoranBtnHtml = `
-        <button type="button" class="btn btn-secondary btn-sm" onclick="editSetoran('${setoranRecord.id}')" title="Koreksi Setoran Santri Ini" style="font-size:11.5px; padding:3px 8px;">
+        <button type="button" id="btnDesktopSaveSingle_${santri.id}" class="btn btn-primary btn-sm" onclick="simpanSingleAbsensi('${santri.id}')" style="font-size:11.5px; padding:5px 10px; font-weight:800;">
+          💾 Simpan &amp; Kirim Absensi
+        </button>
+      `;
+    } else if (setoranRecord) {
+      setoranBtnHtml = `
+        <button type="button" id="btnDesktopSaveSingle_${santri.id}" class="btn btn-secondary btn-sm" onclick="editSetoran('${setoranRecord.id}')" title="Ubah Detail Setoran Santri Ini" style="font-size:11.5px; padding:4px 9px;">
           ✏️ Edit Setoran
         </button>
       `;
     } else {
       setoranBtnHtml = `
-        <button type="button" class="btn btn-gold btn-sm" onclick="quickSetorFromAbsen('${santri.id}')" title="Langsung Catat Setoran Santri Ini" style="font-size:11.5px; padding:4px 10px; font-weight:700;">
-          ➕ Catat Setor
+        <button type="button" id="btnDesktopSaveSingle_${santri.id}" class="btn btn-primary btn-sm" onclick="simpanSingleAbsensi('${santri.id}')" style="display:none; font-size:11.5px; padding:5px 10px; font-weight:800;">
+          💾 Simpan &amp; Kirim Absensi
         </button>
       `;
     }
@@ -1065,7 +1073,9 @@ function renderPresensiTable() {
       <td>
         <div class="quick-status-group">
           <button type="button" data-status="Hadir (Setor)" class="btn-status-chip ${currentStatus === 'Hadir (Setor)' ? 'active-hadir' : ''}" 
-            onclick="quickSetAbsensi('${santri.id}', 'Hadir (Setor)')" title="Set Hadir & Setor">✓ Hadir</button>
+            onclick="pilihStatusHadirSetor('${santri.id}')" title="Klik Hadir untuk langsung mengisi detail setoran">✓ Hadir</button>
+          <button type="button" data-status="Hadir (Tidak Setor)" class="btn-status-chip ${currentStatus === 'Hadir (Tidak Setor)' ? 'active-hadir-nosetor' : ''}" 
+            onclick="quickSetAbsensi('${santri.id}', 'Hadir (Tidak Setor)')" title="Hadir tapi tidak setor">⚡ Hadir Tdk Setor</button>
           <button type="button" data-status="Izin" class="btn-status-chip ${currentStatus === 'Izin' ? 'active-izin' : ''}" 
             onclick="quickSetAbsensi('${santri.id}', 'Izin')" title="Set Izin">✉️ Izin</button>
           <button type="button" data-status="Sakit" class="btn-status-chip ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" 
@@ -1073,15 +1083,6 @@ function renderPresensiTable() {
           <button type="button" data-status="Alpa" class="btn-status-chip ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" 
             onclick="quickSetAbsensi('${santri.id}', 'Alpa')" title="Set Alpa">✕ Alpa</button>
         </div>
-        <select class="form-control" style="font-size:12px; padding:3px 6px; font-weight:600; height:28px;" 
-          id="selectAbsen_${santri.id}"
-          onchange="updateSingleAbsensiStatus('${santri.id}', this.value)">
-          <option value="Hadir (Setor)" ${currentStatus === 'Hadir (Setor)' ? 'selected' : ''}>✓ Hadir & Setor</option>
-          <option value="Hadir (Tidak Setor)" ${currentStatus === 'Hadir (Tidak Setor)' ? 'selected' : ''}>⚡ Hadir Belum Setor</option>
-          <option value="Izin" ${currentStatus === 'Izin' ? 'selected' : ''}>✉️ Izin</option>
-          <option value="Sakit" ${currentStatus === 'Sakit' ? 'selected' : ''}>🏥 Sakit</option>
-          <option value="Alpa" ${currentStatus === 'Alpa' ? 'selected' : ''}>✕ Alpa / Belum Absen</option>
-        </select>
       </td>
       <td>${setoranCellHtml}</td>
       <td>
@@ -1092,7 +1093,7 @@ function renderPresensiTable() {
           oninput="updateSingleAbsensiKeterangan('${santri.id}', this.value)">
       </td>
       <td style="text-align:center; white-space:nowrap;">
-        ${setoranBtnHtml}
+        <span id="desktopAksiWrap_${santri.id}">${setoranBtnHtml}</span>
         <button type="button" class="btn btn-secondary btn-sm" onclick="hapusSingleAbsensi('${santri.id}')" title="Reset Presensi Santri Ini" style="font-size:11.5px; padding:4px 8px; color:var(--danger); margin-left:4px;">
           🗑️
         </button>
@@ -1100,7 +1101,8 @@ function renderPresensiTable() {
     `;
     tbody.appendChild(tr);
 
-    // KARTU MOBILE RAMAH HP (KETUK NAMA MURID -> MUNCUL HADIR/IZIN/SAKIT/ALPA + CATAT SETORAN)
+    // KARTU MOBILE RAMAH HP:
+    // Ketuk nama murid -> 5 status (Hadir -> langsung detail setoran; selain Hadir -> langsung Simpan & Kirim Absensi)
     if (mobileList) {
       const isOpen = UstadzState.expandedMobileSantriId === santri.id;
       const statusPill = getMobileAbsensiStatusPill(currentStatus);
@@ -1108,21 +1110,19 @@ function renderPresensiTable() {
         ? `<span style="font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; white-space:nowrap;">${isJilidSetoran(setoranRecord) ? '📘' : '📖'} Setor</span>`
         : '';
 
+      const showMobileSaveDirect = eff.isDraft || (currentStatus !== 'Hadir (Setor)' && currentStatus !== 'Alpa' && !setoranRecord);
+
       const mobileSetoranBoxHtml = setoranRecord
         ? `
           <div style="background:#ffffff; border:1px solid #bbf7d0; border-radius:10px; padding:10px; margin-bottom:10px;">
             <div style="font-size:11px; font-weight:700; color:#047857; margin-bottom:4px;">✅ Setoran Sesi Ini Tercatat:</div>
             ${setoranCellHtml}
-            <button type="button" class="btn btn-secondary btn-sm" onclick="editSetoran('${setoranRecord.id}')" style="width:100%; margin-top:8px; height:38px; font-weight:700; justify-content:center;">
-              ✏️ Edit Hasil Setoran
+            <button type="button" class="btn btn-secondary btn-sm" onclick="editSetoran('${setoranRecord.id}')" style="width:100%; margin-top:8px; height:36px; font-weight:700; justify-content:center;">
+              ✏️ Edit Detail Setoran
             </button>
           </div>
         `
-        : `
-          <button type="button" class="btn btn-gold" onclick="quickSetorFromAbsen('${santri.id}')" style="width:100%; height:42px; font-weight:800; font-size:13px; justify-content:center; margin-bottom:10px; border-radius:10px;">
-            ➕ Catat Setoran Santri Ini
-          </button>
-        `;
+        : '';
 
       const card = document.createElement('div');
       card.id = `mobileCardAbsen_${santri.id}`;
@@ -1147,17 +1147,25 @@ function renderPresensiTable() {
           </div>
         </button>
         <div class="m-santri-body">
-          <div style="font-size:11.5px; font-weight:700; color:#475569; margin-bottom:6px;">Status Kehadiran:</div>
+          <div style="font-size:11.5px; font-weight:700; color:#475569; margin-bottom:6px;">Pilih Status Kehadiran:</div>
           <div class="m-status-grid">
-            <button type="button" data-status="Hadir (Setor)" class="m-status-btn ${currentStatus === 'Hadir (Setor)' ? 'active-hadir' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Hadir (Setor)')">✓ Hadir</button>
+            <button type="button" data-status="Hadir (Setor)" class="m-status-btn ${currentStatus === 'Hadir (Setor)' ? 'active-hadir' : ''}" onclick="pilihStatusHadirSetor('${santri.id}')" style="grid-column: 1 / -1; padding:11px 10px;">
+              ✓ Hadir &amp; Isi Detail Setoran →
+            </button>
+            <button type="button" data-status="Hadir (Tidak Setor)" class="m-status-btn ${currentStatus === 'Hadir (Tidak Setor)' ? 'active-hadir-nosetor' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Hadir (Tidak Setor)')">⚡ Hadir Tdk Setor</button>
             <button type="button" data-status="Izin" class="m-status-btn ${currentStatus === 'Izin' ? 'active-izin' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Izin')">✉️ Izin</button>
             <button type="button" data-status="Sakit" class="m-status-btn ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Sakit')">🏥 Sakit</button>
             <button type="button" data-status="Alpa" class="m-status-btn ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Alpa')">✕ Alpa</button>
           </div>
           ${mobileSetoranBoxHtml}
-          <div style="display:flex; gap:6px; align-items:center;">
-            <input type="text" id="mobileKetAbsen_${santri.id}" class="form-control" style="flex:1; font-size:13px; height:38px;" placeholder="Catatan / keterangan singkat..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiKeterangan('${santri.id}', this.value)">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="hapusSingleAbsensi('${santri.id}')" title="Reset presensi santri ini" style="height:38px; padding:0 10px; color:var(--danger); flex-shrink:0;">🗑️</button>
+          <div id="mobileNonSetorSaveBox_${santri.id}" style="display:${showMobileSaveDirect ? 'block' : 'none'}; background:#ffffff; border:1.5px solid #a7f3d0; border-radius:10px; padding:10px;">
+            <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+              <input type="text" id="mobileKetAbsen_${santri.id}" class="form-control" style="flex:1; font-size:13px; height:38px;" placeholder="Catatan singkat (opsional)..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiKeterangan('${santri.id}', this.value)">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="hapusSingleAbsensi('${santri.id}')" title="Reset presensi santri ini" style="height:38px; padding:0 10px; color:var(--danger); flex-shrink:0;">🗑️</button>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="simpanSingleAbsensi('${santri.id}')" style="width:100%; height:42px; font-weight:800; font-size:13px; justify-content:center; border-radius:10px;">
+              💾 Simpan &amp; Kirim Absensi
+            </button>
           </div>
         </div>
       `;
@@ -1226,6 +1234,7 @@ function syncUstadzAbsensiRowUI(santriId) {
   const eff = getEffectiveUstadzAbsensiEntry(tanggal, sesi, santriId);
   const chipMap = {
     'Hadir (Setor)': 'active-hadir',
+    'Hadir (Tidak Setor)': 'active-hadir-nosetor',
     'Izin': 'active-izin',
     'Sakit': 'active-sakit',
     'Alpa': 'active-alpa'
@@ -1234,14 +1243,15 @@ function syncUstadzAbsensiRowUI(santriId) {
   const tr = document.getElementById(`rowAbsen_${santriId}`);
   if (tr) {
     tr.classList.toggle('row-draft-unsaved', eff.isDraft);
-    const sel = document.getElementById(`selectAbsen_${santriId}`);
-    if (sel && sel.value !== eff.status) sel.value = eff.status;
-
     tr.querySelectorAll('.btn-status-chip').forEach(btn => {
       const st = btn.getAttribute('data-status');
-      btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-alpa');
+      btn.classList.remove('active-hadir', 'active-hadir-nosetor', 'active-izin', 'active-sakit', 'active-alpa');
       if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
     });
+    const aksiWrap = document.getElementById(`desktopAksiWrap_${santriId}`);
+    if (aksiWrap && eff.isDraft && eff.status !== 'Hadir (Setor)') {
+      aksiWrap.innerHTML = `<button type="button" id="btnDesktopSaveSingle_${santriId}" class="btn btn-primary btn-sm" onclick="simpanSingleAbsensi('${santriId}')" style="font-size:11.5px; padding:5px 10px; font-weight:800;">💾 Simpan &amp; Kirim Absensi</button>`;
+    }
   }
 
   const mCard = document.getElementById(`mobileCardAbsen_${santriId}`);
@@ -1249,7 +1259,7 @@ function syncUstadzAbsensiRowUI(santriId) {
     mCard.classList.toggle('m-card-draft', eff.isDraft);
     mCard.querySelectorAll('.m-status-btn').forEach(btn => {
       const st = btn.getAttribute('data-status');
-      btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-alpa');
+      btn.classList.remove('active-hadir', 'active-hadir-nosetor', 'active-izin', 'active-sakit', 'active-alpa');
       if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
     });
     const pillEl = document.getElementById(`mobileStatusPill_${santriId}`);
@@ -1258,8 +1268,66 @@ function syncUstadzAbsensiRowUI(santriId) {
       pillEl.textContent = p.text;
       pillEl.className = p.cls;
     }
+    const saveBox = document.getElementById(`mobileNonSetorSaveBox_${santriId}`);
+    if (saveBox) {
+      saveBox.style.display = (eff.isDraft && eff.status !== 'Hadir (Setor)') ? 'block' : 'none';
+    }
   }
 }
+
+function pilihStatusHadirSetor(santriId) {
+  const { tanggal, sesi } = getUstadzAbsensiSessionCtx();
+  const existingSetoran = (UstadzState.setoran || []).find(
+    s => s.santriId === santriId && s.tanggal === tanggal && s.sesi === sesi
+  );
+  if (existingSetoran) {
+    editSetoran(existingSetoran.id);
+  } else {
+    openModalSetoran(santriId, false);
+  }
+}
+window.pilihStatusHadirSetor = pilihStatusHadirSetor;
+
+function simpanSingleAbsensi(santriId) {
+  const { tanggal, sesi } = getUstadzAbsensiSessionCtx();
+  const key = `${tanggal}|${sesi}|${santriId}`;
+  const eff = getEffectiveUstadzAbsensiEntry(tanggal, sesi, santriId);
+  const santri = (UstadzState.santri || []).find(s => s.id === santriId);
+  if (!santri) return;
+
+  const dKet = document.getElementById(`ketAbsen_${santriId}`);
+  const mKet = document.getElementById(`mobileKetAbsen_${santriId}`);
+  const ketVal = (mKet && mKet.offsetParent !== null ? mKet.value : (dKet ? dKet.value : eff.keterangan)) || '';
+
+  let record = UstadzState.absensi.find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santriId);
+  if (record) {
+    record.status = eff.status;
+    record.keterangan = ketVal.trim();
+  } else {
+    UstadzState.absensi.push({
+      id: "ABS-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+      tanggal,
+      sesi,
+      santriId: santri.id,
+      santriNama: santri.nama,
+      program: santri.program,
+      halaqah: santri.halaqah,
+      status: eff.status,
+      keterangan: ketVal.trim(),
+      dicatatOleh: UstadzState.selectedUstadz || "Ustadz Pembimbing"
+    });
+  }
+
+  delete ustadzAbsensiDraftMap[key];
+  if (UstadzState.expandedMobileSantriId === santriId) {
+    UstadzState.expandedMobileSantriId = '';
+  }
+
+  saveUstadzStorage();
+  renderPresensiTable();
+  showToast(`✅ Absensi ${santri.nama} (${eff.status}) berhasil disimpan & dikirim!`, "success");
+}
+window.simpanSingleAbsensi = simpanSingleAbsensi;
 
 function recalcUstadzAbsensiStatsUI() {
   const { tanggal, sesi } = getUstadzAbsensiSessionCtx();
@@ -1284,12 +1352,13 @@ function updateUstadzAbsensiSaveBarUI() {
   const btnTop = document.getElementById('btnSimpanAbsensiTop');
   const btnBottom = document.getElementById('btnSimpanAbsensiBottom');
 
-  if (bar) bar.classList.toggle('has-draft', count > 0);
+  if (bar) {
+    bar.style.display = count > 0 ? 'flex' : 'none';
+    bar.classList.toggle('has-draft', count > 0);
+  }
   if (btnBatal) btnBatal.style.display = count > 0 ? 'inline-flex' : 'none';
   if (info) {
-    info.innerHTML = count > 0
-      ? `📝 <strong style="color:#b45309;">${count} perubahan absensi belum disimpan.</strong> Klik <strong>Simpan &amp; Kirim Absensi</strong> setelah selesai mengisi.`
-      : `ℹ️ Pilih status kehadiran santri di atas, lalu klik <strong>Simpan &amp; Kirim Absensi</strong>.`;
+    info.innerHTML = `📝 <strong style="color:#b45309;">${count} absensi belum dikirim.</strong> Klik tombol untuk menyimpan sekaligus.`;
   }
   const labelBtn = count > 0 ? `💾 Simpan & Kirim Absensi (${count})` : `💾 Simpan & Kirim Absensi`;
   if (btnTop) btnTop.textContent = labelBtn;
@@ -2253,11 +2322,16 @@ function simpanSetoran(e) {
     });
   }
 
+  delete ustadzAbsensiDraftMap[`${tgl}|${sesi}|${santri.id}`];
+  if (UstadzState.expandedMobileSantriId === santri.id) {
+    UstadzState.expandedMobileSantriId = '';
+  }
+
   saveUstadzStorage();
   closeModalSetoran();
   renderSetoranTable();
   renderPresensiTable();
-  showToast(`Alhamdulillah! Hasil setoran ${santri.nama} berhasil dicatat.`, "success");
+  showToast(`✅ Alhamdulillah! Absensi Hadir & detail setoran ${santri.nama} berhasil disimpan & dikirim.`, "success");
 }
 
 function editSetoran(id) {

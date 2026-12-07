@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SiTahfidz - Sistem Presensi & Hasil Setoran Hafalan Santri</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261208-scrollfix">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -3692,8 +3692,8 @@
         <h3 class="modal-title" id="modalSetoranTitle">📖 Catat Hasil Setoran Harian Santri</h3>
         <button class="modal-close" onclick="closeModalSetoran()">&times;</button>
       </div>
-      <div class="modal-body">
-        <form id="formSetoran" onsubmit="simpanFormSetoran(event)">
+      <form id="formSetoran" onsubmit="simpanFormSetoran(event)" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;">
+        <div class="modal-body">
           <input type="hidden" id="formSetoranId">
 
           <div class="form-row">
@@ -3782,13 +3782,12 @@
             <label class="form-label">Catatan Tajwid / Evaluasi Musyrif</label>
             <textarea id="formSetoranCatatan" class="form-control" rows="2" placeholder="Contoh: Makhraj kha dan 'ain diperjelas, mad thabi'i konsisten 2 harakat."></textarea>
           </div>
-
-          <div class="modal-footer" style="padding:14px 0 0 0; background:transparent;">
-            <button type="button" class="btn btn-secondary" onclick="closeModalSetoran()">Batal</button>
-            <button type="submit" class="btn btn-primary">💾 Simpan Setoran</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModalSetoran()">Batal</button>
+          <button type="submit" class="btn btn-primary" style="font-weight:700;">💾 Simpan &amp; Kirim Setoran</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -4897,7 +4896,7 @@
         </h3>
         <button type="button" class="btn-close-modal" onclick="closeModalAkunPengurus()">&times;</button>
       </div>
-      <form onsubmit="simpanAkunPengurus(event)">
+      <form onsubmit="simpanAkunPengurus(event)" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;">
         <input type="hidden" id="formPengurusId">
         <div class="modal-body" style="padding:16px 20px;">
           <div class="form-group">
@@ -4989,7 +4988,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261127-v4"></script>
+  <script src="app.js?v=20261208-scrollfix"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

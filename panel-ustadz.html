@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261208-scrollfix">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -502,7 +502,7 @@
         <h3 class="modal-title" id="modalSetoranTitle">📖 Catat Hasil Setoran Harian Santri</h3>
         <button type="button" class="modal-close" onclick="closeModalSetoran()">&times;</button>
       </div>
-      <form id="formSetoran" onsubmit="simpanSetoran(event)">
+      <form id="formSetoran" onsubmit="simpanSetoran(event)" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;">
         <div class="modal-body">
           <input type="hidden" id="formSetoranId">
 
@@ -593,7 +593,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeModalSetoran()">Batal</button>
-          <button type="submit" class="btn btn-gold" style="font-weight:700;">💾 Simpan Hasil Setoran</button>
+          <button type="submit" class="btn btn-gold" style="font-weight:700;">💾 Simpan &amp; Kirim Setoran</button>
         </div>
       </form>
     </div>
@@ -637,6 +637,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261127-v1"></script>
+  <script src="ustadz.js?v=20261208-scrollfix"></script>
 </body>
 </html>

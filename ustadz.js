@@ -1540,12 +1540,23 @@ function openModalSetoran(preselectedSantriId = null) {
   populateSurahDropdown();
   populateJuzDropdown();
 
-  document.getElementById('modalSetoran').classList.add('active');
+  const modal = document.getElementById('modalSetoran');
+  if (modal) {
+    modal.classList.add('active');
+    const modalBody = modal.querySelector('.modal-body');
+    if (modalBody) modalBody.scrollTop = 0;
+  }
+  document.documentElement.classList.add('modal-open');
+  document.body.classList.add('modal-open');
 }
 
 function closeModalSetoran() {
   const modal = document.getElementById('modalSetoran');
   if (modal) modal.classList.remove('active');
+  if (!document.querySelector('.modal-overlay.active')) {
+    document.documentElement.classList.remove('modal-open');
+    document.body.classList.remove('modal-open');
+  }
 }
 
 function populateSurahDropdown() {

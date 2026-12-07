@@ -3329,6 +3329,13 @@ body::before {
 }
 
 /* ================= Modals ================= */
+html.modal-open,
+body.modal-open,
+html:has(.modal-overlay.active),
+body:has(.modal-overlay.active) {
+  overflow: hidden !important;
+}
+
 .modal-overlay {
   display: none;
   position: fixed;
@@ -3340,6 +3347,7 @@ body::before {
   justify-content: center;
   padding: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .modal-overlay.active {
@@ -3355,8 +3363,23 @@ body::before {
   overflow: hidden;
   animation: modalIn 0.25s ease-out;
   max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
+}
+
+.modal-box:not(:has(.modal-body)) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-box > form:has(.modal-body) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .modal-box.modal-lg {
@@ -3375,6 +3398,7 @@ body::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .modal-title {
@@ -3395,7 +3419,10 @@ body::before {
 .modal-body {
   padding: 24px;
   overflow-y: auto;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-footer {
@@ -3406,6 +3433,7 @@ body::before {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 /* Toast */

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-picker">
+  <link rel="stylesheet" href="styles.css?v=20261208-selectfirst">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -308,16 +308,30 @@
 
         </div>
 
-        <!-- Tombol Tampilkan Semua Santri Pondok -->
+        <!-- Petunjuk Ringkas Pemilihan Ustadz -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid #e2e8f0; padding-top:10px;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btnSemuaSantriChip" onclick="pilihMyUstadz('')" style="font-weight:700;">
-            👥 Tampilkan Semua Santri Pondok
-          </button>
           <span style="font-size:11.5px; color:#64748b;">
-            💡 <em>Klik nama Ustadz di atas untuk langsung menyaring santri muridnya saja</em>
+            💡 <em>Daftar santri hanya akan tampil setelah Anda mengklik nama Ustadz / Ustadzah di atas.</em>
           </span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnResetPilihanUstadz" onclick="pilihMyUstadz('')" style="display:none; font-weight:700;">
+            🔄 Ganti / Tutup Ustadz
+          </button>
         </div>
       </div>
+
+      <!-- PROMPT SAAT BELUM MEMILIH USTADZ -->
+      <div id="ustadzSelectPrompt" style="background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border:1.5px dashed #cbd5e1; border-radius:14px; padding:36px 20px; text-align:center; margin-bottom:12px;">
+        <div style="font-size:40px; margin-bottom:10px;">👳‍♂️📖</div>
+        <h3 style="margin:0 0 6px 0; font-size:16px; font-weight:800; color:#0f172a;">
+          Pilih Nama Ustadz / Ustadzah Terlebih Dahulu
+        </h3>
+        <p style="margin:0 auto; max-width:460px; font-size:13px; color:#64748b; line-height:1.55;">
+          Silakan buka <strong>Kelompok Asatidz Binnadzor</strong> atau <strong>Kelompok Asatidz Tahfidz</strong> di atas, lalu klik nama Ustadz / Ustadzah untuk menampilkan daftar santri binaan, absensi harian, dan setoran.
+        </p>
+      </div>
+
+      <!-- AREA KERJA SANTRI (BARU MUNCUL SETELAH NAMA USTADZ DIKLIK) -->
+      <div id="ustadzSantriWorkspace" style="display:none;">
 
       <!-- 2. BAR RINGKAS PENCARIAN, FILTER & AKSI UTAMA -->
       <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
@@ -509,6 +523,8 @@
         </div>
       </div>
 
+      </div> <!-- /#ustadzSantriWorkspace -->
+
     </div>
   </main>
 
@@ -684,6 +700,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-picker"></script>
+  <script src="ustadz.js?v=20261208-selectfirst"></script>
 </body>
 </html>

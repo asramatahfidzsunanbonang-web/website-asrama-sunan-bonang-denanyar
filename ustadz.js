@@ -105,13 +105,9 @@ document.addEventListener('DOMContentLoaded', () => {
   initUstadzHeader();
   initUstadzDropdowns();
   
-  // Load remembered ustadz
-  let savedUstadz = localStorage.getItem('sitahfidz_my_ustadz') || '';
-  if (savedUstadz) {
-    savedUstadz = normalizeHalaqah(savedUstadz);
-    UstadzState.selectedUstadz = savedUstadz;
-    UstadzState.selectedSetoranUstadz = savedUstadz;
-  }
+  // Mulai dalam keadaan bersih: nama santri baru muncul setelah ustadz mengklik namanya
+  UstadzState.selectedUstadz = '';
+  UstadzState.selectedSetoranUstadz = '';
 
   renderUstadzAll();
   autoSelectActiveSesi();
@@ -629,10 +625,10 @@ function renderAbsensiUstadzChips() {
       const count = match ? match.count : 0;
       const iconNotice = (match && match.jenisKelamin === 'P') ? '🧕' : '👳‍♂️';
       notice.style.display = 'inline-flex';
-      notice.innerHTML = `<span>${iconNotice} Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihMyUstadz('')" style="margin-left:8px; background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Tampilkan Semua</button>`;
+      notice.innerHTML = `<span>${iconNotice} Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihMyUstadz('')" style="margin-left:8px; background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Ganti Ustadz</button>`;
     } else {
       notice.style.display = 'inline-flex';
-      notice.innerHTML = `<span>👥 Menampilkan santri${genderFilter === 'L' ? ' Putra' : (genderFilter === 'P' ? ' Putri' : '')} (${totalSantri} Santri). Pilih Asatidz Anda:</span>`;
+      notice.innerHTML = `<span>👆 Pilih nama Ustadz / Ustadzah di bawah untuk menampilkan santri</span>`;
     }
   }
 
@@ -689,44 +685,39 @@ function renderAbsensiUstadzChips() {
     const badgeThf = document.getElementById('badgeCountTahfidz');
     if (badgeThf) badgeThf.textContent = `${tahfidzItems.length} ${unitLabel}`;
 
-    // Jika ada ustadz terpilih aktif, otomatis buka panel kelompoknya
-    if (current) {
-      const isCurrentBnz = binnadzorItems.some(i => i.name === current);
-      if (isCurrentBnz) {
-        ustadzGroupExpanded.binnadzor = true;
-      } else {
-        ustadzGroupExpanded.tahfidz = true;
-      }
-    }
     syncGroupUstadzUI();
   } else if (legacyContainer) {
-    let chipsHtml = `
-      <button type="button" 
-        class="ustadz-chip ${!current ? 'active' : ''}" 
-        onclick="pilihMyUstadz('')"
-        title="Tampilkan semua santri">
-        👥 <strong>Semua Santri</strong> <span class="chip-count">${totalSantri}</span>
-      </button>
-    `;
-    chipsHtml += renderChipButtons(list, 'Halaqah');
-    legacyContainer.innerHTML = chipsHtml;
+    legacyContainer.innerHTML = renderChipButtons(list, 'Halaqah');
   }
+
+  syncUstadzWorkspaceVisibility();
 }
+
+function syncUstadzWorkspaceVisibility() {
+  const hasSelected = Boolean(UstadzState.selectedUstadz);
+  const promptEl = document.getElementById('ustadzSelectPrompt');
+  const workspaceEl = document.getElementById('ustadzSantriWorkspace');
+  const btnReset = document.getElementById('btnResetPilihanUstadz');
+
+  if (promptEl) promptEl.style.display = hasSelected ? 'none' : 'block';
+  if (workspaceEl) workspaceEl.style.display = hasSelected ? 'block' : 'none';
+  if (btnReset) btnReset.style.display = hasSelected ? 'inline-flex' : 'none';
+}
+window.syncUstadzWorkspaceVisibility = syncUstadzWorkspaceVisibility;
 
 function pilihMyUstadz(halaqah) {
   UstadzState.selectedUstadz = halaqah || '';
   UstadzState.selectedSetoranUstadz = halaqah || '';
+  const searchInput = document.getElementById('absensiSearch');
+  if (searchInput) searchInput.value = '';
   if (halaqah) {
-    localStorage.setItem('sitahfidz_my_ustadz', halaqah);
-    const low = halaqah.toLowerCase();
-    if (low.startsWith('kelas') || low.includes('binnadzor')) {
-      ustadzGroupExpanded.binnadzor = true;
-    } else {
-      ustadzGroupExpanded.tahfidz = true;
-    }
+    // Lipat daftar chip ustadz agar daftar santri binaan langsung tampil lega di layar
+    ustadzGroupExpanded.binnadzor = false;
+    ustadzGroupExpanded.tahfidz = false;
   } else {
     localStorage.removeItem('sitahfidz_my_ustadz');
   }
+  syncUstadzWorkspaceVisibility();
   renderAbsensiUstadzChips();
   renderPresensiTable();
   renderSetoranUstadzChips();
@@ -791,12 +782,16 @@ function getFilteredAbsensiSantri() {
   const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
   const selectedUstadz = UstadzState.selectedUstadz || '';
 
+  // Jangan tampilkan daftar santri sebelum nama ustadz diklik
+  if (!selectedUstadz) {
+    return [];
+  }
+
   if (!search) {
     // KONDISI DEFAULT (Cari Kosong): hanya menampilkan santri halaqah binaan beliau sendiri
     return UstadzState.santri
       .filter(s => {
         if (genderFilter && getUstadzSantriGender(s) !== genderFilter) return false;
-        if (!selectedUstadz) return true;
         // 1. Santri terdaftar di halaqah tersebut
         if (isSameHalaqah(s.halaqah, selectedUstadz)) return true;
         // 2. Santri Pasca Tahfidz: tetap di ustadz asal untuk setoran reguler, dan masuk ke Halaqah Pasca Putra/Putri sesuai gender
@@ -855,11 +850,14 @@ function renderPresensiTable() {
   let countAlpa = 0;
 
   if (filteredSantri.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="padding:28px 16px; text-align:center;">
-      <div style="font-size:26px; margin-bottom:8px;">🔍</div>
-      <div style="font-weight:700; color:#334155;">Tidak ada santri yang sesuai filter.</div>
-      <div style="font-size:12px; color:#64748b; margin-top:4px;">Klik chip "👥 Semua Santri" atau pilih nama Anda di atas.</div>
-    </td></tr>`;
+    const emptyMsg = !UstadzState.selectedUstadz
+      ? `<div style="font-size:26px; margin-bottom:8px;">👳‍♂️</div>
+         <div style="font-weight:700; color:#334155;">Silakan pilih nama Ustadz / Ustadzah terlebih dahulu.</div>
+         <div style="font-size:12px; color:#64748b; margin-top:4px;">Daftar santri akan langsung muncul setelah Anda mengklik nama Ustadz pembimbing di atas.</div>`
+      : `<div style="font-size:26px; margin-bottom:8px;">🔍</div>
+         <div style="font-weight:700; color:#334155;">Tidak ada santri yang sesuai filter.</div>
+         <div style="font-size:12px; color:#64748b; margin-top:4px;">Kosongkan kolom pencarian atau pilih nama Ustadz lain di atas.</div>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="padding:28px 16px; text-align:center;">${emptyMsg}</td></tr>`;
     updateAbsensiStats(0, 0, 0, 0, 0);
     updateSelectedAbsensiUI();
     return;
@@ -1436,6 +1434,15 @@ function renderSetoranTable() {
   const tbody = document.getElementById('tableSetoranBody');
   if (!tbody) return;
   tbody.innerHTML = '';
+
+  if (!selectedUstadz) {
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-state" style="padding:28px 16px; text-align:center;">
+      <div style="font-size:26px; margin-bottom:8px;">👳‍♂️</div>
+      <div style="font-weight:700; color:#334155;">Pilih nama Ustadz / Ustadzah di atas untuk melihat riwayat setoran santri binaan.</div>
+    </td></tr>`;
+    updateSelectedSetoranUI();
+    return;
+  }
 
   let filtered = [...UstadzState.setoran].filter(item => {
     const santriObj = UstadzState.santri.find(s => s.id === item.santriId);

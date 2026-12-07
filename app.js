@@ -824,6 +824,16 @@ function toggleNavGroup(groupName) {
 }
 window.toggleNavGroup = toggleNavGroup;
 
+function switchLaporanSubpage(page) {
+  const rekapEl = document.getElementById('viewLaporanRekap');
+  const backupEl = document.getElementById('viewLaporanBackup');
+  const isBackup = page === 'backup';
+  if (rekapEl) rekapEl.style.display = isBackup ? 'none' : 'block';
+  if (backupEl) backupEl.style.display = isBackup ? 'block' : 'none';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.switchLaporanSubpage = switchLaporanSubpage;
+
 function kembaliKeMenuAdmin() {
   switchTab('dashboard');
 }
@@ -2631,6 +2641,36 @@ function switchSubTabUstadz(mode) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+let modeRiwayatUstadz = 'tanggal'; // 'tanggal' | 'nama'
+let expandedRiwayatUstadzGroupKey = '';
+
+function setModeRiwayatUstadz(mode) {
+  modeRiwayatUstadz = mode === 'nama' ? 'nama' : 'tanggal';
+  expandedRiwayatUstadzGroupKey = '';
+  const btnTgl = document.getElementById('btnGroupRiwayatTanggal');
+  const btnNama = document.getElementById('btnGroupRiwayatNama');
+  if (btnTgl) {
+    btnTgl.className = modeRiwayatUstadz === 'tanggal' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+    btnTgl.style.background = modeRiwayatUstadz === 'tanggal' ? '' : 'transparent';
+    btnTgl.style.border = modeRiwayatUstadz === 'tanggal' ? '' : 'none';
+    btnTgl.style.color = modeRiwayatUstadz === 'tanggal' ? '' : '#475569';
+  }
+  if (btnNama) {
+    btnNama.className = modeRiwayatUstadz === 'nama' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+    btnNama.style.background = modeRiwayatUstadz === 'nama' ? '' : 'transparent';
+    btnNama.style.border = modeRiwayatUstadz === 'nama' ? '' : 'none';
+    btnNama.style.color = modeRiwayatUstadz === 'nama' ? '' : '#475569';
+  }
+  renderRiwayatAbsensiUstadzTable();
+}
+window.setModeRiwayatUstadz = setModeRiwayatUstadz;
+
+function toggleRiwayatUstadzGroup(groupKey) {
+  expandedRiwayatUstadzGroupKey = expandedRiwayatUstadzGroupKey === groupKey ? '' : groupKey;
+  renderRiwayatAbsensiUstadzTable();
+}
+window.toggleRiwayatUstadzGroup = toggleRiwayatUstadzGroup;
+
 function resetFilterRiwayatUstadz() {
   const s = document.getElementById('riwayatUstadzSearch');
   const t = document.getElementById('riwayatUstadzTanggal');
@@ -2643,9 +2683,9 @@ function resetFilterRiwayatUstadz() {
 window.resetFilterRiwayatUstadz = resetFilterRiwayatUstadz;
 
 function renderRiwayatAbsensiUstadzTable() {
-  const tbody = document.getElementById('tableRiwayatAbsensiUstadzBody');
-  if (!tbody) return;
-  tbody.innerHTML = '';
+  const container = document.getElementById('riwayatAbsensiUstadzGroups');
+  if (!container) return;
+  container.innerHTML = '';
 
   const search = (document.getElementById('riwayatUstadzSearch')?.value || '').trim().toLowerCase();
   const filterTgl = document.getElementById('riwayatUstadzTanggal')?.value || '';
@@ -2670,42 +2710,89 @@ function renderRiwayatAbsensiUstadzTable() {
   });
 
   if (records.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-state" style="padding:28px 16px; text-align:center;">
+    container.innerHTML = `<div style="padding:28px 16px; text-align:center; background:#f8fafc; border:1.5px dashed #cbd5e1; border-radius:12px;">
       <div style="font-size:26px; margin-bottom:6px;">📜</div>
       <div style="font-weight:700; color:#334155;">Belum ada riwayat absen harian Asatidz untuk filter ini.</div>
-    </td></tr>`;
+    </div>`;
     return;
   }
 
-  records.forEach((r, idx) => {
+  // Kelompokkan berdasarkan Tanggal atau Nama Asatidz
+  const groupMap = new Map();
+  records.forEach(r => {
     const ustObj = ustadzList.find(u => u.id === r.ustadzId);
-    const namaUst = r.ustadzNama || (ustObj ? ustObj.nama : '-');
+    const namaUst = r.ustadzNama || (ustObj ? ustObj.nama : 'Ustadz');
     const halaqah = r.halaqah || (ustObj ? (ustObj.halaqah || ustObj.tugasHalaqah || '-') : '-');
-    const pill = getMobileUstadzStatusPill(r.status);
-    const extraParts = [];
-    if (r.badal) extraParts.push(`Badal: ${escapeHtml(r.badal)}`);
-    if (r.keterangan) extraParts.push(escapeHtml(r.keterangan));
 
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${idx + 1}</td>
-      <td>
-        <strong>${formatTanggalIndo(r.tanggal)}</strong>
-        <div style="font-size:11px; color:#64748b;">${escapeHtml(r.sesi || '-')}</div>
-      </td>
-      <td><strong>${escapeHtml(namaUst)}</strong></td>
-      <td style="font-size:12px;">${escapeHtml(halaqah)}</td>
-      <td>
-        <span class="${pill.cls}" style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap;">${pill.text}</span>
-      </td>
-      <td style="font-size:12px; color:#475569;">${extraParts.length ? extraParts.join(' • ') : '-'}</td>
-      <td style="text-align:center;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="hapusRiwayatAbsensiUstadzById('${escapeHtml(r.id)}')" style="color:var(--danger); border-color:#fecaca; background:#fef2f2; font-size:11.5px; padding:4px 9px;" title="Hapus catatan absen ini">
-          🗑️ Hapus
-        </button>
-      </td>
+    const key = modeRiwayatUstadz === 'nama' ? (r.ustadzId || namaUst) : (r.tanggal || 'Tanpa Tanggal');
+    if (!groupMap.has(key)) {
+      groupMap.set(key, {
+        key,
+        title: modeRiwayatUstadz === 'nama' ? `👳‍♂️ ${namaUst}` : `📅 ${formatTanggalIndo(r.tanggal)}`,
+        subtitle: modeRiwayatUstadz === 'nama' ? halaqah : '',
+        items: []
+      });
+    }
+    groupMap.get(key).items.push({ ...r, _namaUst: namaUst, _halaqah: halaqah });
+  });
+
+  const groups = Array.from(groupMap.values());
+  if (modeRiwayatUstadz === 'nama') {
+    groups.sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  groups.forEach(grp => {
+    const isOpen = expandedRiwayatUstadzGroupKey === grp.key;
+    const cHadir = grp.items.filter(x => x.status === 'Hadir').length;
+    const cLain = grp.items.length - cHadir;
+
+    const rowsHtml = grp.items.map(r => {
+      const pill = getMobileUstadzStatusPill(r.status);
+      const extraParts = [];
+      if (r.badal) extraParts.push(`Badal: ${escapeHtml(r.badal)}`);
+      if (r.keterangan) extraParts.push(escapeHtml(r.keterangan));
+      const mainLabel = modeRiwayatUstadz === 'nama'
+        ? `<strong>${formatTanggalIndo(r.tanggal)}</strong> • <span style="color:#64748b;">${escapeHtml((r.sesi || '-').split('(')[0].trim())}</span>`
+        : `<strong>${escapeHtml(r._namaUst)}</strong> <span style="font-size:11px; color:#64748b;">(${escapeHtml((r.sesi || '-').split('(')[0].trim())})</span>`;
+      const subLabel = modeRiwayatUstadz === 'nama'
+        ? (extraParts.length ? extraParts.join(' • ') : '')
+        : `${escapeHtml(r._halaqah)}${extraParts.length ? ' • ' + extraParts.join(' • ') : ''}`;
+
+      return `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:10px; flex-wrap:wrap;">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:12.5px; color:#0f172a; word-break:break-word;">${mainLabel}</div>
+            ${subLabel ? `<div style="font-size:11px; color:#64748b; margin-top:2px; word-break:break-word;">${subLabel}</div>` : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span class="${pill.cls}" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap;">${pill.text}</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="hapusRiwayatAbsensiUstadzById('${escapeHtml(r.id)}')" style="padding:3px 8px; font-size:11.5px; color:var(--danger); border-color:#fecaca; background:#fef2f2;" title="Hapus catatan ini">
+              🗑️
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const card = document.createElement('div');
+    card.style.cssText = `background:#fff; border:1.5px solid ${isOpen ? '#3b82f6' : '#e2e8f0'}; border-radius:12px; overflow:hidden;`;
+    card.innerHTML = `
+      <button type="button" onclick="toggleRiwayatUstadzGroup('${escapeHtml(grp.key)}')" style="width:100%; background:${isOpen ? '#eff6ff' : '#ffffff'}; border:none; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; cursor:pointer; font-family:inherit;">
+        <div style="min-width:0; flex:1;">
+          <div style="font-size:13.5px; font-weight:800; color:#0f172a; word-break:break-word;">${escapeHtml(grp.title)}</div>
+          ${grp.subtitle ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">${escapeHtml(grp.subtitle)}</div>` : ''}
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
+          <span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#166534;">${cHadir} Hadir</span>
+          ${cLain > 0 ? `<span style="font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:#fef3c7; color:#92400e;">${cLain} Lainnya</span>` : ''}
+          <span style="font-size:12px; color:#64748b; margin-left:2px;">${isOpen ? '▴' : '▾'}</span>
+        </div>
+      </button>
+      <div style="display:${isOpen ? 'flex' : 'none'}; flex-direction:column; gap:6px; padding:10px 12px; background:#f8fafc; border-top:1px dashed #cbd5e1;">
+        ${rowsHtml}
+      </div>
     `;
-    tbody.appendChild(tr);
+    container.appendChild(card);
   });
 }
 window.renderRiwayatAbsensiUstadzTable = renderRiwayatAbsensiUstadzTable;

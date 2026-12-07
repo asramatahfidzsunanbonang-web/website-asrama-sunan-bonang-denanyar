@@ -980,7 +980,7 @@
 
             <!-- ================= HALAMAN 3: RIWAYAT ABSEN HARIAN ASATIDZ ================= -->
             <div id="viewUstadzRiwayat" style="display:none;">
-              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border:1.5px solid #bfdbfe; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border:1.5px solid #bfdbfe; border-radius:12px; padding:10px 14px; margin-bottom:12px;">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="switchSubTabUstadz('harian')" style="height:36px; padding:0 12px; font-weight:800; background:#ffffff; color:#1e40af; border:1.5px solid #93c5fd; border-radius:9px;">
                     ← Kembali ke Absen Harian
@@ -989,19 +989,20 @@
                 </div>
               </div>
 
-              <div class="filter-bar" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:14px;">
-                <div class="form-group" style="margin-bottom:0; flex:1 1 180px;">
-                  <label class="form-label" style="margin-bottom:3px;">Cari Ustadz / Halaqah</label>
-                  <input type="text" id="riwayatUstadzSearch" class="form-control" placeholder="Ketik nama Ustadz..." oninput="renderRiwayatAbsensiUstadzTable()">
+              <!-- Switch Pengelompokan: Per Tanggal atau Per Nama Asatidz -->
+              <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px;">
+                <div style="display:inline-flex; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:10px; padding:3px; gap:4px;">
+                  <button type="button" id="btnGroupRiwayatTanggal" class="btn btn-sm btn-primary" onclick="setModeRiwayatUstadz('tanggal')" style="border-radius:8px; font-weight:700; height:34px;">
+                    📅 Per Tanggal
+                  </button>
+                  <button type="button" id="btnGroupRiwayatNama" class="btn btn-sm btn-secondary" onclick="setModeRiwayatUstadz('nama')" style="border-radius:8px; font-weight:700; height:34px; border:none; background:transparent; color:#475569;">
+                    👳‍♂️ Per Nama Asatidz
+                  </button>
                 </div>
-                <div class="form-group" style="margin-bottom:0; flex:0 1 165px;">
-                  <label class="form-label" style="margin-bottom:3px;">Filter Tanggal (Opsional)</label>
-                  <input type="date" id="riwayatUstadzTanggal" class="form-control" onchange="renderRiwayatAbsensiUstadzTable()">
-                </div>
-                <div class="form-group" style="margin-bottom:0; flex:0 1 160px;">
-                  <label class="form-label" style="margin-bottom:3px;">Status</label>
-                  <select id="riwayatUstadzStatus" class="form-control" onchange="renderRiwayatAbsensiUstadzTable()">
-                    <option value="">Semua Status</option>
+                <div style="display:flex; gap:6px; align-items:center; flex:1 1 220px; max-width:420px;">
+                  <input type="text" id="riwayatUstadzSearch" class="form-control" placeholder="🔍 Cari nama Ustadz..." oninput="renderRiwayatAbsensiUstadzTable()" style="height:36px; flex:1;">
+                  <select id="riwayatUstadzStatus" class="form-control" onchange="renderRiwayatAbsensiUstadzTable()" style="height:36px; width:auto; max-width:130px;">
+                    <option value="">Semua</option>
                     <option value="Hadir">✓ Hadir</option>
                     <option value="Izin">✉️ Izin</option>
                     <option value="Sakit">🏥 Sakit</option>
@@ -1009,28 +1010,12 @@
                     <option value="Alpa">✕ Alpa</option>
                   </select>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="resetFilterRiwayatUstadz()" style="height:38px; font-weight:700;">
-                  🔄 Reset Filter
-                </button>
+                <input type="date" id="riwayatUstadzTanggal" class="form-control" onchange="renderRiwayatAbsensiUstadzTable()" style="display:none;">
               </div>
 
-              <div class="table-responsive">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th style="width:40px;">No</th>
-                      <th>Tanggal &amp; Sesi</th>
-                      <th>Nama Ustadz / Ustadzah</th>
-                      <th>Tugas Halaqah</th>
-                      <th>Status</th>
-                      <th>Pengganti / Catatan</th>
-                      <th style="width:76px; text-align:center;">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tableRiwayatAbsensiUstadzBody">
-                    <!-- Dynamic -->
-                  </tbody>
-                </table>
+              <!-- Daftar Grup Accordion Riwayat Absen Asatidz (Per Tanggal / Per Nama) -->
+              <div id="riwayatAbsensiUstadzGroups" style="display:flex; flex-direction:column; gap:10px;">
+                <!-- Dynamic grouped accordion cards -->
               </div>
             </div>
 
@@ -1237,73 +1222,47 @@
       <section id="pane-ujian" class="tab-pane">
         <div class="panel-box">
           <div class="panel-header">
-            <h3 class="panel-title"><span>📝</span> Ujian Semester & Perombakan Kelas</h3>
-            <div class="panel-actions">
-              <button class="btn btn-secondary btn-sm" onclick="eksporUjianExcel()">
-                📥 Ekspor Excel (.xlsx)
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="triggerImportUjianExcel()">
-                📤 Impor Excel
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="unduhTemplateUjianExcel()">
-                📄 Template Excel
-              </button>
+            <h3 class="panel-title"><span>📝</span> Ujian &amp; Perombakan Kelas</h3>
+            <div class="panel-actions" style="width:auto;">
               <input type="file" id="fileInputUjianExcel" accept=".xlsx, .xls, .csv" style="display:none;" onchange="prosesImportUjianExcel(event)">
-              <button class="btn btn-secondary btn-sm" onclick="cetakBeritaAcaraPerombakan()">
-                🖨️ Cetak Berita Acara
+              <button class="btn btn-primary btn-sm" onclick="openModalInputUjian()" style="font-weight:700;">
+                ➕ Input Nilai
               </button>
-              <button class="btn btn-primary btn-sm" onclick="openModalInputUjian()">
-                ➕ Input Nilai Ujian
-              </button>
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMoreUjian')">
+                  ⚙️ Opsi ▾
+                </button>
+                <div id="menuMoreUjian" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); terapkanSemuaRekomendasiPerombakan()" style="color:#15803d; font-weight:700;">⚡ Terapkan Semua Rekomendasi</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); terapkanPerombakanKelasTerpilih()" style="color:#0369a1; font-weight:700;">💾 Simpan Perombakan Kelas</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); cetakBeritaAcaraPerombakan()">🖨️ Cetak Berita Acara</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporUjianExcel()">📥 Ekspor Excel (.xlsx)</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportUjianExcel()">📤 Impor Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplateUjianExcel()">📄 Template Excel</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="panel-body">
-            <!-- Sub-tab Switcher -->
-            <div style="display:flex; gap:10px; margin-bottom:18px; border-bottom:2px solid #e2e8f0; padding-bottom:8px;">
-              <button type="button" id="subTabBtnUjianBinnadzor" class="btn btn-sm btn-primary" onclick="switchSubTabUjian('binnadzor')">
-                📘 1. Ujian Semester Binnadzor & Perombakan Kelas
+            <!-- Sub-tab Switcher Ringkas -->
+            <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
+              <button type="button" id="subTabBtnUjianBinnadzor" class="btn btn-sm btn-primary" onclick="switchSubTabUjian('binnadzor')" style="font-weight:700;">
+                📘 Binnadzor &amp; Perombakan Kelas
               </button>
-              <button type="button" id="subTabBtnUjianTahfidz" class="btn btn-sm btn-secondary" onclick="switchSubTabUjian('tahfidz')">
-                📗 2. Ujian Tasmi' Semester Tahfidz
+              <button type="button" id="subTabBtnUjianTahfidz" class="btn btn-sm btn-secondary" onclick="switchSubTabUjian('tahfidz')" style="font-weight:700;">
+                📗 Ujian Tasmi' Tahfidz
               </button>
             </div>
 
             <!-- VIEW 1: UJIAN BINNADZOR & PEROMBAKAN KELAS -->
             <div id="viewUjianBinnadzor">
-              <!-- Info Box Panduan Perombakan -->
-              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px 16px; margin-bottom:16px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                  <div>
-                    <h4 style="margin:0 0 4px 0; font-size:13.5px; color:#166534; font-weight:700;">
-                      🔄 Sistem Evaluasi Semester & Perombakan Kelas Binnadzor
-                    </h4>
-                    <p style="margin:0; font-size:12px; color:#374151; line-height:1.5;">
-                      Setiap akhir semester, santri Binnadzor diuji kemahiran membaca Al-Qur'an (Makhraj 25%, Tajwid 30%, Fashahah 25%, Hafalan Juz 28-30 20%). Hasil nilai menentukan rekomendasi penempatan kelas baru:
-                      <span style="font-weight:600; color:#15803d;">≥90: Kelas A / Program Maqbul</span> • 
-                      <span style="font-weight:600; color:#0369a1;">80-89: Kelas B</span> • 
-                      <span style="font-weight:600; color:#d97706;">70-79: Kelas C</span> • 
-                      <span style="font-weight:600; color:#4b5563;">60-69: Kelas D</span> • 
-                      <span style="font-weight:600; color:#b91c1c;">&lt;60: Kelas E</span>.
-                    </p>
-                  </div>
-                  <div style="display:flex; gap:8px;">
-                    <button class="btn btn-success btn-sm" onclick="terapkanSemuaRekomendasiPerombakan()" style="background:#15803d; border-color:#15803d; font-weight:700;">
-                      ⚡ Terapkan Semua Rekomendasi (1-Klik)
-                    </button>
-                    <button class="btn btn-primary btn-sm" onclick="terapkanPerombakanKelasTerpilih()">
-                      💾 Simpan Perombakan Kelas
-                    </button>
-                  </div>
-                </div>
-              </div>
-
               <!-- Filter Bar Binnadzor -->
               <div class="filter-bar">
-                <input type="text" id="ujianBinnadzorSearch" class="search-input" placeholder="Cari nama santri, NIS, kelas..." oninput="renderUjianBinnadzorTable()">
+                <input type="text" id="ujianBinnadzorSearch" class="search-input" placeholder="🔍 Cari nama santri, NIS, kelas..." oninput="renderUjianBinnadzorTable()">
                 <select id="ujianBinnadzorFilterGender" class="gender-filter-select" onchange="renderUjianBinnadzorTable()">
-                  <option value="">👥 Semua (Putra &amp; Putri)</option>
-                  <option value="L">👳 Santri Putra (L)</option>
-                  <option value="P">🧕 Santri Putri (P)</option>
+                  <option value="">👥 Semua</option>
+                  <option value="L">👳 Putra</option>
+                  <option value="P">🧕 Putri</option>
                 </select>
                 <select id="ujianBinnadzorFilterSemester" onchange="renderUjianBinnadzorTable()">
                   <option value="Semester Ganjil">Semester Ganjil</option>
@@ -1314,7 +1273,7 @@
                   <option value="2025/2026">T.A. 2025/2026</option>
                 </select>
                 <select id="ujianBinnadzorFilterKelas" onchange="renderUjianBinnadzorTable()">
-                  <option value="">Semua Kelas Binnadzor</option>
+                  <option value="">Semua Kelas</option>
                 </select>
               </div>
 
@@ -1351,15 +1310,6 @@
 
             <!-- VIEW 2: UJIAN TASMI' SEMESTER TAHFIDZ -->
             <div id="viewUjianTahfidz" style="display:none;">
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px; margin-bottom:16px;">
-                <h4 style="margin:0 0 4px 0; font-size:13.5px; color:#0f172a; font-weight:700;">
-                  👑 Ujian Tasmi' Semester & Evaluasi Mutqin 30 Juz
-                </h4>
-                <p style="margin:0; font-size:12px; color:#475569; line-height:1.5;">
-                  Santri Program Tahfidz menempuh Ujian Tasmi' Akhir Semester sekali duduk untuk menguji ketahanan hafalan, kelancaran bil-ghaib, waqaf ibtida, serta fashahah tajwid.
-                </p>
-              </div>
-
               <!-- Filter Bar Tahfidz -->
               <div class="filter-bar">
                 <input type="text" id="ujianTahfidzSearch" class="search-input" placeholder="Cari santri tahfidz, NIS, halaqah..." oninput="renderUjianTahfidzTable()">
@@ -1418,62 +1368,31 @@
       <section id="pane-wisuda" class="tab-pane">
         <div class="panel-box">
           <div class="panel-header">
-            <h3 class="panel-title"><span>🎓</span> Sidang Tes Maqbul, Wisuda & Monitoring Kelas Pasca Tahfidz</h3>
+            <h3 class="panel-title"><span>🎓</span> Wisuda &amp; Pasca Tahfidz</h3>
+            <div class="panel-actions" style="width:auto;">
+              <select id="wisudaFilterGender" class="form-control gender-filter-select" style="width:auto; min-width:120px; padding:5px 10px; font-size:12px;" onchange="renderWisudaTables()">
+                <option value="">👥 Semua</option>
+                <option value="L">👳 Putra</option>
+                <option value="P">🧕 Putri</option>
+              </select>
+            </div>
           </div>
           <div class="panel-body">
-            <div class="binnadzor-track-card" style="margin-bottom:20px;">
-              <h4 style="font-size:14px; font-weight:700; color:#0369a1; margin-bottom:6px;">
-                📜 Alur Kurikulum Binnadzor, Tes Maqbul & Promosi ke Tahfidz
-              </h4>
-              <p style="font-size:12.5px; color:#334155; line-height:1.6;">
-                Program <strong>Binnadzor</strong> adalah gerbang awal santri yang dikelompokkan dalam <strong>Kelas A s.d. E (A1, A2, B1, B2... dst.)</strong> di bawah bimbingan Asatidz per kelas. Santri menempuh target fashahah bacaan Al-Qur'an 30 Juz, hafalan <strong>Juz 28, 29, 30</strong>, serta <strong>Surat Pilihan / Surat Penting (Yasin, Ar-Rahman, Al-Waqi'ah, Al-Mulk)</strong>.
-              </p>
-              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:10px;">
-                <div style="background:#fff; border:1px solid #bae6fd; border-radius:8px; padding:10px;">
-                  <strong style="color:#0284c7; font-size:12.5px;">1. Kelas Binnadzor (A-E)</strong>
-                  <p style="font-size:11.5px; color:#475569; margin-top:3px;">Fokus bacaan fashih 30 juz, hafalan Juz 28-30 & Surat Pilihan.</p>
-                </div>
-                <div style="background:#fff; border:1px solid #fed7aa; border-radius:8px; padding:10px;">
-                  <strong style="color:#ea580c; font-size:12.5px;">2. Tes Maqbul (Tiap 3 Bulan)</strong>
-                  <p style="font-size:11.5px; color:#475569; margin-top:3px;">Sidang evaluasi triwulanan bagi yang bacaannya bagus & hafalannya tuntas.</p>
-                </div>
-                <div style="background:#fff; border:1px solid #fde68a; border-radius:8px; padding:10px;">
-                  <strong style="color:#b45309; font-size:12.5px;">3. Program Maqbul</strong>
-                  <p style="font-size:11.5px; color:#475569; margin-top:3px;">Kelas persiapan intensif pra-tahfidz sambil menanti wisuda.</p>
-                </div>
-                <div style="background:#fff; border:1px solid #bbf7d0; border-radius:8px; padding:10px;">
-                  <strong style="color:#166534; font-size:12.5px;">4. Wisuda → Halaqah Tahfidz</strong>
-                  <p style="font-size:11.5px; color:#475569; margin-top:3px;">Lulus wisuda & resmi masuk Tahfidz 30 Juz per Halaqah Ustadz.</p>
-                </div>
-                <div style="background:#fff; border:1px solid #fef08a; border-radius:8px; padding:10px;">
-                  <strong style="color:#854d0e; font-size:12.5px;">5. Kelas Pasca Tahfidz (👑)</strong>
-                  <p style="font-size:11.5px; color:#475569; margin-top:3px;">Khatam 30 Juz, wisuda tahfidz, dibina per Ustadz Pengampu fokus Tasmi' & Sanad.</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- SWITCHER PANEL KHUSUS MENU WISUDA & PASCA TAHFIDZ (4 PANEL) -->
-            <div class="wisuda-panel-tabs" style="display:flex; gap:8px; margin-bottom:20px; border-bottom:2px solid #e2e8f0; padding-bottom:12px; overflow-x:auto; flex-wrap:wrap;">
-              <button type="button" id="tabBtnWisudaBinnadzor" class="btn btn-sm btn-primary" onclick="switchWisudaPanel('binnadzor')" style="font-weight:700; display:flex; align-items:center; gap:6px; background:#0284c7; border-color:#0284c7; color:#ffffff;">
-                <span>📘</span> 1. Binnadzor <span id="badgeWisudaBinnadzor" class="chip-count" style="background:rgba(255,255,255,0.3); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
+            <!-- SWITCHER RINGKAS 4 TAHAP WISUDA -->
+            <div class="wisuda-panel-tabs" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:16px;">
+              <button type="button" id="tabBtnWisudaBinnadzor" class="btn btn-sm btn-primary" onclick="switchWisudaPanel('binnadzor')" style="font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px; background:#0284c7; border-color:#0284c7; color:#ffffff; height:38px;">
+                <span>📘 Binnadzor</span> <span id="badgeWisudaBinnadzor" class="chip-count" style="background:rgba(255,255,255,0.3); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
               </button>
-              <button type="button" id="tabBtnWisudaMaqbul" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('maqbul')" style="font-weight:700; display:flex; align-items:center; gap:6px;">
-                <span>🌟</span> 2. Program Maqbul (Siap Wisuda Binnadzor) <span id="badgeWisudaMaqbul" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
+              <button type="button" id="tabBtnWisudaMaqbul" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('maqbul')" style="font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px;">
+                <span>🌟 Maqbul</span> <span id="badgeWisudaMaqbul" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
               </button>
-              <button type="button" id="tabBtnWisudaTahfidz" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('tahfidz')" style="font-weight:700; display:flex; align-items:center; gap:6px;">
-                <span>🕌</span> 3. Tahfidz <span id="badgeWisudaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
+              <button type="button" id="tabBtnWisudaTahfidz" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('tahfidz')" style="font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px;">
+                <span>🕌 Tahfidz</span> <span id="badgeWisudaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
               </button>
-              <button type="button" id="tabBtnWisudaPascaTahfidz" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('pasca-tahfidz')" style="font-weight:700; display:flex; align-items:center; gap:6px;">
-                <span>⭐</span> 4. Pasca Tahfidz <span id="badgeWisudaPascaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
+              <button type="button" id="tabBtnWisudaPascaTahfidz" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('pasca-tahfidz')" style="font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px;">
+                <span>⭐ Pasca</span> <span id="badgeWisudaPascaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
               </button>
-              <button type="button" id="tabBtnWisudaSemua" class="btn btn-sm btn-outline-secondary" onclick="switchWisudaPanel('semua')" style="font-weight:600; font-size:11.5px; margin-left:auto;">
-                🌐 Tampilkan Semua
-              </button>
-              <select id="wisudaFilterGender" class="form-control gender-filter-select" style="width:auto; padding:5px 10px; font-size:12px;" onchange="renderWisudaTables()">
-                <option value="">👥 Semua (Putra &amp; Putri)</option>
-                <option value="L">👳 Santri Putra (L)</option>
-                <option value="P">🧕 Santri Putri (P)</option>
-              </select>
+              <button type="button" id="tabBtnWisudaSemua" style="display:none;" onclick="switchWisudaPanel('semua')">Semua</button>
             </div>
 
             <!-- SUB-PANEL 1: SIDANG TES MAQBUL BINNADZOR -->
@@ -1630,35 +1549,36 @@
       <section id="pane-mutabaah" class="tab-pane">
         <div class="panel-box">
           <div class="panel-header">
-            <h3 class="panel-title"><span>🗺️</span> Peta Hafalan Santri (Visual 30 Juz)</h3>
-            <div class="panel-actions">
-              <button class="btn btn-outline-primary btn-sm" onclick="bukaPortalWaliSantriTerpilih()">
-                🌐 Buka Portal Wali
+            <h3 class="panel-title"><span>🗺️</span> Peta Hafalan 30 Juz</h3>
+            <div class="panel-actions" style="width:auto;">
+              <button class="btn btn-whatsapp btn-sm" onclick="kirimLaporanWhatsAppSantri()" style="font-weight:700;">
+                📱 WA Wali
               </button>
-              <button class="btn btn-secondary btn-sm" onclick="salinLinkPortalWali()">
-                🔗 Salin Link Pantauan
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="cetakKartuMutabaah()">
-                🖨️ Cetak Peta Hafalan
-              </button>
-              <button class="btn btn-whatsapp btn-sm" onclick="kirimLaporanWhatsAppSantri()">
-                📱 Kirim ke WA Wali Santri
-              </button>
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMoreMutabaah')">
+                  ⚙️ Opsi ▾
+                </button>
+                <div id="menuMoreMutabaah" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); bukaPortalWaliSantriTerpilih()">🌐 Buka Portal Wali</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); salinLinkPortalWali()">🔗 Salin Link Pantauan</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); cetakKartuMutabaah()">🖨️ Cetak Peta Hafalan</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="panel-body">
             <!-- Selector Santri -->
-            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:20px;">
-              <div class="form-group" style="min-width:190px; margin-bottom:0;">
-                <label class="form-label">Filter Putra / Putri:</label>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;">
+              <div class="form-group" style="min-width:140px; margin-bottom:0;">
+                <label class="form-label">Putra / Putri</label>
                 <select id="mutabaahFilterGender" class="form-control gender-filter-select" onchange="renderMutabaahTab()">
-                  <option value="">👥 Semua (Putra &amp; Putri)</option>
-                  <option value="L">👳 Santri Putra (L)</option>
-                  <option value="P">🧕 Santri Putri (P)</option>
+                  <option value="">👥 Semua</option>
+                  <option value="L">👳 Putra</option>
+                  <option value="P">🧕 Putri</option>
                 </select>
               </div>
-              <div class="form-group" style="flex:1; max-width:420px; min-width:240px; margin-bottom:0;">
-                <label class="form-label">Pilih Santri yang Ditinjau:</label>
+              <div class="form-group" style="flex:1; min-width:200px; margin-bottom:0;">
+                <label class="form-label">Pilih Santri</label>
                 <select id="mutabaahSantriSelect" class="form-control" onchange="renderMutabaahSantriDetail()">
                   <!-- Dynamic -->
                 </select>
@@ -1666,17 +1586,14 @@
             </div>
 
             <!-- Profile Overview Card -->
-            <div id="mutabaahProfileCard" style="background:var(--light-50); border:1px solid var(--light-200); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <div id="mutabaahProfileCard" style="background:var(--light-50); border:1px solid var(--light-200); border-radius:var(--radius-lg); padding:16px; margin-bottom:18px;">
               <!-- Dynamic content -->
             </div>
 
             <!-- 30 Juz Visual Grid Map -->
-            <h4 style="font-size:14px; font-weight:700; color:var(--dark-900); margin-bottom:6px;">
-              Visualisasi Peta Hafalan 30 Juz Al-Qur'an
+            <h4 style="font-size:13.5px; font-weight:700; color:var(--dark-900); margin-bottom:10px;">
+              🗺️ Peta Hafalan 30 Juz
             </h4>
-            <p style="font-size:12px; color:var(--dark-500); margin-bottom:12px;">
-              Klik pada kotak Juz untuk melihat detail riwayat setoran surat pada Juz tersebut.
-            </p>
 
             <div class="juz-grid-container" id="mutabaahJuzGrid">
               <!-- 30 Boxes generated dynamically -->
@@ -1685,84 +1602,83 @@
             <div class="juz-legend">
               <div class="legend-item">
                 <span class="legend-swatch" style="background:#047857;"></span>
-                <span>Mutqin / Tasmi' Tuntas</span>
+                <span>Mutqin</span>
               </div>
               <div class="legend-item">
                 <span class="legend-swatch" style="background:#10b981;"></span>
-                <span>Ziyadah Selesai (Sedang Muraja'ah)</span>
+                <span>Ziyadah</span>
               </div>
               <div class="legend-item">
                 <span class="legend-swatch" style="background:#fef3c7; border:1px solid #f59e0b;"></span>
-                <span>Sedang Proses Setoran</span>
+                <span>Proses</span>
               </div>
               <div class="legend-item">
                 <span class="legend-swatch" style="background:#f1f5f9; border:1px solid #cbd5e1;"></span>
-                <span>Belum Disetor</span>
+                <span>Belum</span>
               </div>
               <div class="legend-item">
                 <span class="legend-swatch" style="background:#fff; border:2px solid var(--gold-500);"></span>
-                <span>Target Binnadzor (Juz 28, 29, 30)</span>
+                <span>Target Binnadzor</span>
               </div>
             </div>
 
-            <!-- Riwayat Setoran Santri Terpilih -->
-            <h4 style="font-size:14px; font-weight:700; color:var(--dark-900); margin-top:24px; margin-bottom:12px;">
-              Log Setoran Santri Ini
-            </h4>
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Tanggal</th>
-                    <th>Sesi</th>
-                    <th>Jenis</th>
-                    <th>Materi (Juz & Surat)</th>
-                    <th>Nilai</th>
-                    <th>Catatan Pembimbing</th>
-                    <th>Penyimak</th>
-                  </tr>
-                </thead>
-                <tbody id="tableMutabaahSetoranHistory">
-                  <!-- Dynamic -->
-                </tbody>
-              </table>
-            </div>
+            <!-- Riwayat Setoran Santri Terpilih (Terlipat agar tidak panjang/rame) -->
+            <details style="margin-top:18px; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 14px; background:#f8fafc;">
+              <summary style="cursor:pointer; font-size:13.5px; font-weight:800; color:#0f172a; list-style:none; display:flex; align-items:center; justify-content:space-between;">
+                <span>📖 Lihat Log Setoran Santri Ini</span>
+                <span style="font-size:12px; color:#047857;">Buka ▾</span>
+              </summary>
+              <div class="table-responsive" style="margin-top:12px;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Sesi</th>
+                      <th>Jenis</th>
+                      <th>Materi (Juz &amp; Surat)</th>
+                      <th>Nilai</th>
+                      <th>Catatan Pembimbing</th>
+                      <th>Penyimak</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tableMutabaahSetoranHistory">
+                    <!-- Dynamic -->
+                  </tbody>
+                </table>
+              </div>
+            </details>
           </div>
         </div>
       </section>
 
       <!-- ================= 7. TAB REKAP BULANAN & LAPORAN ================= -->
       <section id="pane-laporan" class="tab-pane">
-        <!-- 1. REKAP BULANAN SANTRI (PRESENSI & HASIL CAPAIAN) -->
-        <div class="panel-box" style="margin-bottom:24px;">
+        <!-- HALAMAN 1: REKAP BULANAN SANTRI -->
+        <div id="viewLaporanRekap" class="panel-box">
           <div class="panel-header">
-            <div>
-              <h3 class="panel-title"><span>📊</span> Rekapitulasi Bulanan Santri (Presensi & Hasil Capaian)</h3>
-              <p style="font-size:12px; color:var(--dark-500); margin-top:2px;">
-                Rekap bulanan kehadiran presensi, capaian bacaan Binnadzor, perolehan hafalan baru (Ziyadah), dan pengulangan Muraja'ah per santri.
-              </p>
-            </div>
-            <div class="panel-actions">
-              <button class="btn btn-secondary btn-sm" onclick="eksporRekapBulananExcel()">
-                📥 Ekspor Excel (.xlsx)
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="triggerImportRekapBulananExcel()">
-                📤 Impor Excel
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="unduhTemplateRekapBulananExcel()">
-                📄 Template Excel
-              </button>
+            <h3 class="panel-title"><span>📊</span> Rekap Bulanan Pendidikan</h3>
+            <div class="panel-actions" style="width:auto;">
               <input type="file" id="fileInputRekapBulananCSV" accept=".xlsx, .xls, .csv" style="display:none;" onchange="prosesImportRekapBulananExcel(event)">
-              <button class="btn btn-primary btn-sm" onclick="cetakRekapBulanan()">
-                🖨️ Cetak Rekap Bulanan
+              <button class="btn btn-primary btn-sm" onclick="cetakRekapBulanan()" style="font-weight:700;">
+                🖨️ Cetak
               </button>
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMoreLaporan')">
+                  ⚙️ Excel ▾
+                </button>
+                <div id="menuMoreLaporan" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporRekapBulananExcel()">📥 Ekspor Excel (.xlsx)</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportRekapBulananExcel()">📤 Impor Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplateRekapBulananExcel()">📄 Template Excel</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="panel-body">
             <!-- Filter Bar Bulan, Tahun & Program -->
-            <div class="filter-bar" style="margin-bottom:18px;">
-              <div class="form-group" style="margin-bottom:0; min-width:160px;">
-                <label class="form-label" style="margin-bottom:2px;">Pilih Bulan</label>
+            <div class="filter-bar" style="margin-bottom:14px;">
+              <div class="form-group" style="margin-bottom:0; min-width:130px;">
+                <label class="form-label" style="margin-bottom:2px;">Bulan</label>
                 <select id="rekapFilterBulan" class="form-control" onchange="renderRekapBulanan()">
                   <option value="1">Januari</option>
                   <option value="2">Februari</option>
@@ -1779,8 +1695,8 @@
                 </select>
               </div>
 
-              <div class="form-group" style="margin-bottom:0; min-width:120px;">
-                <label class="form-label" style="margin-bottom:2px;">Pilih Tahun</label>
+              <div class="form-group" style="margin-bottom:0; min-width:100px;">
+                <label class="form-label" style="margin-bottom:2px;">Tahun</label>
                 <select id="rekapFilterTahun" class="form-control" onchange="renderRekapBulanan()">
                   <option value="2023">2023</option>
                   <option value="2024">2024</option>
@@ -1789,78 +1705,56 @@
                 </select>
               </div>
 
-              <div class="form-group" style="margin-bottom:0; min-width:160px;">
-                <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
+              <div class="form-group" style="margin-bottom:0; min-width:130px;">
+                <label class="form-label" style="margin-bottom:2px;">Wilayah</label>
                 <select id="rekapFilterGender" class="form-control gender-filter-select" onchange="renderRekapBulanan()">
-                  <option value="">👥 Semua (Putra &amp; Putri)</option>
-                  <option value="L">👳 Santri Putra (L)</option>
-                  <option value="P">🧕 Santri Putri (P)</option>
+                  <option value="">👥 Semua</option>
+                  <option value="L">👳 Putra</option>
+                  <option value="P">🧕 Putri</option>
                 </select>
               </div>
 
-              <div class="form-group" style="margin-bottom:0; min-width:170px;">
-                <label class="form-label" style="margin-bottom:2px;">Filter Program</label>
+              <div class="form-group" style="margin-bottom:0; min-width:140px;">
+                <label class="form-label" style="margin-bottom:2px;">Program</label>
                 <select id="rekapFilterProgram" class="form-control" onchange="renderRekapBulanan()">
                   <option value="">Semua Program</option>
-                  <option value="Binnadzor">Binnadzor Saja</option>
-                  <option value="Tahfidz">Tahfidz Saja</option>
-                  <option value="Pasca Tahfidz">Pasca Tahfidz Saja</option>
+                  <option value="Binnadzor">Binnadzor</option>
+                  <option value="Tahfidz">Tahfidz</option>
+                  <option value="Pasca Tahfidz">Pasca Tahfidz</option>
                 </select>
               </div>
 
-              <div class="form-group" style="margin-bottom:0; flex:1; min-width:200px;">
-                <label class="form-label" style="margin-bottom:2px;">Cari Santri / Kelas / Ustadz</label>
-                <input type="text" id="rekapSearch" class="form-control" placeholder="Ketik nama atau NIS santri..." oninput="renderRekapBulanan()">
+              <div class="form-group" style="margin-bottom:0; flex:1; min-width:170px;">
+                <label class="form-label" style="margin-bottom:2px;">Cari Santri</label>
+                <input type="text" id="rekapSearch" class="form-control" placeholder="🔍 Nama / NIS..." oninput="renderRekapBulanan()">
               </div>
             </div>
 
-            <!-- Box Info Kebijakan Hari Aktif & Libur Bulan Terpilih -->
-            <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px 16px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-              <div style="display:flex; align-items:center; gap:10px;">
-                <span style="font-size:24px;">📅</span>
-                <div>
-                  <div style="font-size:13px; font-weight:700; color:#14532d;">
-                    Kebijakan Hari Aktif Setoran: Sabtu s.d. Rabu (Kamis & Jumat Libur Halaqah)
-                  </div>
-                  <div style="font-size:11.5px; color:#166534; margin-top:2px;" id="rekapStatHariAktifNotice">
-                    Memuat data jadwal hari aktif & hari libur pondok bulan terpilih...
-                  </div>
-                </div>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700; padding:6px 10px; font-size:12px;" id="rekapBadgeHariAktif">
-                  - Hari Aktif
-                </span>
-                <span class="badge" style="background:#fef9c3; color:#854d0e; font-weight:700; padding:6px 10px; font-size:12px;" id="rekapBadgeHariLibur">
-                  - Hari Libur
-                </span>
-              </div>
+            <!-- Info Hari Aktif Ringkas (1 baris tipis) -->
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:14px;">
+              <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700; padding:4px 9px; font-size:11.5px;" id="rekapBadgeHariAktif">- Hari Aktif</span>
+              <span class="badge" style="background:#fef9c3; color:#854d0e; font-weight:700; padding:4px 9px; font-size:11.5px;" id="rekapBadgeHariLibur">- Hari Libur</span>
+              <span id="rekapStatHariAktifNotice" style="display:none;"></span>
             </div>
 
-            <!-- Mini Summary Cards untuk Bulan Terpilih -->
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:18px;">
-              <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px 16px;">
-                <div style="font-size:11.5px; color:#1e40af; font-weight:700; text-transform:uppercase;">Rata-rata Presensi</div>
-                <div style="font-size:20px; font-weight:800; color:#1e3a8a; margin-top:4px;" id="rekapStatAvgPresensi">0%</div>
-                <div style="font-size:11px; color:#60a5fa;" id="rekapStatSesiCount">Total presensi aktif</div>
+            <!-- Mini Summary Cards Ringkas -->
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:14px;">
+              <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; color:#1e40af; font-weight:700; text-transform:uppercase;">Presensi</div>
+                <div style="font-size:18px; font-weight:800; color:#1e3a8a; margin-top:2px;" id="rekapStatAvgPresensi">0%</div>
+                <div style="display:none;" id="rekapStatSesiCount"></div>
               </div>
-
-              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px 16px;">
-                <div style="font-size:11.5px; color:#166534; font-weight:700; text-transform:uppercase;">Capaian Baca Binnadzor</div>
-                <div style="font-size:20px; font-weight:800; color:#14532d; margin-top:4px;" id="rekapStatTotalBaca">0 Hlm</div>
-                <div style="font-size:11px; color:#4ade80;">Khotmil 30 Juz Bi-Nadzor</div>
+              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; color:#166534; font-weight:700; text-transform:uppercase;">Binnadzor</div>
+                <div style="font-size:18px; font-weight:800; color:#14532d; margin-top:2px;" id="rekapStatTotalBaca">0 Hlm</div>
               </div>
-
-              <div style="background:#fefce8; border:1px solid #fef08a; border-radius:10px; padding:12px 16px;">
-                <div style="font-size:11.5px; color:#854d0e; font-weight:700; text-transform:uppercase;">Ziyadah Baru Tahfidz</div>
-                <div style="font-size:20px; font-weight:800; color:#713f12; margin-top:4px;" id="rekapStatTotalZiyadah">0 Hlm</div>
-                <div style="font-size:11px; color:#eab308;">Penambahan hafalan baru</div>
+              <div style="background:#fefce8; border:1px solid #fef08a; border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; color:#854d0e; font-weight:700; text-transform:uppercase;">Ziyadah</div>
+                <div style="font-size:18px; font-weight:800; color:#713f12; margin-top:2px;" id="rekapStatTotalZiyadah">0 Hlm</div>
               </div>
-
-              <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:10px; padding:12px 16px;">
-                <div style="font-size:11.5px; color:#6b21a8; font-weight:700; text-transform:uppercase;">Capaian Muraja'ah</div>
-                <div style="font-size:20px; font-weight:800; color:#581c87; margin-top:4px;" id="rekapStatTotalMurajaah">0 Hlm</div>
-                <div style="font-size:11px; color:#c084fc;">Pengulangan & mutqin</div>
+              <div style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:10px; padding:10px 12px;">
+                <div style="font-size:10.5px; color:#6b21a8; font-weight:700; text-transform:uppercase;">Muraja'ah</div>
+                <div style="font-size:18px; font-weight:800; color:#581c87; margin-top:2px;" id="rekapStatTotalMurajaah">0 Hlm</div>
               </div>
             </div>
 
@@ -1870,7 +1764,7 @@
                 <thead>
                   <tr>
                     <th style="width:40px;">No</th>
-                    <th>Santri & NIS</th>
+                    <th>Santri &amp; NIS</th>
                     <th>Program</th>
                     <th>Kelas / Ustadz</th>
                     <th style="min-width:180px;">Rekap Presensi 1 Bulan</th>
@@ -1885,13 +1779,26 @@
                 </tbody>
               </table>
             </div>
+
+            <!-- Tombol Pindah Halaman ke Database Master & Backup -->
+            <div style="margin-top:16px; padding-top:14px; border-top:1.5px dashed #cbd5e1;">
+              <button type="button" class="btn btn-secondary" onclick="switchLaporanSubpage('backup')" style="width:100%; height:44px; font-weight:800; justify-content:space-between; padding:0 16px; border-radius:12px; background:#f8fafc; border:1.5px solid #cbd5e1; color:#0f172a;">
+                <span>📑 Unduhan Database Master &amp; Backup Sistem</span>
+                <span style="color:#047857; font-size:16px;">→</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- 2. MASTER DATABASE & CADANGAN SISTEM -->
-        <div class="panel-box">
+        <!-- HALAMAN 2: MASTER DATABASE & CADANGAN SISTEM (TERPISAH AGAR TIDAK RAME) -->
+        <div id="viewLaporanBackup" class="panel-box" style="display:none;">
           <div class="panel-header">
-            <h3 class="panel-title"><span>📑</span> Unduhan Database Master & Backup Cadangan</h3>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="switchLaporanSubpage('rekap')" style="height:34px; padding:0 12px; font-weight:800; background:#ffffff; color:#065f46; border:1.5px solid #6ee7b7; border-radius:9px;">
+                ← Kembali ke Rekap
+              </button>
+              <h3 class="panel-title"><span>📑</span> Unduhan Database &amp; Backup</h3>
+            </div>
           </div>
           <div class="panel-body">
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
@@ -5089,7 +4996,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261208-ustadzriwayat"></script>
+  <script src="app.js?v=20261208-pendidikanclean"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

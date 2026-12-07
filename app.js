@@ -403,6 +403,9 @@ function initStorage() {
   if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
     AppState.settings.pengurusAccounts = JSON.parse(JSON.stringify(defaultAccounts));
   }
+  if (typeof migratePengurusAccountsV2 === 'function') {
+    migratePengurusAccountsV2(AppState.settings);
+  }
   if (!AppState.settings.hariAktifSetoran) {
     AppState.settings.hariAktifSetoran = [...(DEFAULT_SETTINGS.hariAktifSetoran || ["Sabtu", "Ahad", "Senin", "Selasa", "Rabu"])];
   }
@@ -8009,15 +8012,70 @@ function resetKeDataContoh() {
 }
 
 // ================= PIN ACCESS PROTECTION & ROLE-BASED ACCESS CONTROL (RBAC) =================
+const ROLE_MAX_ACCOUNTS = {
+  ADMIN: 2,
+  PENDIDIKAN: 2,
+  KEAMANAN: 2,
+  UBUDIYAH: 2
+};
+
+function migratePengurusAccountsV2(settingsObj) {
+  if (!settingsObj || typeof settingsObj !== 'object') return false;
+  if (settingsObj.pengurusAuthV2Migrated === true && Array.isArray(settingsObj.pengurusAccounts) && settingsObj.pengurusAccounts.length > 0) {
+    return false;
+  }
+
+  const fallbackAdmin = ((typeof DEFAULT_SETTINGS !== 'undefined' && Array.isArray(DEFAULT_SETTINGS.pengurusAccounts) && DEFAULT_SETTINGS.pengurusAccounts[0])
+    ? JSON.parse(JSON.stringify(DEFAULT_SETTINGS.pengurusAccounts[0]))
+    : {
+        id: 'ACC-ADM-01',
+        nama: 'Administrator Utama 1',
+        email: 'ghovar20@gmail.com',
+        password: '',
+        role: 'ADMIN',
+        status: 'Aktif',
+        divisi: 'Administrator Utama'
+      });
+
+  const existing = Array.isArray(settingsObj.pengurusAccounts) ? settingsObj.pengurusAccounts : [];
+  // Hapus seluruh akun simulasi default lama (@sunanbonang.id) agar gerbang login aman
+  const cleaned = existing.filter(acc => {
+    const em = (acc && acc.email ? acc.email : '').toLowerCase().trim();
+    return em && !em.endsWith('@sunanbonang.id');
+  });
+
+  const hasMainEmail = cleaned.some(acc => (acc.email || '').toLowerCase().trim() === fallbackAdmin.email.toLowerCase());
+  const adminCount = cleaned.filter(acc => acc && acc.role === 'ADMIN').length;
+  if (!hasMainEmail && adminCount < (ROLE_MAX_ACCOUNTS.ADMIN || 2)) {
+    cleaned.unshift(fallbackAdmin);
+  }
+
+  settingsObj.pengurusAccounts = cleaned;
+  settingsObj.isPinProtected = true;
+  settingsObj.pengurusAuthV2Migrated = true;
+  return true;
+}
+window.migratePengurusAccountsV2 = migratePengurusAccountsV2;
+
 function checkPinProtection() {
   const isProtected = AppState.settings.isPinProtected !== false;
-  const isUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
+  let isUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
+  const activeEmail = (sessionStorage.getItem('sitahfidz_active_email') || '').toLowerCase().trim();
+
+  // Paksa logout sesi akun simulasi lama (@sunanbonang.id) setelah pembaruan keamanan
+  if (isUnlocked && activeEmail.endsWith('@sunanbonang.id')) {
+    sessionStorage.removeItem('sitahfidz_unlocked');
+    sessionStorage.removeItem('sitahfidz_active_role');
+    sessionStorage.removeItem('sitahfidz_active_email');
+    sessionStorage.removeItem('sitahfidz_active_name');
+    isUnlocked = false;
+  }
+
   const overlay = document.getElementById('pinLockOverlay');
   if (overlay) {
     if (isProtected && !isUnlocked) {
       overlay.style.display = 'flex';
       overlay.classList.add('active');
-      if (typeof updateQuickLoginAccountsList === 'function') updateQuickLoginAccountsList();
     } else {
       overlay.style.display = 'none';
       overlay.classList.remove('active');
@@ -8026,136 +8084,56 @@ function checkPinProtection() {
   }
 }
 
-function selectPengurusAccountQuick(email, password) {
-  const emailInput = document.getElementById('loginAdminEmail') || document.getElementById('inputAccessPin');
-  const passInput = document.getElementById('loginAdminPassword');
-  if (emailInput) {
-    emailInput.value = email;
-    emailInput.focus();
-  }
-  if (passInput) {
-    passInput.value = password;
-  }
-}
-
-// Backward compatibility helper
-function selectRolePinQuick(pin) {
-  const emailInput = document.getElementById('loginAdminEmail') || document.getElementById('inputAccessPin');
-  if (emailInput) {
-    emailInput.value = pin;
-    emailInput.focus();
-  }
-}
-
 function handleLoginPengurus(e) {
   if (e) e.preventDefault();
-  const emailInput = document.getElementById('loginAdminEmail') || document.getElementById('inputAccessPin');
+  const emailInput = document.getElementById('loginAdminEmail');
   const passInput = document.getElementById('loginAdminPassword');
   const inputEmail = emailInput ? emailInput.value.trim().toLowerCase() : '';
-  const inputPass = passInput ? passInput.value.trim() : '';
+  const inputPass = passInput ? passInput.value : '';
 
   const errorMsg = document.getElementById('pinErrorMsg');
   if (errorMsg) errorMsg.style.display = 'none';
 
-  // Pastikan akun pengurus terinisialisasi
-  const defaultAccounts = (typeof DEFAULT_SETTINGS !== 'undefined' && DEFAULT_SETTINGS.pengurusAccounts) ? DEFAULT_SETTINGS.pengurusAccounts : [];
-  if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
-    AppState.settings.pengurusAccounts = JSON.parse(JSON.stringify(defaultAccounts));
+  if (!inputEmail || !inputEmail.includes('@') || !inputPass) {
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.innerHTML = '⚠️ <strong>Mohon lengkapi Email dan Kata Sandi</strong> dengan benar.';
+    }
+    return;
   }
 
-  // 1. Cek kecocokan Email & Password pada Daftar Akun Pengurus Terdaftar
+  // Pastikan akun pengurus terinisialisasi & termigrasi aman
+  if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
+    AppState.settings.pengurusAccounts = [];
+  }
+  migratePengurusAccountsV2(AppState.settings);
+
+  // Cocokkan email & password secara persis dengan daftar akun terdaftar (tanpa backdoor/PIN)
   const foundAcc = AppState.settings.pengurusAccounts.find(acc => {
-    const accEmail = (acc.email || '').toLowerCase().trim();
-    const accUser = accEmail.split('@')[0];
-    const matchEmail = (accEmail === inputEmail || accUser === inputEmail);
-    // Alias untuk akun #1 (admin1 <=> admin, pendidikan1 <=> pendidikan, dll)
-    const isAlias = (
-      (accUser === 'admin' && (inputEmail === 'admin1' || inputEmail === 'admin1@sunanbonang.id')) ||
-      (accUser === 'pendidikan' && (inputEmail === 'pendidikan1' || inputEmail === 'pendidikan1@sunanbonang.id')) ||
-      (accUser === 'keamanan' && (inputEmail === 'keamanan1' || inputEmail === 'keamanan1@sunanbonang.id')) ||
-      (accUser === 'ubudiyah' && (inputEmail === 'ubudiyah1' || inputEmail === 'ubudiyah1@sunanbonang.id'))
-    );
-    return (matchEmail || isAlias) && (acc.password === inputPass);
+    const accEmail = (acc && acc.email ? acc.email : '').toLowerCase().trim();
+    return accEmail === inputEmail && acc.password === inputPass;
   });
 
-  let detectedRole = null;
-  let roleTitle = '';
-  let activeName = '';
-  let activeEmail = '';
-
-  if (foundAcc) {
-    if (foundAcc.status !== 'Aktif') {
-      if (errorMsg) {
-        errorMsg.style.display = 'block';
-        errorMsg.innerHTML = `⚠️ <strong>Akses Dinonaktifkan:</strong><br>Akun <em>${escapeHtml(foundAcc.email)}</em> dinonaktifkan sementara oleh Administrator Utama.`;
-      }
-      return;
+  if (!foundAcc) {
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.innerHTML = `⚠️ <strong>Akses Ditolak:</strong><br>Email atau kata sandi salah, atau akun belum didaftarkan oleh Administrator Utama.`;
     }
-    detectedRole = foundAcc.role;
-    activeName = foundAcc.nama;
-    activeEmail = foundAcc.email;
-    roleTitle = getRoleTitleName(foundAcc.role);
-  } else {
-    // 2. Cek Fallback Kredensial & PIN Master Simulasi
-    const adminPin = AppState.settings.accessPin || '123456';
-    const pendidikanPin = AppState.settings.pendidikanPin || '111111';
-    const keamananPin = AppState.settings.keamananPin || '222222';
-    const ubudiyahPin = AppState.settings.ubudiyahPin || '333333';
-    const ustadzPin = AppState.settings.ustadzPin || '888888';
-
-    // Cek jika yang dimasukkan adalah PIN Ustadz
-    if (inputEmail === ustadzPin || inputPass === ustadzPin) {
-      if (errorMsg) {
-        errorMsg.style.display = 'block';
-        errorMsg.innerHTML = `👳‍♂️ <strong>PIN Khusus Asatidz Halaqah:</strong><br>Ustadz menggunakan login cepat di <a href="panel-ustadz.html" style="color:#0284c7; text-decoration:underline; font-weight:bold;">Panel Khusus Asatidz di sini</a>.`;
-      }
-      return;
-    }
-
-    const isAdmin = inputEmail === adminPin ||
-      inputEmail === 'admin' || inputEmail === 'admin@sunanbonang.id' ||
-      /^admin[1-5](@sunanbonang\.id)?$/.test(inputEmail);
-
-    const isPendidikan = inputEmail === pendidikanPin ||
-      inputEmail === 'pendidikan' || inputEmail === 'pendidikan@sunanbonang.id' ||
-      /^pendidikan[1-5](@sunanbonang\.id)?$/.test(inputEmail);
-
-    const isKeamanan = inputEmail === keamananPin ||
-      inputEmail === 'keamanan' || inputEmail === 'keamanan@sunanbonang.id' ||
-      /^keamanan[1-5](@sunanbonang\.id)?$/.test(inputEmail);
-
-    const isUbudiyah = inputEmail === ubudiyahPin ||
-      inputEmail === 'ubudiyah' || inputEmail === 'ubudiyah@sunanbonang.id' ||
-      /^ubudiyah[1-5](@sunanbonang\.id)?$/.test(inputEmail);
-
-    if (isAdmin && (inputPass === 'admin' || inputPass === adminPin || inputEmail === adminPin)) {
-      detectedRole = 'ADMIN';
-      activeName = 'Administrator Utama';
-      activeEmail = inputEmail.includes('@') ? inputEmail : `${inputEmail}@sunanbonang.id`;
-      roleTitle = 'Administrator Utama (Akses Seluruh Menu)';
-    } else if (isPendidikan && (inputPass === 'pendidikan' || inputPass === pendidikanPin || inputEmail === pendidikanPin)) {
-      detectedRole = 'PENDIDIKAN';
-      activeName = 'Pengurus Divisi Pendidikan';
-      activeEmail = inputEmail.includes('@') ? inputEmail : `${inputEmail}@sunanbonang.id`;
-      roleTitle = 'Pengurus Divisi Pendidikan & Tahfidz';
-    } else if (isKeamanan && (inputPass === 'keamanan' || inputPass === keamananPin || inputEmail === keamananPin)) {
-      detectedRole = 'KEAMANAN';
-      activeName = 'Pengurus Divisi Keamanan';
-      activeEmail = inputEmail.includes('@') ? inputEmail : `${inputEmail}@sunanbonang.id`;
-      roleTitle = 'Pengurus Divisi Keamanan & Ketertiban';
-    } else if (isUbudiyah && (inputPass === 'ubudiyah' || inputPass === ubudiyahPin || inputEmail === ubudiyahPin)) {
-      detectedRole = 'UBUDIYAH';
-      activeName = 'Pengurus Divisi Ubudiyah';
-      activeEmail = inputEmail.includes('@') ? inputEmail : `${inputEmail}@sunanbonang.id`;
-      roleTitle = 'Pengurus Divisi Ubudiyah & Ibadah';
-    } else {
-      if (errorMsg) {
-        errorMsg.style.display = 'block';
-        errorMsg.innerHTML = `⚠️ <strong>Akses Ditolak:</strong><br>Email atau kata sandi tidak cocok dengan akun pengurus yang terdaftar.<br><small style="color:#64748b;">Silakan pilih salah satu kartu divisi di atas atau hubungi Admin Utama.</small>`;
-      }
-      return;
-    }
+    return;
   }
+
+  if (foundAcc.status !== 'Aktif') {
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.innerHTML = `⚠️ <strong>Akses Dinonaktifkan:</strong><br>Akun <em>${escapeHtml(foundAcc.email)}</em> dinonaktifkan sementara oleh Administrator Utama.`;
+    }
+    return;
+  }
+
+  const detectedRole = foundAcc.role;
+  const activeName = foundAcc.nama;
+  const activeEmail = foundAcc.email;
+  const roleTitle = getRoleTitleName(foundAcc.role);
 
   // Simpan sesi autentikasi dan peran aktif
   sessionStorage.setItem('sitahfidz_unlocked', 'true');
@@ -8168,6 +8146,7 @@ function handleLoginPengurus(e) {
     overlay.style.display = 'none';
     overlay.classList.remove('active');
   }
+  if (passInput) passInput.value = '';
 
   applyRolePermissions();
   showToast(`Alhamdulillah! Selamat datang, ${activeName} (${roleTitle}).`, "success");
@@ -8195,8 +8174,35 @@ function renderPengurusAccountsTable() {
   if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
     AppState.settings.pengurusAccounts = JSON.parse(JSON.stringify(defaultAccounts));
   }
+  if (typeof migratePengurusAccountsV2 === 'function') {
+    migratePengurusAccountsV2(AppState.settings);
+  }
 
   const list = AppState.settings.pengurusAccounts;
+
+  // Render Kuota Slot Akun per Divisi (Maks 2 Akun / Divisi)
+  const quotaEl = document.getElementById('pengurusQuotaSummary');
+  if (quotaEl) {
+    const quotaDefs = [
+      { role: 'ADMIN', icon: '👑', label: 'Admin Utama', bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
+      { role: 'PENDIDIKAN', icon: '📚', label: 'Pendidikan', bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' },
+      { role: 'KEAMANAN', icon: '🛡️', label: 'Keamanan', bg: '#fef2f2', border: '#fecaca', color: '#991b1b' },
+      { role: 'UBUDIYAH', icon: '🕌', label: 'Ubudiyah', bg: '#f0f9ff', border: '#bae6fd', color: '#075985' }
+    ];
+    quotaEl.innerHTML = quotaDefs.map(q => {
+      const count = list.filter(a => a.role === q.role).length;
+      const max = ROLE_MAX_ACCOUNTS[q.role] || 2;
+      const sisa = Math.max(0, max - count);
+      const statusTxt = sisa > 0 ? `Sisa ${sisa} slot` : 'Lengkap ✓';
+      return `
+        <div style="background:${q.bg}; border:1px solid ${q.border}; border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:800; color:${q.color};">${q.icon} ${q.label}</span>
+          <span style="font-size:11px; font-weight:700; color:${q.color};">${count}/${max} (${statusTxt})</span>
+        </div>
+      `;
+    }).join('');
+  }
+
   if (list.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Belum ada akun pengurus terdaftar. Klik <strong>"➕ Tambah Akun Pengurus"</strong> untuk mendaftarkan akun baru.</td></tr>`;
     return;
@@ -8248,10 +8254,27 @@ function renderPengurusAccountsTable() {
 function openModalAkunPengurus(accId = null) {
   const form = document.getElementById('formPengurusId');
   const title = document.getElementById('modalAkunPengurusTitle');
+  const roleSelect = document.getElementById('formPengurusRole');
+  const quotaHint = document.getElementById('formPengurusQuotaHint');
   if (!form) return;
 
+  const list = AppState.settings.pengurusAccounts || [];
+  if (roleSelect) {
+    const roleMeta = [
+      { value: 'ADMIN', label: '👑 Administrator Utama (Akses Penuh)' },
+      { value: 'PENDIDIKAN', label: '📚 Divisi Pendidikan & Tahfidz' },
+      { value: 'KEAMANAN', label: '🛡️ Divisi Keamanan & Ketertiban' },
+      { value: 'UBUDIYAH', label: '🕌 Divisi Ubudiyah & Ibadah' }
+    ];
+    roleSelect.innerHTML = roleMeta.map(rm => {
+      const used = list.filter(a => a.role === rm.value && a.id !== accId).length;
+      const max = ROLE_MAX_ACCOUNTS[rm.value] || 2;
+      return `<option value="${rm.value}">${rm.label} (${used}/${max} akun)</option>`;
+    }).join('');
+  }
+
   if (accId) {
-    const acc = (AppState.settings.pengurusAccounts || []).find(a => a.id === accId);
+    const acc = list.find(a => a.id === accId);
     if (!acc) return;
     if (title) title.textContent = '✏️ Edit Akun Pengurus';
     document.getElementById('formPengurusId').value = acc.id;
@@ -8268,10 +8291,27 @@ function openModalAkunPengurus(accId = null) {
     document.getElementById('formPengurusNama').value = '';
     document.getElementById('formPengurusEmail').value = '';
     document.getElementById('formPengurusPassword').value = '';
-    document.getElementById('formPengurusRole').value = 'PENDIDIKAN';
+    const firstAvailableRole = ['ADMIN', 'PENDIDIKAN', 'KEAMANAN', 'UBUDIYAH'].find(r =>
+      list.filter(a => a.role === r).length < (ROLE_MAX_ACCOUNTS[r] || 2)
+    ) || 'PENDIDIKAN';
+    document.getElementById('formPengurusRole').value = firstAvailableRole;
     const divInput = document.getElementById('formPengurusDivisi');
     if (divInput) divInput.value = '';
     document.getElementById('formPengurusStatus').value = 'Aktif';
+  }
+
+  if (quotaHint && roleSelect) {
+    const updateHint = () => {
+      const r = roleSelect.value;
+      const used = list.filter(a => a.role === r && a.id !== accId).length;
+      const max = ROLE_MAX_ACCOUNTS[r] || 2;
+      quotaHint.textContent = used >= max
+        ? `⚠️ Kuota divisi ini sudah penuh (${used}/${max}). Edit atau hapus salah satu akun divisi ini jika ingin mengganti.`
+        : `ℹ️ Kuota terpakai: ${used} dari maksimal ${max} akun (sisa ${max - used} akun).`;
+      quotaHint.style.color = used >= max ? '#b91c1c' : '#0369a1';
+    };
+    roleSelect.onchange = updateHint;
+    updateHint();
   }
 
   const modal = document.getElementById('modalAkunPengurus');
@@ -8298,8 +8338,21 @@ function simpanAkunPengurus(e) {
     return;
   }
 
+  if (!email.includes('@')) {
+    showToast("Format email pengurus tidak valid!", "error");
+    return;
+  }
+
   if (!AppState.settings.pengurusAccounts) {
     AppState.settings.pengurusAccounts = [];
+  }
+
+  // Cek kuota maksimal 2 akun per divisi
+  const maxForRole = ROLE_MAX_ACCOUNTS[role] || 2;
+  const existingRoleCount = AppState.settings.pengurusAccounts.filter(a => a.role === role && a.id !== id).length;
+  if (existingRoleCount >= maxForRole) {
+    showToast(`Kuota divisi ini maksimal ${maxForRole} akun! Silakan edit atau hapus akun lama terlebih dahulu.`, "error");
+    return;
   }
 
   // Cek duplikasi email pada akun lain
@@ -8374,14 +8427,7 @@ function hapusAkunPengurus(accId) {
 }
 
 function resetDefaultPengurusAccounts() {
-  if (!confirm("Muat ulang 20 akun pengurus standar (5 akun per divisi: Admin, Pendidikan, Keamanan, Ubudiyah)?\n\nPerhatian: Akun kustom yang dibuat sendiri akan disetel ulang ke standar.")) return;
-  const defaultAccounts = (typeof DEFAULT_SETTINGS !== 'undefined' && DEFAULT_SETTINGS.pengurusAccounts) ? DEFAULT_SETTINGS.pengurusAccounts : [];
-  AppState.settings.pengurusAccounts = JSON.parse(JSON.stringify(defaultAccounts));
-  saveToStorage();
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
-  renderPengurusAccountsTable();
-  updateQuickLoginAccountsList();
-  showToast("✓ 20 akun pengurus standar (4 Divisi × 5 Akun) berhasil dimuat ulang!", "success");
+  showToast("Fitur reset 20 akun simulasi dinonaktifkan demi keamanan. Kelola akun langsung melalui tabel Manajemen Akun Pengurus.", "info");
 }
 
 // ================= MODAL ATUR HAK AKSES PER DIVISI =================
@@ -8502,44 +8548,7 @@ function resetHakAksesDivisiStandar() {
 }
 
 function updateQuickLoginAccountsList() {
-  const select = document.getElementById('quickLoginAccountSelect');
-  if (!select) return;
-
-  const accounts = (AppState.settings && AppState.settings.pengurusAccounts) ? AppState.settings.pengurusAccounts : [];
-  if (accounts.length === 0) {
-    select.innerHTML = '<option value="">-- Belum ada akun pengurus terdaftar --</option>';
-    return;
-  }
-
-  const roleLabels = {
-    ADMIN: '👑 DIVISI ADMINISTRATOR UTAMA',
-    PENDIDIKAN: '📚 DIVISI PENDIDIKAN & TAHFIDZ',
-    KEAMANAN: '🛡️ DIVISI KEAMANAN & KETERTIBAN',
-    UBUDIYAH: '🕌 DIVISI UBUDIYAH & IBADAH'
-  };
-
-  const groups = { ADMIN: [], PENDIDIKAN: [], KEAMANAN: [], UBUDIYAH: [] };
-  accounts.forEach(acc => {
-    const r = acc.role || 'ADMIN';
-    if (!groups[r]) groups[r] = [];
-    groups[r].push(acc);
-  });
-
-  let html = '<option value="">-- Klik untuk memilih salah satu akun divisi --</option>';
-  ['ADMIN', 'PENDIDIKAN', 'KEAMANAN', 'UBUDIYAH'].forEach(roleKey => {
-    const list = groups[roleKey];
-    if (list && list.length > 0) {
-      html += `<optgroup label="${roleLabels[roleKey] || roleKey} (${list.length} Akun)">`;
-      list.forEach((acc, i) => {
-        const isNonaktif = acc.status !== 'Aktif';
-        const label = `${i + 1}. ${escapeHtml(acc.email)} (${escapeHtml(acc.nama)}${acc.divisi ? ' • ' + escapeHtml(acc.divisi) : ''})${isNonaktif ? ' [NONAKTIF]' : ''}`;
-        html += `<option value="${escapeHtml(acc.email)}|${escapeHtml(acc.password)}">${label}</option>`;
-      });
-      html += `</optgroup>`;
-    }
-  });
-
-  select.innerHTML = html;
+  // Daftar akun tidak lagi diekspos di halaman login demi keamanan akses pengurus.
 }
 
 function applyRolePermissions() {

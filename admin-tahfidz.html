@@ -2782,13 +2782,15 @@
                       <button type="button" class="btn btn-secondary btn-sm" onclick="openModalHakAksesDivisi()" style="font-weight:700; color:#0369a1; border-color:#bae6fd; background:#f0f9ff;" title="Sesuaikan izin hak akses menu untuk masing-masing divisi">
                         ⚙️ Atur Hak Akses Menu Divisi
                       </button>
-                      <button type="button" class="btn btn-secondary btn-sm" onclick="resetDefaultPengurusAccounts()" style="font-weight:700;" title="Muat ulang 20 akun default (4 divisi × 5 akun)">
-                        🔄 Muat 20 Akun Standar
-                      </button>
                       <button type="button" class="btn btn-primary btn-sm" onclick="openModalAkunPengurus()" style="font-weight:700;">
                         ➕ Tambah Akun Pengurus
                       </button>
                     </div>
+                  </div>
+
+                  <!-- Ringkasan Kuota Akun per Divisi (Maksimal 2 Akun per Divisi) -->
+                  <div id="pengurusQuotaSummary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:14px;">
+                    <!-- Injected dynamically by renderPengurusAccountsTable() -->
                   </div>
 
                   <div class="table-responsive" style="margin-bottom:16px;">
@@ -4775,129 +4777,29 @@
   <!-- TOAST CONTAINER -->
   <div class="toast-container" id="toastContainer"></div>
 
-  <!-- ================= GERBANG LOGIN AKUN PENGURUS (EMAIL WHITELIST) ================= -->
-  <div id="pinLockOverlay" class="modal-overlay" style="display:none; background:rgba(15, 23, 42, 0.95); z-index:9999;">
-    <div class="modal-box" style="max-width:500px; text-align:center; padding:32px 28px; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
-      <div style="font-size:46px; margin-bottom:8px;">🕌</div>
-      <h3 style="font-size:20px; font-weight:800; color:#0f172a; margin-bottom:4px;">
+  <!-- ================= GERBANG LOGIN AKUN PENGURUS (EMAIL & SANDI) ================= -->
+  <div id="pinLockOverlay" class="modal-overlay" style="display:none; background:rgba(15, 23, 42, 0.96); z-index:9999;">
+    <div class="modal-box" style="max-width:430px; text-align:center; padding:32px 28px; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
+      <div style="font-size:46px; margin-bottom:8px;">🔐</div>
+      <h3 style="font-size:20px; font-weight:800; color:#0f172a; margin-bottom:6px;">
         Gerbang Masuk Pengurus Pesantren
       </h3>
-      <p style="font-size:12.5px; color:#64748b; margin-bottom:18px; line-height:1.5;">
-        Sistem Manajemen Pesantren Terpadu (RBAC). Hanya akun Email terdaftar yang berhak masuk:
+      <p style="font-size:12.5px; color:#64748b; margin-bottom:20px; line-height:1.5;">
+        Masukkan <strong>Email</strong> dan <strong>Kata Sandi</strong> akun pengurus yang telah didaftarkan oleh Administrator Utama.
       </p>
 
-      <!-- 4 Pilihan Cepat Akun Divisi (Demo / Uji Coba: 5 Akun per Divisi) -->
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:12px; text-align:left;">
-        <!-- Card 1: Admin -->
-        <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:9px 10px; transition:all 0.2s;">
-          <div style="font-size:11.5px; font-weight:800; color:#92400e; display:flex; justify-content:space-between; align-items:center;">
-            <span>👑 Admin Utama</span>
-            <span style="font-size:9.5px; background:#fef3c7; color:#78350f; font-weight:700; padding:1px 5px; border-radius:999px;">5 Akun</span>
-          </div>
-          <div style="font-size:9.5px; color:#b45309; margin:2px 0 5px 0;">admin@ (1 s/d 5) • pass: admin</div>
-          <div style="display:flex; gap:3px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('admin@sunanbonang.id', 'admin')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 1: Administrator Utama">#1</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('admin2@sunanbonang.id', 'admin')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 2: Sekretaris Pesantren">#2</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('admin3@sunanbonang.id', 'admin')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 3: Lurah Pondok">#3</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('admin4@sunanbonang.id', 'admin')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 4: Biro Tahfidz">#4</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('admin5@sunanbonang.id', 'admin')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 5: IT & Operator">#5</button>
-          </div>
-        </div>
-
-        <!-- Card 2: Pendidikan -->
-        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:9px 10px; transition:all 0.2s;">
-          <div style="font-size:11.5px; font-weight:800; color:#065f46; display:flex; justify-content:space-between; align-items:center;">
-            <span>📚 Pendidikan</span>
-            <span style="font-size:9.5px; background:#d1fae5; color:#064e3b; font-weight:700; padding:1px 5px; border-radius:999px;">5 Akun</span>
-          </div>
-          <div style="font-size:9.5px; color:#047857; margin:2px 0 5px 0;">pendidikan@ (1 s/d 5) • pass: pendidikan</div>
-          <div style="display:flex; gap:3px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('pendidikan@sunanbonang.id', 'pendidikan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 1: Koordinator Pendidikan">#1</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('pendidikan2@sunanbonang.id', 'pendidikan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 2: Kurikulum & Ujian">#2</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('pendidikan3@sunanbonang.id', 'pendidikan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 3: Mutaba'ah Juz">#3</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('pendidikan4@sunanbonang.id', 'pendidikan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 4: Presensi Halaqah">#4</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('pendidikan5@sunanbonang.id', 'pendidikan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 5: Administrasi Wisuda">#5</button>
-          </div>
-        </div>
-
-        <!-- Card 3: Keamanan -->
-        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:9px 10px; transition:all 0.2s;">
-          <div style="font-size:11.5px; font-weight:800; color:#991b1b; display:flex; justify-content:space-between; align-items:center;">
-            <span>🛡️ Keamanan</span>
-            <span style="font-size:9.5px; background:#fee2e2; color:#7f1d1d; font-weight:700; padding:1px 5px; border-radius:999px;">5 Akun</span>
-          </div>
-          <div style="font-size:9.5px; color:#b91c1c; margin:2px 0 5px 0;">keamanan@ (1 s/d 5) • pass: keamanan</div>
-          <div style="display:flex; gap:3px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('keamanan@sunanbonang.id', 'keamanan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 1: Koordinator Keamanan">#1</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('keamanan2@sunanbonang.id', 'keamanan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 2: Asrama Putra">#2</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('keamanan3@sunanbonang.id', 'keamanan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 3: Asrama Putri">#3</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('keamanan4@sunanbonang.id', 'keamanan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 4: Layanan Perizinan">#4</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('keamanan5@sunanbonang.id', 'keamanan')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 5: Disiplin & Takzir">#5</button>
-          </div>
-        </div>
-
-        <!-- Card 4: Ubudiyah -->
-        <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:9px 10px; transition:all 0.2s;">
-          <div style="font-size:11.5px; font-weight:800; color:#075985; display:flex; justify-content:space-between; align-items:center;">
-            <span>🕌 Ubudiyah</span>
-            <span style="font-size:9.5px; background:#e0f2fe; color:#0369a1; font-weight:700; padding:1px 5px; border-radius:999px;">5 Akun</span>
-          </div>
-          <div style="font-size:9.5px; color:#0284c7; margin:2px 0 5px 0;">ubudiyah@ (1 s/d 5) • pass: ubudiyah</div>
-          <div style="display:flex; gap:3px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('ubudiyah@sunanbonang.id', 'ubudiyah')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 1: Koordinator Ubudiyah">#1</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('ubudiyah2@sunanbonang.id', 'ubudiyah')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 2: Jamaah Subuh/Zhuhur">#2</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('ubudiyah3@sunanbonang.id', 'ubudiyah')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 3: Jamaah Ashar/Maghrib/Isya">#3</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('ubudiyah4@sunanbonang.id', 'ubudiyah')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 4: Pembina Ekskul Keagamaan">#4</button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="selectPengurusAccountQuick('ubudiyah5@sunanbonang.id', 'ubudiyah')" style="padding:2px 6px; font-size:10px; font-weight:700;" title="Akun 5: Rekap Ibadah">#5</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Selector Dropdown for all 20 accounts -->
-      <div style="margin-bottom:14px; text-align:left;">
-        <label style="font-size:11px; font-weight:700; color:#64748b; margin-bottom:3px; display:block;">Pilih Cepat dari Akun Terdaftar:</label>
-        <select id="quickLoginAccountSelect" class="form-control" style="font-size:12px; padding:7px 10px; background:#f8fafc; font-weight:600; color:#1e293b; border:1px solid #cbd5e1; border-radius:8px;" onchange="if(this.value){ const [em, pw] = this.value.split('|'); selectPengurusAccountQuick(em, pw); }">
-          <option value="">-- Klik untuk memilih salah satu akun divisi --</option>
-          <optgroup label="👑 DIVISI ADMINISTRATOR UTAMA (5 Akun • Pass: admin)">
-            <option value="admin@sunanbonang.id|admin">1. admin@sunanbonang.id (Administrator Utama)</option>
-            <option value="admin2@sunanbonang.id|admin">2. admin2@sunanbonang.id (Sekretaris Pesantren)</option>
-            <option value="admin3@sunanbonang.id|admin">3. admin3@sunanbonang.id (Lurah Pondok)</option>
-            <option value="admin4@sunanbonang.id|admin">4. admin4@sunanbonang.id (Kepala Biro Tahfidz)</option>
-            <option value="admin5@sunanbonang.id|admin">5. admin5@sunanbonang.id (Operator Sistem IT)</option>
-          </optgroup>
-          <optgroup label="📚 DIVISI PENDIDIKAN (5 Akun • Pass: pendidikan)">
-            <option value="pendidikan@sunanbonang.id|pendidikan">1. pendidikan@sunanbonang.id (Koordinator Pendidikan)</option>
-            <option value="pendidikan2@sunanbonang.id|pendidikan">2. pendidikan2@sunanbonang.id (Staf Kurikulum &amp; Ujian)</option>
-            <option value="pendidikan3@sunanbonang.id|pendidikan">3. pendidikan3@sunanbonang.id (Staf Mutaba'ah Juz)</option>
-            <option value="pendidikan4@sunanbonang.id|pendidikan">4. pendidikan4@sunanbonang.id (Staf Presensi Halaqah)</option>
-            <option value="pendidikan5@sunanbonang.id|pendidikan">5. pendidikan5@sunanbonang.id (Staf Administrasi Wisuda)</option>
-          </optgroup>
-          <optgroup label="🛡️ DIVISI KEAMANAN (5 Akun • Pass: keamanan)">
-            <option value="keamanan@sunanbonang.id|keamanan">1. keamanan@sunanbonang.id (Koordinator Keamanan)</option>
-            <option value="keamanan2@sunanbonang.id|keamanan">2. keamanan2@sunanbonang.id (Piket Asrama Putra)</option>
-            <option value="keamanan3@sunanbonang.id|keamanan">3. keamanan3@sunanbonang.id (Piket Asrama Putri)</option>
-            <option value="keamanan4@sunanbonang.id|keamanan">4. keamanan4@sunanbonang.id (Petugas Perizinan Santri)</option>
-            <option value="keamanan5@sunanbonang.id|keamanan">5. keamanan5@sunanbonang.id (Petugas Disiplin &amp; Takziran)</option>
-          </optgroup>
-          <optgroup label="🕌 DIVISI UBUDIYAH (5 Akun • Pass: ubudiyah)">
-            <option value="ubudiyah@sunanbonang.id|ubudiyah">1. ubudiyah@sunanbonang.id (Koordinator Ubudiyah)</option>
-            <option value="ubudiyah2@sunanbonang.id|ubudiyah">2. ubudiyah2@sunanbonang.id (Piket Shalat Subuh &amp; Zhuhur)</option>
-            <option value="ubudiyah3@sunanbonang.id|ubudiyah">3. ubudiyah3@sunanbonang.id (Piket Shalat Ashar, Maghrib, Isya)</option>
-            <option value="ubudiyah4@sunanbonang.id|ubudiyah">4. ubudiyah4@sunanbonang.id (Pembina Ekskul Keagamaan)</option>
-            <option value="ubudiyah5@sunanbonang.id|ubudiyah">5. ubudiyah5@sunanbonang.id (Petugas Rekap Ibadah)</option>
-          </optgroup>
-        </select>
-      </div>
-
       <!-- FORM LOGIN EMAIL & PASSWORD -->
-      <form onsubmit="handleLoginPengurus(event)" style="text-align:left;">
-        <div class="form-group" style="margin-bottom:12px;">
-          <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:4px; display:block;">Email Pengurus Terdaftar:</label>
-          <input type="text" id="loginAdminEmail" class="form-control" style="font-size:13.5px; padding:10px 14px;" placeholder="nama@sunanbonang.id atau PIN" required autofocus>
+      <form onsubmit="handleLoginPengurus(event)" style="text-align:left;" autocomplete="on">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Email Pengurus <span style="color:red;">*</span></label>
+          <input type="email" id="loginAdminEmail" class="form-control" style="font-size:13.5px; padding:10px 14px;" placeholder="Masukkan email terdaftar..." autocomplete="username" required autofocus>
         </div>
-        <div class="form-group" style="margin-bottom:16px;">
-          <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:4px; display:block;">Password / Kata Sandi:</label>
-          <input type="password" id="loginAdminPassword" class="form-control" style="font-size:14px; padding:10px 14px;" placeholder="••••••••">
+        <div class="form-group" style="margin-bottom:18px;">
+          <label style="font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; display:block;">Kata Sandi <span style="color:red;">*</span></label>
+          <div style="position:relative; display:flex; align-items:center;">
+            <input type="password" id="loginAdminPassword" class="form-control" style="font-size:14px; padding:10px 42px 10px 14px; width:100%;" placeholder="Masukkan kata sandi..." autocomplete="current-password" required>
+            <button type="button" onclick="const i=document.getElementById('loginAdminPassword'); if(i){i.type=i.type==='password'?'text':'password'; this.textContent=i.type==='password'?'👁️':'🙈';}" style="position:absolute; right:10px; background:none; border:none; cursor:pointer; font-size:16px; color:#64748b; padding:4px;" title="Tampilkan / Sembunyikan Kata Sandi">👁️</button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; padding:11px; font-size:14px; font-weight:700; margin-bottom:14px; border-radius:10px;">
           Masuk ke Panel Pengurus 🔓
@@ -4906,10 +4808,10 @@
         <!-- KOTAK KHUSUS USTADZ PIN SHORTCUT -->
         <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div style="font-size:12px; color:#065f46; font-weight:600;">
-            👳‍♂️ <strong>Anda Ustadz Pembimbing?</strong> Gunakan PIN cepat:
+            👳‍♂️ <strong>Anda Ustadz Pembimbing?</strong>
           </div>
           <a href="panel-ustadz.html" class="btn btn-gold btn-sm" style="font-size:11.5px; font-weight:800; padding:5px 12px; text-decoration:none;">
-            Buka Panel Asatidz (PIN) →
+            Buka Panel Asatidz →
           </a>
         </div>
 
@@ -4924,10 +4826,10 @@
       </form>
 
       <div id="pinErrorMsg" style="display:none; color:#dc2626; font-size:12px; margin-top:14px; font-weight:600; line-height:1.4; background:#fee2e2; border:1px solid #fca5a5; border-radius:8px; padding:8px; text-align:center;">
-        ⚠️ Email atau password tidak sesuai!
+        ⚠️ Email atau kata sandi tidak sesuai!
       </div>
       <div style="font-size:11px; color:#94a3b8; margin-top:14px; text-align:center;">
-        💡 <em>Klik salah satu kartu divisi di atas untuk otomatis mengisi data akun simulasi.</em>
+        🔒 <em>Akses terbatas khusus pengurus pesantren. Hubungi Admin Utama bila lupa sandi.</em>
       </div>
     </div>
   </div>
@@ -4950,21 +4852,22 @@
           </div>
           <div class="form-group">
             <label class="form-label">Email Pengurus (Login) <span style="color:red;">*</span></label>
-            <input type="email" id="formPengurusEmail" class="form-control" placeholder="Contoh: pendidikan@sunanbonang.id" required>
-            <small style="color:#64748b; font-size:11px;">Email ini digunakan pengurus untuk login ke panel sistem.</small>
+            <input type="email" id="formPengurusEmail" class="form-control" placeholder="Contoh: nama@gmail.com" required>
+            <small style="color:#64748b; font-size:11px;">Email pribadi pengurus ini digunakan untuk login ke panel sistem.</small>
           </div>
           <div class="form-group">
             <label class="form-label">Password / Kata Sandi <span style="color:red;">*</span></label>
-            <input type="text" id="formPengurusPassword" class="form-control" placeholder="Kata sandi akun..." required>
+            <input type="text" id="formPengurusPassword" class="form-control" placeholder="Buat kata sandi akun..." required>
           </div>
           <div class="form-group">
-            <label class="form-label">Divisi / Hak Akses Peran <span style="color:red;">*</span></label>
+            <label class="form-label">Divisi / Hak Akses Peran (Maks. 2 Akun / Divisi) <span style="color:red;">*</span></label>
             <select id="formPengurusRole" class="form-control" required>
-              <option value="ADMIN">👑 Administrator Utama (Akses Penuh Seluruh Menu)</option>
-              <option value="PENDIDIKAN">📚 Divisi Pendidikan &amp; Tahfidz (Santri, Absen, Setoran, Ujian, Rapor)</option>
-              <option value="KEAMANAN">🛡️ Divisi Keamanan &amp; Ketertiban (Pelanggaran, Takziran, Perizinan Pulang)</option>
-              <option value="UBUDIYAH">🕌 Divisi Ubudiyah &amp; Ibadah (Shalat Jamaah 5 Waktu &amp; Ekskul)</option>
+              <option value="ADMIN">👑 Administrator Utama (Maks. 2 Akun)</option>
+              <option value="PENDIDIKAN">📚 Divisi Pendidikan &amp; Tahfidz (Maks. 2 Akun)</option>
+              <option value="KEAMANAN">🛡️ Divisi Keamanan &amp; Ketertiban (Maks. 2 Akun)</option>
+              <option value="UBUDIYAH">🕌 Divisi Ubudiyah &amp; Ibadah (Maks. 2 Akun)</option>
             </select>
+            <small id="formPengurusQuotaHint" style="color:#0369a1; font-size:11px; display:block; margin-top:4px;"></small>
           </div>
           <div class="form-group">
             <label class="form-label">Keterangan Jabatan / Divisi Spesifik</label>

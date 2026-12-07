@@ -413,6 +413,13 @@ function applyCloudDataToLocal(cloudData) {
                 incomingData[k] = localSettings[k];
               }
             });
+            // Migrasi keamanan akun pengurus V2: hapus akun demo lama @sunanbonang.id jika cloud masih versi lama
+            if (incomingData.pengurusAuthV2Migrated !== true && typeof migratePengurusAccountsV2 === 'function') {
+              const migrated = migratePengurusAccountsV2(incomingData);
+              if (migrated) {
+                setTimeout(() => { pushLocalToCloud(true); }, 1500);
+              }
+            }
           } catch (e) {}
         }
         if (cloudKey === 'websiteContent' && incomingData && typeof incomingData === 'object') {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SiTahfidz - Sistem Presensi & Hasil Setoran Hafalan Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-mobilev2">
+  <link rel="stylesheet" href="styles.css?v=20261208-adminclean">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -157,17 +157,17 @@
       </div>
 
       <div class="header-right">
-        <div class="header-badge badge-gold">
+        <div class="header-badge badge-gold" style="display:none;">
           <span>📅</span>
           <span id="headerCurrentDate">Memuat tanggal...</span>
         </div>
-        <div class="header-badge" style="display:inline-flex; align-items:center;">
+        <div class="header-badge" style="display:none;">
           <span class="live-pulse-dot"></span>
           <span>Sesi:</span>&nbsp;
           <span id="headerActiveSession" style="font-weight:700;">Shubuh</span>
         </div>
         <!-- CLOUD SYNC BADGE -->
-        <div id="cloudSyncBadge" class="header-badge" style="background:#ecfdf5; color:#047857; font-weight:700; border:1px solid #bbf7d0; cursor:pointer;" onclick="switchTab('pengaturan')" title="Status Cloud Firebase (website-utama-asrama): Klik untuk buka pengaturan cloud">
+        <div id="cloudSyncBadge" class="header-badge" style="background:#ecfdf5; color:#047857; font-weight:700; border:1px solid #bbf7d0; cursor:pointer;" onclick="switchTab('pengaturan')" title="Status Cloud Firebase: Klik untuk buka pengaturan cloud">
           <span class="live-pulse-dot" style="background:#10b981;"></span>
           <span id="syncText">Cloud Sync</span>
         </div>
@@ -176,187 +176,197 @@
           <span id="headerRoleIcon">👑</span>
           <span id="headerRoleName">Administrator Utama</span>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="handleLogoutRole()" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5;" title="Kunci / Ganti Akun Peran Pengurus">
-          <span>🔒</span> Ganti Peran
-        </button>
         <a href="index.html" class="btn btn-secondary btn-sm btn-back-web-admin" style="text-decoration:none; background:#ffffff; color:#065f46; border-color:#a7f3d0; font-weight:800;" title="Kembali ke Halaman Website Utama Pondok">
           <span>🏠</span> ← Kembali ke Web
         </a>
         <a href="panel-ustadz.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">
           <span>👳‍♂️</span> Panel Ustadz
         </a>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="handleLogoutRole()" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5;" title="Kunci / Ganti Akun Peran Pengurus">
+          <span>🔒</span> Keluar
+        </button>
 
-        <!-- TOMBOL AKSI CEPAT HEADER SESUAI PERAN -->
-        <!-- 1. Pendidikan & Admin -->
-        <button id="btnHeaderSetoran" class="btn btn-gold btn-sm" onclick="openModalSetoran()">
-          <span>➕</span> Catat Hasil Setoran Harian
-        </button>
-        <button id="btnHeaderAbsen" class="btn btn-secondary btn-sm" onclick="openModalAbsensiHariIni()">
-          <span>📋</span> Absen Santri
-        </button>
-        <!-- 2. Keamanan -->
-        <button id="btnHeaderKeamanan1" class="btn btn-danger btn-sm" onclick="openModalInputPelanggaran()" style="display:none; background:#dc2626; color:#fff; border-color:#b91c1c;">
-          <span>⚠️</span> Input Pelanggaran
-        </button>
-        <button id="btnHeaderKeamanan2" class="btn btn-gold btn-sm" onclick="openModalInputPerizinan()" style="display:none;">
-          <span>🎫</span> Terbitkan Izin Pulang
-        </button>
-        <!-- 3. Ubudiyah -->
-        <button id="btnHeaderUbudiyah1" class="btn btn-primary btn-sm" onclick="switchTab('ubudiyah-jamaah')" style="display:none;">
-          <span>🕋</span> Presensi Jamaah
-        </button>
-        <button id="btnHeaderUbudiyah2" class="btn btn-gold btn-sm" onclick="openModalInputEkskul()" style="display:none;">
-          <span>🎯</span> Input Ekskul & Kajian
-        </button>
+        <!-- Hidden legacy header quick action hooks agar RBAC tetap aman tanpa meramaikan header -->
+        <span style="display:none !important;">
+          <button id="btnHeaderSetoran" class="btn btn-gold btn-sm" onclick="openModalSetoran()">Catat Setoran</button>
+          <button id="btnHeaderAbsen" class="btn btn-secondary btn-sm" onclick="openModalAbsensiHariIni()">Absen</button>
+          <button id="btnHeaderKeamanan1" class="btn btn-danger btn-sm" onclick="openModalInputPelanggaran()">Pelanggaran</button>
+          <button id="btnHeaderKeamanan2" class="btn btn-gold btn-sm" onclick="openModalInputPerizinan()">Perizinan</button>
+          <button id="btnHeaderUbudiyah1" class="btn btn-primary btn-sm" onclick="switchTab('ubudiyah-jamaah')">Jamaah</button>
+          <button id="btnHeaderUbudiyah2" class="btn btn-gold btn-sm" onclick="openModalInputEkskul()">Ekskul</button>
+        </span>
       </div>
     </div>
   </header>
 
   <!-- ================= MAIN LAYOUT ================= -->
   <div class="main-wrapper">
-    <!-- NAVIGATION TABS -->
-    <aside class="nav-tabs-container">
-      <!-- Module Switcher Pills -->
-      <div class="nav-module-filter-bar">
-        <button type="button" class="nav-module-pill active" onclick="filterNavCategory('all', this)">🌟 Semua</button>
-        <button type="button" class="nav-module-pill" onclick="filterNavCategory('pendidikan', this)">📚 Pendidikan</button>
-        <button type="button" class="nav-module-pill" onclick="filterNavCategory('keamanan', this)">🛡️ Keamanan</button>
-        <button type="button" class="nav-module-pill" onclick="filterNavCategory('ubudiyah', this)">🕌 Ubudiyah</button>
-      </div>
-
-      <!-- UTAMA -->
-      <button class="nav-tab-btn active" data-category="all" onclick="switchTab('dashboard')">
+    <!-- NAVIGATION TABS (RINGKAS & ACCORDION PER DIVISI) -->
+    <aside class="nav-tabs-container" id="adminSidebarNav">
+      <!-- 1. DASHBOARD UTAMA -->
+      <button class="nav-tab-btn active" data-category="all" onclick="switchTab('dashboard')" style="font-weight:800;">
         <span class="nav-tab-icon">📊</span>
         <span>Dashboard Utama</span>
       </button>
 
-      <!-- BAR PENDIDIKAN & TAHFIDZ -->
-      <div class="nav-category-header" data-category="pendidikan">
-        <span>📚</span> PENDIDIKAN & TAHFIDZ
+      <!-- 2. DATABASE (SANTRI & PSB) -->
+      <div class="nav-accordion-group" data-group="database">
+        <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('database')">
+          <span>🗄️ Database</span>
+          <span class="nav-group-arrow">▾</span>
+        </button>
+        <div class="nav-group-items">
+          <button class="nav-tab-btn" data-category="database" onclick="switchTab('santri')">
+            <span class="nav-tab-icon">👥</span>
+            <span>Data Santri &amp; Kenaikan</span>
+            <span class="nav-tab-pill" id="pillTotalSantri">0</span>
+          </button>
+          <button class="nav-tab-btn" data-category="database" id="navBtnPsb" onclick="switchTab('psb')">
+            <span class="nav-tab-icon">📝</span>
+            <span>Pendaftaran Santri (PSB)</span>
+            <span class="nav-tab-pill" id="pillTotalPsb" style="background:#fef3c7; color:#b45309; font-weight:800;">0</span>
+          </button>
+        </div>
       </div>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('santri')">
-        <span class="nav-tab-icon">👥</span>
-        <span>Data Santri & Kenaikan</span>
-        <span class="nav-tab-pill" id="pillTotalSantri">0</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('absensi')">
-        <span class="nav-tab-icon">✅</span>
-        <span>Presensi Harian Santri</span>
-        <span class="nav-tab-pill" id="pillAbsensiHariIni">0</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('setoran')">
-        <span class="nav-tab-icon">📖</span>
-        <span>Hasil Setoran Harian</span>
-        <span class="nav-tab-pill" id="pillTotalSetoran">0</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('absensi-ustadz')">
-        <span class="nav-tab-icon">👳‍♂️</span>
-        <span>Absen Kehadiran Ustadz</span>
-        <span class="nav-tab-pill" id="pillAbsensiUstadzHariIni" style="background:#ecfdf5; color:#047857;">0</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('ujian')">
-        <span class="nav-tab-icon">📝</span>
-        <span>Ujian & Perombakan Kelas</span>
-        <span class="nav-tab-pill" id="pillUjianSemester" style="background:#e0e7ff; color:#3730a3;">Sem 1</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('wisuda')">
-        <span class="nav-tab-icon">🎓</span>
-        <span>Wisuda & Pasca Tahfidz</span>
-        <span class="nav-tab-pill" id="pillSiapWisuda" style="background:#fef3c7; color:#b45309;">0 Siap</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('mutabaah')">
-        <span class="nav-tab-icon">🗺️</span>
-        <span>Peta Hafalan 30 Juz</span>
-      </button>
-      <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('laporan')">
-        <span class="nav-tab-icon">📊</span>
-        <span>Rekap Bulanan Pendidikan</span>
-      </button>
 
-      <!-- BAR KEAMANAN & KETERTIBAN -->
-      <div class="nav-category-header" data-category="keamanan" style="color:#b91c1c;">
-        <span>🛡️</span> KEAMANAN & KETERTIBAN
+      <!-- 3. PENDIDIKAN -->
+      <div class="nav-accordion-group" data-group="pendidikan">
+        <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('pendidikan')">
+          <span>📚 Pendidikan</span>
+          <span class="nav-group-arrow">▾</span>
+        </button>
+        <div class="nav-group-items">
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('absensi')">
+            <span class="nav-tab-icon">✅</span>
+            <span>Presensi Harian Santri</span>
+            <span class="nav-tab-pill" id="pillAbsensiHariIni">0</span>
+          </button>
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('setoran')">
+            <span class="nav-tab-icon">📖</span>
+            <span>Hasil Setoran Harian</span>
+            <span class="nav-tab-pill" id="pillTotalSetoran">0</span>
+          </button>
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('absensi-ustadz')">
+            <span class="nav-tab-icon">👳‍♂️</span>
+            <span>Absen Kehadiran Ustadz</span>
+            <span class="nav-tab-pill" id="pillAbsensiUstadzHariIni" style="background:#ecfdf5; color:#047857;">0</span>
+          </button>
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('ujian')">
+            <span class="nav-tab-icon">📝</span>
+            <span>Ujian &amp; Perombakan Kelas</span>
+            <span class="nav-tab-pill" id="pillUjianSemester" style="background:#e0e7ff; color:#3730a3;">Sem 1</span>
+          </button>
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('wisuda')">
+            <span class="nav-tab-icon">🎓</span>
+            <span>Wisuda &amp; Pasca Tahfidz</span>
+            <span class="nav-tab-pill" id="pillSiapWisuda" style="background:#fef3c7; color:#b45309;">0 Siap</span>
+          </button>
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('mutabaah')">
+            <span class="nav-tab-icon">🗺️</span>
+            <span>Peta Hafalan 30 Juz</span>
+          </button>
+          <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('laporan')">
+            <span class="nav-tab-icon">📊</span>
+            <span>Rekap Bulanan Pendidikan</span>
+          </button>
+        </div>
       </div>
-      <button class="nav-tab-btn" data-category="keamanan" onclick="switchTab('keamanan-pelanggaran')">
-        <span class="nav-tab-icon">⚠️</span>
-        <span>Pelanggaran & Takziran</span>
-        <span class="nav-tab-pill" id="pillTotalPelanggaran" style="background:#fee2e2; color:#b91c1c;">0</span>
-      </button>
-      <button class="nav-tab-btn" data-category="keamanan" onclick="switchTab('keamanan-perizinan')">
-        <span class="nav-tab-icon">🎫</span>
-        <span>Perizinan Pulang Santri</span>
-        <span class="nav-tab-pill" id="pillSantriIzinPulang" style="background:#fef3c7; color:#b45309;">0 Izin</span>
-      </button>
-      <button class="nav-tab-btn" data-category="keamanan" onclick="switchTab('keamanan-rekap')">
-        <span class="nav-tab-icon">📈</span>
-        <span>Rekap Kedisiplinan Poin</span>
-      </button>
 
-      <!-- BAR UBUDIYAH & PEMBIASAAN -->
-      <div class="nav-category-header" data-category="ubudiyah" style="color:#0284c7;">
-        <span>🕌</span> UBUDIYAH & IBADAH
+      <!-- 4. KEAMANAN -->
+      <div class="nav-accordion-group" data-group="keamanan">
+        <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('keamanan')">
+          <span style="color:#b91c1c;">🛡️ Keamanan</span>
+          <span class="nav-group-arrow">▾</span>
+        </button>
+        <div class="nav-group-items">
+          <button class="nav-tab-btn" data-category="keamanan" onclick="switchTab('keamanan-pelanggaran')">
+            <span class="nav-tab-icon">⚠️</span>
+            <span>Pelanggaran &amp; Takziran</span>
+            <span class="nav-tab-pill" id="pillTotalPelanggaran" style="background:#fee2e2; color:#b91c1c;">0</span>
+          </button>
+          <button class="nav-tab-btn" data-category="keamanan" onclick="switchTab('keamanan-perizinan')">
+            <span class="nav-tab-icon">🎫</span>
+            <span>Perizinan Pulang Santri</span>
+            <span class="nav-tab-pill" id="pillSantriIzinPulang" style="background:#fef3c7; color:#b45309;">0 Izin</span>
+          </button>
+          <button class="nav-tab-btn" data-category="keamanan" onclick="switchTab('keamanan-rekap')">
+            <span class="nav-tab-icon">📈</span>
+            <span>Rekap Kedisiplinan Poin</span>
+          </button>
+        </div>
       </div>
-      <button class="nav-tab-btn" data-category="ubudiyah" onclick="switchTab('ubudiyah-jamaah')">
-        <span class="nav-tab-icon">🕋</span>
-        <span>Presensi Shalat Jamaah</span>
-        <span class="nav-tab-pill" id="pillJamaahHariIni" style="background:#ecfdf5; color:#047857;">Shubuh</span>
-      </button>
-      <button class="nav-tab-btn" data-category="ubudiyah" onclick="switchTab('ubudiyah-ekskul')">
-        <span class="nav-tab-icon">🎯</span>
-        <span>Kajian Kitab & Ekskul</span>
-      </button>
-      <button class="nav-tab-btn" data-category="ubudiyah" onclick="switchTab('ubudiyah-rekap')">
-        <span class="nav-tab-icon">📊</span>
-        <span>Rekapitulasi Ubudiyah</span>
-      </button>
 
-      <div class="nav-divider"></div>
-
-      <!-- PENGATURAN & WEB -->
-      <div class="nav-category-header" data-category="sistem">
-        <span>⚙️</span> SISTEM & WEB
+      <!-- 5. UBUDIYAH -->
+      <div class="nav-accordion-group" data-group="ubudiyah">
+        <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('ubudiyah')">
+          <span style="color:#0284c7;">🕌 Ubudiyah</span>
+          <span class="nav-group-arrow">▾</span>
+        </button>
+        <div class="nav-group-items">
+          <button class="nav-tab-btn" data-category="ubudiyah" onclick="switchTab('ubudiyah-jamaah')">
+            <span class="nav-tab-icon">🕋</span>
+            <span>Presensi Shalat Jamaah</span>
+            <span class="nav-tab-pill" id="pillJamaahHariIni" style="background:#ecfdf5; color:#047857;">Shubuh</span>
+          </button>
+          <button class="nav-tab-btn" data-category="ubudiyah" onclick="switchTab('ubudiyah-ekskul')">
+            <span class="nav-tab-icon">🎯</span>
+            <span>Kajian Kitab &amp; Ekskul</span>
+          </button>
+          <button class="nav-tab-btn" data-category="ubudiyah" onclick="switchTab('ubudiyah-rekap')">
+            <span class="nav-tab-icon">📊</span>
+            <span>Rekapitulasi Ubudiyah</span>
+          </button>
+        </div>
       </div>
-      <button class="nav-tab-btn" data-category="sistem" onclick="switchTab('pengaturan')">
-        <span class="nav-tab-icon">⚙️</span>
-        <span>Profil &amp; Identitas Pondok</span>
-      </button>
-      <button class="nav-tab-btn" data-category="sistem" onclick="switchTab('website')">
-        <span class="nav-tab-icon">🌐</span>
-        <span>Web Pondok &amp; Narasi Profil</span>
-      </button>
-      <button class="nav-tab-btn" data-category="sistem" id="navBtnPsb" onclick="switchTab('psb')">
-        <span class="nav-tab-icon">📝</span>
-        <span>Pendaftaran Santri (PSB)</span>
-        <span class="nav-tab-pill" id="pillTotalPsb" style="background:#fef3c7; color:#b45309; font-weight:800;">0</span>
-      </button>
+
+      <!-- 6. SISTEM & WEB -->
+      <div class="nav-accordion-group" data-group="sistem">
+        <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('sistem')">
+          <span>⚙️ Sistem &amp; Web</span>
+          <span class="nav-group-arrow">▾</span>
+        </button>
+        <div class="nav-group-items">
+          <button class="nav-tab-btn" data-category="sistem" onclick="switchTab('pengaturan')">
+            <span class="nav-tab-icon">⚙️</span>
+            <span>Profil &amp; Akun Pengurus</span>
+          </button>
+          <button class="nav-tab-btn" data-category="sistem" onclick="switchTab('website')">
+            <span class="nav-tab-icon">🌐</span>
+            <span>Web Pondok &amp; Narasi Profil</span>
+          </button>
+        </div>
+      </div>
     </aside>
 
     <!-- CONTENT AREA -->
     <main class="tab-content-area">
 
-      <!-- GLOBAL MODE WILAYAH SANTRI (SEMUA / PUTRA / PUTRI) -->
-      <div class="gender-mode-bar" id="globalGenderModeBar">
+      <!-- BAR NAVIGASI KEMBALI (MUNCUL SAAT BUKA SUB-HALAMAN) -->
+      <div class="admin-subpage-bar" id="adminSubpageBar">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <span style="font-size:18px;">🏫</span>
-          <div>
-            <div style="font-size:12.5px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:6px;">
-              <span>Filter Wilayah / Asrama Santri:</span>
-              <span id="globalGenderActiveNotice" class="badge" style="background:#ecfdf5; color:#047857; font-size:11px; padding:2px 8px;">Semua Santri (Putra &amp; Putri)</span>
-            </div>
-            <div style="font-size:11px; color:#64748b;">
-              Pisahkan data Absensi, Setoran, Keamanan &amp; Ubudiyah antara Santri Putra (L) dan Putri (P) secara otomatis.
-            </div>
-          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="kembaliKeMenuAdmin()" style="height:34px; padding:0 12px; font-weight:800; background:#ffffff; color:#065f46; border:1.5px solid #6ee7b7; border-radius:9px;">
+            ← Kembali ke Menu
+          </button>
+          <strong id="adminSubpageTitle" style="font-size:14px; color:#064e3b;">Menu Aktif</strong>
+        </div>
+      </div>
+
+      <!-- GLOBAL MODE WILAYAH SANTRI (RINGKAS 1 BARIS) -->
+      <div class="gender-mode-bar" id="globalGenderModeBar" style="padding:8px 14px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:16px;">🏫</span>
+          <span style="font-size:12.5px; font-weight:800; color:#0f172a;">Wilayah:</span>
+          <span id="globalGenderActiveNotice" class="badge" style="background:#ecfdf5; color:#047857; font-size:11px; padding:2px 8px;">Semua Santri (Putra &amp; Putri)</span>
         </div>
         <div class="gender-mode-pills">
           <button type="button" id="btnGlobalGenderAll" class="gender-mode-pill active-all" onclick="setGlobalGenderFilter('')">
-            <span>👥</span> Semua Santri <span id="pillGenderCountAll" style="font-size:11px; opacity:0.85;">(0)</span>
+            <span>👥</span> Semua <span id="pillGenderCountAll" style="font-size:11px; opacity:0.85;">(0)</span>
           </button>
           <button type="button" id="btnGlobalGenderPutra" class="gender-mode-pill" onclick="setGlobalGenderFilter('L')">
-            <span>👳</span> Santri Putra <span id="pillGenderCountL" style="font-size:11px; opacity:0.85;">(0)</span>
+            <span>👳</span> Putra <span id="pillGenderCountL" style="font-size:11px; opacity:0.85;">(0)</span>
           </button>
           <button type="button" id="btnGlobalGenderPutri" class="gender-mode-pill" onclick="setGlobalGenderFilter('P')">
-            <span>🧕</span> Santri Putri <span id="pillGenderCountP" style="font-size:11px; opacity:0.85;">(0)</span>
+            <span>🧕</span> Putri <span id="pillGenderCountP" style="font-size:11px; opacity:0.85;">(0)</span>
           </button>
         </div>
       </div>
@@ -535,27 +545,26 @@
       <section id="pane-absensi" class="tab-pane">
         <div class="panel-box">
           <div class="panel-header">
-            <h3 class="panel-title"><span>📋</span> Presensi & Absensi Setoran Harian</h3>
+            <h3 class="panel-title"><span>📋</span> Presensi Harian Santri</h3>
             <div class="panel-actions">
-              <button class="btn btn-secondary btn-sm" onclick="eksporAbsensiExcel()">
-                📥 Ekspor Excel (.xlsx)
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="triggerImportAbsensiExcel()">
-                📤 Impor Excel
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="unduhTemplateAbsensiExcel()">
-                📄 Template Excel
-              </button>
               <input type="file" id="fileInputAbsensiCSV" accept=".xlsx, .xls, .csv" style="display:none;" onchange="prosesImportAbsensiExcel(event)">
               <button class="btn btn-secondary btn-sm" id="btnSetSemuaHadir" onclick="setSemuaAbsen('Hadir (Setor)')">
-                ✓ Set Semua Hadir & Setor
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="resetPresensiSesiIni()" title="Hapus seluruh catatan presensi pada tanggal dan sesi ini" style="color:var(--danger);">
-                🗑️ Reset Presensi Sesi Ini
+                ✓ Semua Hadir
               </button>
               <button class="btn btn-primary btn-sm" id="btnSimpanAbsensiTop" onclick="simpanPresensiHarian()" style="font-weight:700;">
-                💾 Simpan &amp; Kirim Presensi
+                💾 Simpan &amp; Kirim
               </button>
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMoreAbsensiSantri')">
+                  ⚙️ Opsi ▾
+                </button>
+                <div id="menuMoreAbsensiSantri" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporAbsensiExcel()">📥 Ekspor Excel (.xlsx)</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportAbsensiExcel()">📤 Impor Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplateAbsensiExcel()">📄 Template Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); resetPresensiSesiIni()" style="color:var(--danger);">🗑️ Reset Sesi Ini</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="panel-body">
@@ -832,108 +841,98 @@
         <div class="panel-box">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title"><span>👳‍♂️</span> Presensi & Rekap Kehadiran Asatidz (Guru Tahfidz)</h3>
-              <p style="font-size:12px; color:var(--dark-500); margin-top:2px;">
-                Khusus Administrator Pondok untuk mencatat, mengontrol kehadiran harian, dan melihat rekapitulasi bulanan seluruh Dewan Asatidz.
-              </p>
+              <h3 class="panel-title"><span>👳‍♂️</span> Absensi Kehadiran Asatidz</h3>
             </div>
             <div class="panel-actions">
-              <button class="btn btn-gold btn-sm" id="btnSetSemuaUstadzHadir" onclick="setSemuaUstadzAbsen('Hadir')">
-                ✓ 1-Klik Set Semua Hadir
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="bukaModalKelolaUstadz()" style="font-weight:700; border-color:#059669; color:#047857; background:#ecfdf5;">
-                👳‍♂️ Kelola Data Asatidz
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="eksporAbsensiUstadzExcel()">
-                📥 Ekspor Excel (.xlsx)
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="triggerImportAbsensiUstadzExcel()">
-                📤 Impor Excel
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="unduhTemplateAbsensiUstadzExcel()">
-                📄 Template Excel
-              </button>
               <input type="file" id="fileInputAbsensiUstadzExcel" accept=".xlsx, .xls, .csv" style="display:none;" onchange="prosesImportAbsensiUstadzExcel(event)">
-              <button class="btn btn-primary btn-sm" onclick="simpanPresensiUstadz()">
-                💾 Simpan Presensi
+              <button class="btn btn-primary btn-sm" onclick="simpanPresensiUstadz()" style="font-weight:700;">
+                💾 Simpan &amp; Kirim
               </button>
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMoreAbsensiUstadz')">
+                  ⚙️ Opsi ▾
+                </button>
+                <div id="menuMoreAbsensiUstadz" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); bukaModalKelolaUstadz()" style="color:#047857; font-weight:700;">👳‍♂️ Kelola Data Asatidz</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporAbsensiUstadzExcel()">📥 Ekspor Excel (.xlsx)</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportAbsensiUstadzExcel()">📤 Impor Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplateAbsensiUstadzExcel()">📄 Template Excel</button>
+                </div>
+              </div>
             </div>
           </div>
           <div class="panel-body">
-            <!-- Sub-Tab Switcher: Harian Sesi vs Rekap Bulanan -->
-            <div style="display:flex; gap:10px; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-sm btn-primary" id="btnSubTabUstadzHarian" onclick="switchSubTabUstadz('harian')">
-                📅 Input Presensi Harian Sesi Ini
-              </button>
-              <button type="button" class="btn btn-sm btn-secondary" id="btnSubTabUstadzRekap" onclick="switchSubTabUstadz('rekap')">
-                📊 Rekapitulasi Kehadiran Bulanan Asatidz
-              </button>
-            </div>
-
-            <!-- ================= VIEW 1: INPUT PRESENSI HARIAN ================= -->
+            <!-- ================= HALAMAN 1: INPUT PRESENSI HARIAN ASATIDZ ================= -->
             <div id="viewUstadzHarian">
-              <!-- Panduan Cara Pengisian Simple -->
-              <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:12.5px; color:#166534; display:flex; gap:12px; align-items:center;">
-                <span style="font-size:24px;">💡</span>
-                <div>
-                  <strong>Cara Mengisi Absen Ustadz Sangat Praktis:</strong>
-                  <div style="color:#15803d; margin-top:2px; line-height:1.5;">
-                    1. Pilih Tanggal & Sesi di bawah. Jika semua ustadz masuk, cukup klik tombol emas <strong>'✓ 1-Klik Set Semua Hadir'</strong>.<br>
-                    2. Jika ada yang izin, sakit, atau digantikan (badal), cukup klik chip status <strong>[✉️ Izin]</strong>, <strong>[🏥 Sakit]</strong>, atau <strong>[🔄 Badal]</strong> pada baris ustadz yang bersangkutan. Status langsung tersimpan otomatis!
-                  </div>
+              <!-- Bar Ringkas 1 Baris -->
+              <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+                <div style="display:flex; gap:8px; align-items:center; flex:1 1 280px; flex-wrap:wrap; min-width:0;">
+                  <input type="text" id="absensiUstadzSearch" class="form-control" placeholder="🔍 Cari nama Ustadz / Ustadzah..." oninput="renderAbsensiUstadzTable()" style="flex:1 1 170px; min-width:150px; height:38px;">
+                  <button type="button" id="btnToggleFilterAbsenUstadz" class="btn btn-secondary btn-sm" onclick="toggleFilterAbsensiUstadz()" style="height:38px; font-weight:700; background:#fff; border-color:#cbd5e1; color:#0f172a; white-space:nowrap;">
+                    🎛️ Filter: <span id="absensiUstadzFilterSummary" style="color:#047857; font-weight:800;">Jadwal Aktif</span> ▾
+                  </button>
                 </div>
+                <button class="btn btn-gold btn-sm" id="btnSetSemuaUstadzHadir" onclick="setSemuaUstadzAbsen('Hadir')" style="height:38px; font-weight:700;">
+                  ✓ Semua Hadir
+                </button>
               </div>
 
-              <!-- Filter Bar Presensi Ustadz -->
-              <div class="filter-bar">
-                <div class="form-group" style="margin-bottom:0; min-width:170px;">
-                  <label class="form-label" style="margin-bottom:2px;">Tanggal Presensi</label>
-                  <input type="date" id="absensiUstadzTanggal" class="form-control" onchange="renderAbsensiUstadzTable()">
-                </div>
-                <div class="form-group" style="margin-bottom:0; min-width:180px;">
-                  <label class="form-label" style="margin-bottom:2px;">Sesi Halaqah</label>
-                  <select id="absensiUstadzSesi" class="form-control" onchange="renderAbsensiUstadzTable()">
-                    <!-- Dynamic from settings -->
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom:0; min-width:155px;">
-                  <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
-                  <select id="absensiUstadzFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzTable()">
-                    <option value="">Semua (Putra &amp; Putri)</option>
-                    <option value="L">Ustadz Putra</option>
-                    <option value="P">Ustadzah Putri</option>
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom:0; min-width:180px;">
-                  <label class="form-label" style="margin-bottom:2px;">Filter Peran / Bagian</label>
-                  <select id="absensiUstadzFilterPeran" class="form-control" onchange="renderAbsensiUstadzTable()">
-                    <option value="">Semua Asatidz</option>
-                    <option value="Tahfidz">Musyrif Tahfidz</option>
-                    <option value="Binnadzor">Pengajar Binnadzor</option>
-                    <option value="Putri">Asatidzah Putri</option>
-                  </select>
-                </div>
-                <div class="form-group" style="margin-bottom:0; flex:1; min-width:180px;">
-                  <label class="form-label" style="margin-bottom:2px;">Cari Ustadz</label>
-                  <input type="text" id="absensiUstadzSearch" class="form-control" placeholder="Ketik nama Ustadz..." oninput="renderAbsensiUstadzTable()">
+              <!-- Panel Lipat Filter Absensi Asatidz -->
+              <div id="panelFilterAbsensiUstadz" style="display:none; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:12px; margin-bottom:14px;">
+                <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+                  <div class="form-group" style="margin-bottom:0; flex:1 1 150px; min-width:140px;">
+                    <label class="form-label" style="margin-bottom:3px;">Tanggal Presensi</label>
+                    <input type="date" id="absensiUstadzTanggal" class="form-control" onchange="renderAbsensiUstadzTable()">
+                  </div>
+                  <div class="form-group" style="margin-bottom:0; flex:1 1 170px; min-width:160px;">
+                    <label class="form-label" style="margin-bottom:3px;">Sesi Halaqah</label>
+                    <select id="absensiUstadzSesi" class="form-control" onchange="renderAbsensiUstadzTable()">
+                      <!-- Dynamic from settings -->
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0; flex:1 1 140px; min-width:135px;">
+                    <label class="form-label" style="margin-bottom:3px;">Putra / Putri</label>
+                    <select id="absensiUstadzFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzTable()">
+                      <option value="">Semua (Putra &amp; Putri)</option>
+                      <option value="L">Ustadz Putra</option>
+                      <option value="P">Ustadzah Putri</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0; flex:1 1 150px; min-width:145px;">
+                    <label class="form-label" style="margin-bottom:3px;">Bagian</label>
+                    <select id="absensiUstadzFilterPeran" class="form-control" onchange="renderAbsensiUstadzTable()">
+                      <option value="">Semua Asatidz</option>
+                      <option value="Tahfidz">Musyrif Tahfidz</option>
+                      <option value="Binnadzor">Pengajar Binnadzor</option>
+                      <option value="Putri">Asatidzah Putri</option>
+                    </select>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleFilterAbsensiUstadz(false)" style="height:38px; font-weight:700;">
+                    ✓ Tutup
+                  </button>
                 </div>
               </div>
 
               <!-- Banner Status Hari Aktif / Libur Presensi Ustadz -->
-              <div id="statusHariUstadzBanner" style="display:none; margin-bottom:14px;"></div>
+              <div id="statusHariUstadzBanner" style="display:none; margin-bottom:12px;"></div>
 
               <!-- Attendance Stats Bar for Ustadz -->
-              <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; font-size:12.5px;">
-                <span class="badge" style="background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1;" id="countUstadzBelum">⏳ Belum Diabsen: 0</span>
+              <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; font-size:12px;">
+                <span class="badge" style="background:#f1f5f9; color:#475569; font-weight:700; border:1px solid #cbd5e1;" id="countUstadzBelum">⏳ Belum: 0</span>
                 <span class="badge badge-status-hadir-setor" id="countUstadzHadir">Hadir: 0</span>
                 <span class="badge badge-status-izin" id="countUstadzIzin">Izin: 0</span>
                 <span class="badge badge-status-sakit" id="countUstadzSakit">Sakit: 0</span>
-                <span class="badge badge-status-alpa" id="countUstadzAlpa">Tidak Masuk / Alpa: 0</span>
-                <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;" id="countUstadzBadal">Digantikan (Badal): 0</span>
+                <span class="badge badge-status-alpa" id="countUstadzAlpa">Alpa: 0</span>
+                <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;" id="countUstadzBadal">Badal: 0</span>
               </div>
 
-              <!-- Table Presensi Ustadz -->
-              <div class="table-responsive">
+              <!-- Mobile Accordion Cards Presensi Asatidz (Bebas Geser Samping di HP) -->
+              <div id="mobileAbsensiUstadzList" class="admin-mobile-cards" style="margin-bottom:12px;">
+                <!-- Dynamic mobile ustadz cards -->
+              </div>
+
+              <!-- Table Presensi Ustadz (Desktop) -->
+              <div class="table-responsive admin-desktop-table">
                 <table class="data-table">
                   <thead>
                     <tr>
@@ -968,10 +967,26 @@
                   </button>
                 </div>
               </div>
+
+              <!-- Tombol Pindah Halaman ke Rekap Bulanan Asatidz -->
+              <div style="margin-top:16px; padding-top:14px; border-top:1.5px dashed #cbd5e1;">
+                <button type="button" id="btnSubTabUstadzRekap" class="btn btn-secondary" onclick="switchSubTabUstadz('rekap')" style="width:100%; height:44px; font-weight:800; justify-content:space-between; padding:0 16px; border-radius:12px; background:#f8fafc; border:1.5px solid #cbd5e1; color:#0f172a;">
+                  <span>📊 Buka Rekapitulasi Kehadiran Bulanan Asatidz</span>
+                  <span style="color:#047857; font-size:16px;">→</span>
+                </button>
+              </div>
             </div>
 
-            <!-- ================= VIEW 2: REKAP BULANAN ASATIDZ ================= -->
+            <!-- ================= HALAMAN 2: REKAP BULANAN ASATIDZ ================= -->
             <div id="viewUstadzRekap" style="display:none;">
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border:1.5px solid #bfdbfe; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <button type="button" id="btnSubTabUstadzHarian" class="btn btn-secondary btn-sm" onclick="switchSubTabUstadz('harian')" style="height:36px; padding:0 12px; font-weight:800; background:#ffffff; color:#1e40af; border:1.5px solid #93c5fd; border-radius:9px;">
+                    ← Kembali ke Absen Harian
+                  </button>
+                  <strong style="font-size:14.5px; color:#0f172a;">📊 Rekap Bulanan Kehadiran Asatidz</strong>
+                </div>
+              </div>
               <!-- Filter Bar Rekap Bulanan Asatidz -->
               <div class="filter-bar" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:16px;">
                 <div class="form-group" style="margin-bottom:0; min-width:160px;">
@@ -5017,7 +5032,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261208-kelase"></script>
+  <script src="app.js?v=20261208-adminclean"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

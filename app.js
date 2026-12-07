@@ -725,15 +725,37 @@ function switchTab(tabId) {
 
   AppState.currentTab = tabId;
 
-  // Update nav buttons
+  // Update nav buttons & buka grup accordion pemilik tab (tutup lainnya agar tidak rame)
+  let activeTitle = 'Dashboard Utama';
   const buttons = document.querySelectorAll('.nav-tab-btn');
   buttons.forEach(btn => {
     if (btn.getAttribute('onclick')?.includes(`'${tabId}'`)) {
       btn.classList.add('active');
+      const spans = btn.querySelectorAll('span');
+      if (spans.length >= 2) activeTitle = `${spans[0].textContent} ${spans[1].textContent}`.trim();
     } else {
       btn.classList.remove('active');
     }
   });
+
+  // Update mode subpage & tombol Kembali ke Menu
+  const isSubpage = tabId !== 'dashboard';
+  document.body.classList.toggle('admin-in-subpage', isSubpage);
+  const subTitleEl = document.getElementById('adminSubpageTitle');
+  if (subTitleEl) subTitleEl.textContent = activeTitle;
+
+  if (tabId === 'dashboard') {
+    document.querySelectorAll('.nav-accordion-group').forEach(g => g.classList.remove('is-open'));
+  } else {
+    const activeBtn = Array.from(buttons).find(b => b.classList.contains('active'));
+    const parentGroup = activeBtn ? activeBtn.closest('.nav-accordion-group') : null;
+    document.querySelectorAll('.nav-accordion-group').forEach(g => {
+      g.classList.toggle('is-open', g === parentGroup);
+    });
+  }
+
+  // Tutup dropdown opsi yang mungkin masih terbuka
+  toggleAdminMoreMenu();
 
   // Update tab panes
   const panes = document.querySelectorAll('.tab-pane');
@@ -745,6 +767,8 @@ function switchTab(tabId) {
   if (activePane) {
     activePane.classList.add('active');
   }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 
   // Toggle global Putra/Putri bar visibility (only shown on student-related tabs)
   const genderBar = document.getElementById('globalGenderModeBar');
@@ -788,25 +812,46 @@ function switchTab(tabId) {
   updateNavPills();
 }
 
-function filterNavCategory(cat, btn) {
-  AppState.currentNavCategory = cat;
-  const pills = document.querySelectorAll('.nav-module-pill');
-  pills.forEach(p => p.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-
-  const items = document.querySelectorAll('.nav-tab-btn, .nav-category-header');
-  items.forEach(el => {
-    const itemCat = el.dataset.category;
-    if (cat === 'all') {
-      el.style.display = '';
+function toggleNavGroup(groupName) {
+  const groups = document.querySelectorAll('.nav-accordion-group');
+  groups.forEach(g => {
+    if (g.dataset.group === groupName) {
+      g.classList.toggle('is-open');
     } else {
-      if (itemCat === cat || itemCat === 'all') {
-        el.style.display = '';
-      } else {
-        el.style.display = 'none';
-      }
+      g.classList.remove('is-open');
     }
   });
+}
+window.toggleNavGroup = toggleNavGroup;
+
+function kembaliKeMenuAdmin() {
+  switchTab('dashboard');
+}
+window.kembaliKeMenuAdmin = kembaliKeMenuAdmin;
+
+function toggleAdminMoreMenu(menuId) {
+  const panels = document.querySelectorAll('.admin-more-menu-panel');
+  panels.forEach(p => {
+    if (menuId && p.id === menuId) {
+      p.classList.toggle('is-open');
+    } else {
+      p.classList.remove('is-open');
+    }
+  });
+}
+window.toggleAdminMoreMenu = toggleAdminMoreMenu;
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.admin-more-menu-wrap')) {
+    toggleAdminMoreMenu();
+  }
+});
+
+function filterNavCategory(cat, btn) {
+  AppState.currentNavCategory = cat;
+  if (cat && cat !== 'all') {
+    toggleNavGroup(cat);
+  }
 }
 
 function updateNavPills() {
@@ -1894,6 +1939,46 @@ function resetPresensiSesiIni() {
 }
 
 // ================= 2B. PRESENSI KEHADIRAN ASATIDZ (KHUSUS ADMIN) =================
+let expandedMobileUstadzId = '';
+
+function toggleFilterAbsensiUstadz(forceOpen) {
+  const panel = document.getElementById('panelFilterAbsensiUstadz');
+  if (!panel) return;
+  const shouldOpen = typeof forceOpen === 'boolean'
+    ? forceOpen
+    : (panel.style.display === 'none' || !panel.style.display);
+  panel.style.display = shouldOpen ? 'block' : 'none';
+}
+window.toggleFilterAbsensiUstadz = toggleFilterAbsensiUstadz;
+
+function getMobileUstadzStatusPill(status) {
+  if (status === 'Hadir') return { text: '✓ Hadir', cls: 'm-pill-hadir' };
+  if (status === 'Izin') return { text: '✉️ Izin', cls: 'm-pill-izin' };
+  if (status === 'Sakit') return { text: '🏥 Sakit', cls: 'm-pill-sakit' };
+  if (status === 'Badal') return { text: '🔄 Badal', cls: 'm-pill-izin' };
+  if (status === 'Alpa') return { text: '✕ Alpa', cls: 'm-pill-alpa' };
+  return { text: '⏳ Belum', cls: 'm-pill-alpa' };
+}
+
+function toggleMobileUstadzCard(ustadzId) {
+  const prevId = expandedMobileUstadzId || '';
+  const nextId = prevId === ustadzId ? '' : ustadzId;
+  expandedMobileUstadzId = nextId;
+  if (prevId) {
+    const pc = document.getElementById(`mobileCardUst_${prevId}`);
+    const pv = document.getElementById(`mobileUstChev_${prevId}`);
+    if (pc) pc.classList.remove('is-open');
+    if (pv) pv.textContent = '▾';
+  }
+  if (nextId) {
+    const nc = document.getElementById(`mobileCardUst_${nextId}`);
+    const nv = document.getElementById(`mobileUstChev_${nextId}`);
+    if (nc) nc.classList.add('is-open');
+    if (nv) nv.textContent = '▴';
+  }
+}
+window.toggleMobileUstadzCard = toggleMobileUstadzCard;
+
 function renderAbsensiUstadzTable() {
   const tanggalInput = document.getElementById('absensiUstadzTanggal');
   const sesiSelect = document.getElementById('absensiUstadzSesi');
@@ -1901,6 +1986,13 @@ function renderAbsensiUstadzTable() {
 
   const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
   const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
+
+  const summaryEl = document.getElementById('absensiUstadzFilterSummary');
+  if (summaryEl) {
+    const tglStr = typeof formatTanggalIndo === 'function' ? formatTanggalIndo(tanggal) : tanggal;
+    const sesiShort = sesi.split('(')[0].trim();
+    summaryEl.textContent = `${tglStr} • ${sesiShort}`;
+  }
 
   // Tampilkan banner status hari aktif / libur ustadz
   renderStatusHariUstadzBanner('statusHariUstadzBanner', tanggal, AppState.settings);
@@ -1910,8 +2002,10 @@ function renderAbsensiUstadzTable() {
   const search = document.getElementById('absensiUstadzSearch')?.value?.toLowerCase().trim() || '';
 
   const tbody = document.getElementById('tableAbsensiUstadzBody');
+  const mobileList = document.getElementById('mobileAbsensiUstadzList');
   if (!tbody) return;
   tbody.innerHTML = '';
+  if (mobileList) mobileList.innerHTML = '';
 
   const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
 
@@ -2017,6 +2111,42 @@ function renderAbsensiUstadzTable() {
       </td>
     `;
     tbody.appendChild(tr);
+
+    if (mobileList) {
+      const isOpen = expandedMobileUstadzId === ustadz.id;
+      const pill = getMobileUstadzStatusPill(currentStatus);
+      const card = document.createElement('div');
+      card.id = `mobileCardUst_${ustadz.id}`;
+      card.className = `m-ustadz-card${isOpen ? ' is-open' : ''}${eff.isDraft ? ' m-card-draft' : ''}`;
+      card.innerHTML = `
+        <button type="button" class="m-ustadz-head" onclick="toggleMobileUstadzCard('${ustadz.id}')">
+          <div style="min-width:0; flex:1;">
+            <div style="font-size:13.5px; font-weight:800; color:#0f172a; word-break:break-word;">
+              ${idx + 1}. ${icon} ${escapeHtml(ustadz.nama)}
+            </div>
+            <div style="font-size:11px; color:#64748b; margin-top:2px;">
+              ${escapeHtml(ustadz.halaqah || ustadz.tugasHalaqah || ustadz.peran || 'Asatidz')}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span id="mobileUstStatusPill_${ustadz.id}" class="${pill.cls}" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap;">${pill.text}</span>
+            <span id="mobileUstChev_${ustadz.id}" style="font-size:12px; color:#64748b;">${isOpen ? '▴' : '▾'}</span>
+          </div>
+        </button>
+        <div class="m-ustadz-body">
+          <div class="m-ust-status-grid">
+            <button type="button" data-status="Hadir" class="m-ust-status-btn ${currentStatus === 'Hadir' ? 'active-hadir' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Hadir')">✓ Hadir</button>
+            <button type="button" data-status="Izin" class="m-ust-status-btn ${currentStatus === 'Izin' ? 'active-izin' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Izin')">✉️ Izin</button>
+            <button type="button" data-status="Sakit" class="m-ust-status-btn ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Sakit')">🏥 Sakit</button>
+            <button type="button" data-status="Badal" class="m-ust-status-btn ${currentStatus === 'Badal' ? 'active-badal' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Badal')">🔄 Badal</button>
+            <button type="button" data-status="Alpa" class="m-ust-status-btn ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Alpa')">✕ Alpa</button>
+          </div>
+          <input type="text" id="mobileBadalUst_${ustadz.id}" class="form-control" style="font-size:13px; margin-bottom:8px;" placeholder="Nama Ustadz pengganti (badal) jika ada..." value="${escapeHtml(currentBadal)}" oninput="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
+          <input type="text" id="mobileKetUst_${ustadz.id}" class="form-control" style="font-size:13px;" placeholder="Catatan / keterangan kehadiran..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
+        </div>
+      `;
+      mobileList.appendChild(card);
+    }
   });
 
   updateAbsensiUstadzStats(countBelum, countHadir, countIzin, countSakit, countAlpa, countBadal);
@@ -2050,19 +2180,36 @@ function getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId) {
 function syncAbsensiUstadzRowUI(ustadzId) {
   const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
   const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId);
-  const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
-  if (!tr) return;
-
-  tr.classList.toggle('row-draft-unsaved', eff.isDraft);
-  const sel = document.getElementById(`selectAbsenUst_${ustadzId}`);
-  if (sel && sel.value !== eff.status) sel.value = eff.status;
-
   const chipMap = { Hadir: 'active-hadir', Izin: 'active-izin', Sakit: 'active-sakit', Badal: 'active-badal', Alpa: 'active-alpa' };
-  tr.querySelectorAll('.btn-status-chip').forEach(btn => {
-    const st = btn.getAttribute('data-status');
-    btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-badal', 'active-alpa');
-    if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
-  });
+
+  const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
+  if (tr) {
+    tr.classList.toggle('row-draft-unsaved', eff.isDraft);
+    const sel = document.getElementById(`selectAbsenUst_${ustadzId}`);
+    if (sel && sel.value !== eff.status) sel.value = eff.status;
+
+    tr.querySelectorAll('.btn-status-chip').forEach(btn => {
+      const st = btn.getAttribute('data-status');
+      btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-badal', 'active-alpa');
+      if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
+    });
+  }
+
+  const mCard = document.getElementById(`mobileCardUst_${ustadzId}`);
+  if (mCard) {
+    mCard.classList.toggle('m-card-draft', eff.isDraft);
+    mCard.querySelectorAll('.m-ust-status-btn').forEach(btn => {
+      const st = btn.getAttribute('data-status');
+      btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-badal', 'active-alpa');
+      if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
+    });
+    const pillEl = document.getElementById(`mobileUstStatusPill_${ustadzId}`);
+    if (pillEl) {
+      const p = getMobileUstadzStatusPill(eff.status);
+      pillEl.textContent = p.text;
+      pillEl.className = p.cls;
+    }
+  }
 }
 
 function recalcAbsensiUstadzStatsUI() {
@@ -2174,6 +2321,12 @@ function updateSingleAbsensiUstadzBadal(ustadzId, badal) {
   };
   const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
   if (tr) tr.classList.add('row-draft-unsaved');
+  const mCard = document.getElementById(`mobileCardUst_${ustadzId}`);
+  if (mCard) mCard.classList.add('m-card-draft');
+  const dEl = document.getElementById(`badalUst_${ustadzId}`);
+  if (dEl && dEl.value !== badal) dEl.value = badal;
+  const mEl = document.getElementById(`mobileBadalUst_${ustadzId}`);
+  if (mEl && mEl.value !== badal) mEl.value = badal;
   updateAbsensiUstadzSaveBarUI();
 }
 
@@ -2191,6 +2344,12 @@ function updateSingleAbsensiUstadzKeterangan(ustadzId, keterangan) {
   };
   const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
   if (tr) tr.classList.add('row-draft-unsaved');
+  const mCard = document.getElementById(`mobileCardUst_${ustadzId}`);
+  if (mCard) mCard.classList.add('m-card-draft');
+  const dEl = document.getElementById(`ketUst_${ustadzId}`);
+  if (dEl && dEl.value !== keterangan) dEl.value = keterangan;
+  const mEl = document.getElementById(`mobileKetUst_${ustadzId}`);
+  if (mEl && mEl.value !== keterangan) mEl.value = keterangan;
   updateAbsensiUstadzSaveBarUI();
 }
 
@@ -2345,24 +2504,19 @@ function eksporAbsensiUstadzExcel() {
 const eksporAbsensiUstadzCSV = eksporAbsensiUstadzExcel;
 
 function switchSubTabUstadz(mode) {
-  const btnHarian = document.getElementById('btnSubTabUstadzHarian');
-  const btnRekap = document.getElementById('btnSubTabUstadzRekap');
   const viewHarian = document.getElementById('viewUstadzHarian');
   const viewRekap = document.getElementById('viewUstadzRekap');
 
   if (mode === 'rekap') {
-    if (btnHarian) { btnHarian.className = 'btn btn-sm btn-secondary'; }
-    if (btnRekap) { btnRekap.className = 'btn btn-sm btn-primary'; }
     if (viewHarian) viewHarian.style.display = 'none';
     if (viewRekap) viewRekap.style.display = 'block';
     renderRekapBulananUstadz();
   } else {
-    if (btnHarian) { btnHarian.className = 'btn btn-sm btn-primary'; }
-    if (btnRekap) { btnRekap.className = 'btn btn-sm btn-secondary'; }
     if (viewHarian) viewHarian.style.display = 'block';
     if (viewRekap) viewRekap.style.display = 'none';
     renderAbsensiUstadzTable();
   }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function renderRekapBulananUstadz() {
@@ -8994,35 +9148,29 @@ function applyRolePermissions() {
     if (btnUbudiyahHeader2) btnUbudiyahHeader2.style.display = 'none';
   }
 
-  // 3. Filter Sidebar Items by Role
-  const navFilterBar = document.querySelector('.nav-module-filter-bar');
-  const allNavElements = document.querySelectorAll('.nav-tab-btn, .nav-category-header, .nav-divider');
-
+  // 3. Filter Sidebar Accordion Items by Role
+  const allNavButtons = document.querySelectorAll('.nav-tab-btn');
   const ROLE_PERMISSIONS = getRolePermissions();
   const allowed = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.ADMIN;
 
-  if (role === 'ADMIN') {
-    if (navFilterBar) navFilterBar.style.display = 'flex';
-    allNavElements.forEach(el => el.style.display = '');
-  } else {
-    if (navFilterBar) navFilterBar.style.display = 'none';
-    allNavElements.forEach(el => {
-      if (el.classList.contains('nav-tab-btn')) {
-        const onclickAttr = el.getAttribute('onclick') || '';
-        const match = onclickAttr.match(/switchTab\('([^']+)'\)/);
-        if (match && match[1]) {
-          const tabId = match[1];
-          el.style.display = allowed.includes(tabId) ? '' : 'none';
-        }
-      }
-    });
+  allNavButtons.forEach(btn => {
+    const onclickAttr = btn.getAttribute('onclick') || '';
+    const match = onclickAttr.match(/switchTab\('([^']+)'\)/);
+    if (match && match[1]) {
+      const tabId = match[1];
+      const isAllowed = role === 'ADMIN'
+        ? true
+        : (tabId !== 'psb' && allowed.includes(tabId));
+      btn.style.display = isAllowed ? '' : 'none';
+    }
+  });
 
-    // Check category headers
-    document.querySelectorAll('.nav-category-block').forEach(cat => {
-      const visibleTabs = cat.querySelectorAll('.nav-tab-btn:not([style*="display: none"])');
-      cat.style.display = visibleTabs.length > 0 ? '' : 'none';
-    });
-  }
+  // Sembunyikan grup accordion yang kosong dan tutup semua secara default agar sidebar ringkas
+  document.querySelectorAll('.nav-accordion-group').forEach(grp => {
+    const visibleTabs = Array.from(grp.querySelectorAll('.nav-tab-btn')).filter(b => b.style.display !== 'none');
+    grp.style.display = visibleTabs.length > 0 ? '' : 'none';
+    grp.classList.remove('is-open');
+  });
 
   // 4. Ensure current active tab is allowed for current role, otherwise redirect to first allowed
   if (!allowed.includes(AppState.currentTab)) {

@@ -2641,4 +2641,226 @@ body:has(.modal-overlay.active) {
   .app-header .btn-back-web-admin {
     order: -1;
   }
+
+  /* Sidebar Mobile: super ringkas (grid/stack bersih) dan sembunyi saat masuk sub-halaman */
+  body.admin-in-subpage .nav-tabs-container {
+    display: none !important;
+  }
+
+  .admin-desktop-table {
+    display: none !important;
+  }
+
+  .admin-mobile-cards {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+/* ================= SIDEBAR ACCORDION RINGKAS (PANEL PENGURUS) ================= */
+.nav-accordion-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+
+.nav-group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.16s ease;
+}
+
+.nav-group-toggle:hover {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.nav-accordion-group.is-open > .nav-group-toggle {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.nav-group-arrow {
+  font-size: 11px;
+  color: #64748b;
+  transition: transform 0.18s ease;
+}
+
+.nav-accordion-group.is-open > .nav-group-toggle .nav-group-arrow {
+  transform: rotate(180deg);
+  color: #047857;
+}
+
+.nav-group-items {
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0 6px 10px;
+  margin-left: 10px;
+  border-left: 2px solid #e2e8f0;
+}
+
+.nav-accordion-group.is-open > .nav-group-items {
+  display: flex;
+}
+
+.nav-group-items .nav-tab-btn {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+/* Bar Kembali ke Menu/Dashboard di Panel Pengurus */
+.admin-subpage-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #ecfdf5 0%, #f8fafc 100%);
+  border: 1.5px solid #a7f3d0;
+  border-radius: 12px;
+  padding: 9px 14px;
+  margin-bottom: 14px;
+}
+
+body.admin-in-subpage .admin-subpage-bar {
+  display: flex;
+}
+
+/* Menu dropdown ringkas untuk aksi tambahan (Excel, Kelola Data, dll.) */
+.admin-more-menu-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.admin-more-menu-panel {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 210px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  z-index: 60;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-more-menu-panel.is-open {
+  display: flex;
+}
+
+.admin-more-menu-panel button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 8px;
+}
+
+/* Mobile Accordion Cards untuk Absensi Asatidz di Panel Pengurus */
+.admin-mobile-cards {
+  display: none;
+}
+
+.m-ustadz-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.m-ustadz-card.is-open {
+  border-color: #10b981;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.12);
+}
+
+.m-ustadz-card.m-card-draft {
+  border-left: 4px solid #f59e0b;
+}
+
+.m-ustadz-head {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.m-ustadz-body {
+  display: none;
+  padding: 12px;
+  border-top: 1px dashed #cbd5e1;
+  background: #f8fafc;
+}
+
+.m-ustadz-card.is-open .m-ustadz-body {
+  display: block;
+}
+
+.m-ust-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.m-ust-status-btn {
+  padding: 9px 6px;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: inherit;
+}
+
+.m-ust-status-btn.active-hadir { background: #059669; border-color: #047857; color: #fff; }
+.m-ust-status-btn.active-izin { background: #2563eb; border-color: #1d4ed8; color: #fff; }
+.m-ust-status-btn.active-sakit { background: #d97706; border-color: #b45309; color: #fff; }
+.m-ust-status-btn.active-badal { background: #0284c7; border-color: #0369a1; color: #fff; }
+.m-ust-status-btn.active-alpa { background: #dc2626; border-color: #b91c1c; color: #fff; }
+.m-pill-hadir { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.m-pill-izin { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+.m-pill-sakit { background: #ffedd5; color: #9a3412; border: 1px solid #fdba74; }
+.m-pill-alpa { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; }
+
+@media (max-width: 1024px) {
+  .nav-tabs-container {
+    flex-direction: column !important;
+    overflow-x: visible !important;
+    padding: 10px !important;
+    gap: 4px !important;
+  }
 }

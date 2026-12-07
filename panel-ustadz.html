@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-scrollfix">
+  <link rel="stylesheet" href="styles.css?v=20261208-cleanui">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -319,49 +319,66 @@
         </div>
       </div>
 
-      <!-- 2. FILTER & AKSI PRESENSI / SETORAN -->
-      <div class="filter-bar" style="margin-bottom:16px;">
-        <div class="form-group" style="margin-bottom:0; min-width:160px;">
-          <label class="form-label" style="margin-bottom:3px;">Tanggal Setoran</label>
-          <input type="date" id="absensiTanggal" class="form-control" onchange="renderPresensiTable(); renderSetoranTable();">
+      <!-- 2. BAR RINGKAS PENCARIAN, FILTER & AKSI UTAMA -->
+      <div style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+        <div style="display:flex; gap:8px; align-items:center; flex:1 1 320px; flex-wrap:wrap; min-width:0;">
+          <input type="text" id="absensiSearch" class="form-control" placeholder="🔍 Cari nama santri atau santri titipan (badal)..." oninput="renderPresensiTable()" style="flex:1 1 200px; min-width:170px; height:38px;">
+          <button type="button" id="btnToggleFilterJadwal" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel()" style="height:38px; font-weight:700; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:#fff; border-color:#cbd5e1; color:#0f172a;" title="Buka menu Filter & Jadwal Presensi">
+            <span>🎛️ Filter:</span>
+            <span id="absensiFilterSummaryText" style="color:#047857; font-weight:800;">Jadwal Aktif</span>
+            <span id="iconToggleFilterJadwal" style="font-size:10px; color:#64748b;">▾</span>
+          </button>
         </div>
-        <div class="form-group" style="margin-bottom:0; min-width:180px;">
-          <label class="form-label" style="margin-bottom:3px;">Sesi Waktu Halaqah</label>
-          <select id="absensiSesi" class="form-control" onchange="renderPresensiTable(); renderSetoranTable();">
-            <!-- Dynamic -->
-          </select>
-        </div>
-        <div class="form-group" style="margin-bottom:0; min-width:155px;">
-          <label class="form-label" style="margin-bottom:3px;">Putra / Putri</label>
-          <select id="absensiFilterGender" class="form-control" style="font-weight:700;" onchange="syncUstadzGenderFilter(this.value)">
-            <option value="">👥 Semua (Putra &amp; Putri)</option>
-            <option value="L">👳 Santri Putra (L)</option>
-            <option value="P">🧕 Santri Putri (P)</option>
-          </select>
-        </div>
-        <div class="form-group" style="margin-bottom:0; flex:1; min-width:210px;">
-          <label class="form-label" style="margin-bottom:3px; display:flex; justify-content:space-between; align-items:center;">
-            <span>Cari Nama Santri</span>
-            <span style="font-size:10.5px; color:#047857; font-weight:700;">🔄 Lintas Halaqah (Badal)</span>
-          </label>
-          <input type="text" id="absensiSearch" class="form-control" placeholder="Ketik nama santri sendiri atau santri titipan (badal)..." oninput="renderPresensiTable()">
-          <small style="font-size:10.5px; color:#64748b; margin-top:3px; display:block;">
-            💡 <em>Kosongkan kolom untuk santri sendiri, atau ketik nama untuk santri titipan dari halaqah lain.</em>
-          </small>
-        </div>
-        <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" id="btnSetSemuaHadir" onclick="setSemuaAbsen('Hadir (Setor)')" style="height:38px;">
             ✓ Set Semua Hadir
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="resetPresensiSesiIni()" style="height:38px; color:var(--danger);" title="Hapus seluruh presensi sesi ini">
-            🗑️ Reset Sesi Ini
-          </button>
           <button type="button" id="btnSimpanAbsensiTop" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="height:38px; font-weight:700;">
-            💾 Simpan &amp; Kirim Presensi
+            💾 Simpan &amp; Kirim Absensi
           </button>
           <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran()" style="height:38px; font-weight:700;">
             ➕ Catat Setoran Baru
           </button>
+        </div>
+      </div>
+
+      <!-- PANEL LIPAT: MENU FILTER & JADWAL PRESENSI -->
+      <div id="panelFilterJadwalUstadz" style="display:none; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:14px; box-shadow:0 4px 12px rgba(15, 23, 42, 0.05);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid #f1f5f9;">
+          <div style="font-size:13px; font-weight:800; color:#0f172a;">
+            🎛️ Filter &amp; Jadwal Presensi Halaqah
+          </div>
+          <span style="font-size:11.5px; color:#64748b;">
+            Mengatur tanggal &amp; sesi aktif tabel presensi (otomatis ikut ke form Catat Setoran)
+          </span>
+        </div>
+        <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
+          <div class="form-group" style="margin-bottom:0; flex:1 1 160px; min-width:150px;">
+            <label class="form-label" style="margin-bottom:4px;">Tanggal Presensi</label>
+            <input type="date" id="absensiTanggal" class="form-control" onchange="renderPresensiTable(); renderSetoranTable();">
+          </div>
+          <div class="form-group" style="margin-bottom:0; flex:1 1 200px; min-width:180px;">
+            <label class="form-label" style="margin-bottom:4px;">Sesi Waktu Halaqah</label>
+            <select id="absensiSesi" class="form-control" onchange="renderPresensiTable(); renderSetoranTable();">
+              <!-- Dynamic -->
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0; flex:1 1 160px; min-width:150px;">
+            <label class="form-label" style="margin-bottom:4px;">Wilayah (Putra / Putri)</label>
+            <select id="absensiFilterGender" class="form-control" style="font-weight:700;" onchange="syncUstadzGenderFilter(this.value)">
+              <option value="">👥 Semua (Putra &amp; Putri)</option>
+              <option value="L">👳 Santri Putra (L)</option>
+              <option value="P">🧕 Santri Putri (P)</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetPresensiSesiIni()" style="height:38px; color:var(--danger); border-color:#fecaca; background:#fef2f2;" title="Hapus seluruh presensi sesi ini">
+              🗑️ Reset Sesi Ini
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel(false)" style="height:38px; font-weight:700;">
+              ✓ Tutup Filter
+            </button>
+          </div>
         </div>
       </div>
 
@@ -513,16 +530,27 @@
             </select>
           </div>
 
-          <div class="form-row">
-            <div class="form-col form-group">
-              <label class="form-label">Tanggal Setoran</label>
-              <input type="date" id="formSetoranTanggal" class="form-control" required>
+          <!-- Ringkasan Jadwal Setoran (otomatis ikut jadwal presensi, klik Ubah jika setoran susulan) -->
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:9px 12px; margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div style="font-size:12.5px; color:#166534; font-weight:700;">
+                📅 Jadwal: <span id="modalSetoranJadwalSummary">-</span>
+              </div>
+              <button type="button" id="btnToggleModalJadwal" onclick="toggleModalSetoranJadwal()" style="background:#fff; border:1px solid #86efac; color:#15803d; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:6px; cursor:pointer;">
+                ✏️ Ubah Tanggal/Sesi
+              </button>
             </div>
-            <div class="form-col form-group">
-              <label class="form-label">Sesi Waktu</label>
-              <select id="formSetoranSesi" class="form-control" required>
-                <!-- Dynamic -->
-              </select>
+            <div id="modalSetoranJadwalFields" class="form-row" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed #86efac;">
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Tanggal Setoran</label>
+                <input type="date" id="formSetoranTanggal" class="form-control" required onchange="updateModalSetoranJadwalSummary()">
+              </div>
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Sesi Waktu</label>
+                <select id="formSetoranSesi" class="form-control" required onchange="updateModalSetoranJadwalSummary()">
+                  <!-- Dynamic -->
+                </select>
+              </div>
             </div>
           </div>
 
@@ -637,6 +665,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-scrollfix"></script>
+  <script src="ustadz.js?v=20261208-cleanui"></script>
 </body>
 </html>

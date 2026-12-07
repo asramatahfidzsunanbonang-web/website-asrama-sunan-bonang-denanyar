@@ -359,7 +359,64 @@ function autoSelectActiveSesi() {
 
   const headerSesi = document.getElementById('headerActiveSession');
   if (headerSesi) headerSesi.textContent = selectSesi.value.split(' ')[0] || 'Shubuh';
+  updateAbsensiFilterSummary();
 }
+
+function toggleUstadzFilterPanel(forceOpen) {
+  const panel = document.getElementById('panelFilterJadwalUstadz');
+  const icon = document.getElementById('iconToggleFilterJadwal');
+  const btn = document.getElementById('btnToggleFilterJadwal');
+  if (!panel) return;
+  const shouldOpen = typeof forceOpen === 'boolean'
+    ? forceOpen
+    : (panel.style.display === 'none' || !panel.style.display);
+  panel.style.display = shouldOpen ? 'block' : 'none';
+  if (icon) icon.textContent = shouldOpen ? '▴' : '▾';
+  if (btn) {
+    btn.style.background = shouldOpen ? '#ecfdf5' : '#fff';
+    btn.style.borderColor = shouldOpen ? '#10b981' : '#cbd5e1';
+  }
+}
+window.toggleUstadzFilterPanel = toggleUstadzFilterPanel;
+
+function updateAbsensiFilterSummary() {
+  const summaryEl = document.getElementById('absensiFilterSummaryText');
+  const tanggalVal = document.getElementById('absensiTanggal')?.value || new Date().toISOString().split('T')[0];
+  const sesiVal = document.getElementById('absensiSesi')?.value || '';
+  const shortSesi = sesiVal ? sesiVal.split('(')[0].trim() : 'Sesi Aktif';
+
+  const headerSesi = document.getElementById('headerActiveSession');
+  if (headerSesi && shortSesi) headerSesi.textContent = shortSesi.split(' ')[0] || shortSesi;
+
+  if (summaryEl) {
+    const tglLabel = typeof formatTanggalIndo === 'function' ? formatTanggalIndo(tanggalVal) : tanggalVal;
+    summaryEl.textContent = `${tglLabel} • ${shortSesi}`;
+  }
+}
+window.updateAbsensiFilterSummary = updateAbsensiFilterSummary;
+
+function toggleModalSetoranJadwal(forceOpen) {
+  const fields = document.getElementById('modalSetoranJadwalFields');
+  const btn = document.getElementById('btnToggleModalJadwal');
+  if (!fields) return;
+  const shouldOpen = typeof forceOpen === 'boolean'
+    ? forceOpen
+    : (fields.style.display === 'none' || !fields.style.display);
+  fields.style.display = shouldOpen ? 'flex' : 'none';
+  if (btn) btn.textContent = shouldOpen ? '✓ Selesai' : '✏️ Ubah Tanggal/Sesi';
+}
+window.toggleModalSetoranJadwal = toggleModalSetoranJadwal;
+
+function updateModalSetoranJadwalSummary() {
+  const el = document.getElementById('modalSetoranJadwalSummary');
+  if (!el) return;
+  const tgl = document.getElementById('formSetoranTanggal')?.value || '';
+  const sesi = document.getElementById('formSetoranSesi')?.value || '';
+  const tglLabel = tgl && typeof formatTanggalIndo === 'function' ? formatTanggalIndo(tgl) : (tgl || '-');
+  const sesiLabel = sesi ? sesi.split('(')[0].trim() : '-';
+  el.textContent = `${tglLabel} • ${sesiLabel}`;
+}
+window.updateModalSetoranJadwalSummary = updateModalSetoranJadwalSummary;
 
 function switchUstadzTab(tabId) {
   UstadzState.currentTab = tabId;
@@ -780,6 +837,8 @@ function renderPresensiTable() {
 
   const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
   const sesi = sesiSelect.value || (UstadzState.settings.sesiSetoran && UstadzState.settings.sesiSetoran[0]) || "Shubuh";
+
+  updateAbsensiFilterSummary();
 
   // Tampilkan banner status hari aktif / libur rutin (Kamis-Jumat) / libur event
   renderStatusHariBanner('statusHariBanner', tanggal, UstadzState.settings);
@@ -1516,8 +1575,11 @@ function openModalSetoran(preselectedSantriId = null) {
     if (curAbsensiSesi) selectSesi.value = curAbsensiSesi;
   }
 
-  // Default date
-  document.getElementById('formSetoranTanggal').value = new Date().toISOString().split('T')[0];
+  // Default date mengikuti Tanggal Presensi yang sedang aktif (fallback hari ini)
+  const curAbsensiTanggal = document.getElementById('absensiTanggal')?.value;
+  document.getElementById('formSetoranTanggal').value = curAbsensiTanggal || new Date().toISOString().split('T')[0];
+  toggleModalSetoranJadwal(false);
+  updateModalSetoranJadwalSummary();
 
   // Default Musyrif / Penyimak to active Ustadz yang sedang menyimak saat ini
   let defaultMusyrif = UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || '';
@@ -1679,6 +1741,7 @@ function editSetoran(id) {
   document.getElementById('formSetoranSantri').value = item.santriId;
   document.getElementById('formSetoranTanggal').value = item.tanggal;
   document.getElementById('formSetoranSesi').value = item.sesi;
+  updateModalSetoranJadwalSummary();
   document.getElementById('formSetoranJenis').value = item.jenisSetoran;
   document.getElementById('formSetoranJuz').value = item.juz;
   document.getElementById('formSetoranSurat').value = item.suratNo || 1;

@@ -6718,8 +6718,125 @@ function cetakRaportUjianTahfidz(examId) {
 // ================= 5. WISUDA BINNADZOR (PROMOSI KE TAHFIDZ) =================
 let currentWisudaPanel = 'binnadzor';
 
-function switchWisudaPanel(panelKey) {
-  currentWisudaPanel = panelKey || 'binnadzor';
+function getWisudaGroupLabel(s) {
+  const hal = (s && s.halaqah ? String(s.halaqah).trim() : '') || 'Belum Ada Kelas';
+  if (hal === 'Belum Ada Kelas') return hal;
+  const target = hal.toLowerCase();
+  const ustMatch = (AppState.ustadz || []).find(u => u && u.halaqah && String(u.halaqah).trim().toLowerCase() === target);
+  if (ustMatch && ustMatch.nama) {
+    const namaUst = String(ustMatch.nama).trim();
+    if (namaUst && !target.includes(namaUst.toLowerCase())) {
+      return `${hal} — ${namaUst}`;
+    }
+  }
+  return hal;
+}
+
+function resetWisudaFilter() {
+  const sel = document.getElementById('wisudaFilterHalaqah');
+  const inp = document.getElementById('wisudaSearch');
+  if (sel) sel.value = '';
+  if (inp) inp.value = '';
+  renderWisudaTables();
+}
+
+function toggleWisudaGroupRows(headerTr) {
+  if (!headerTr) return;
+  const groupKey = headerTr.getAttribute('data-wisuda-group-header');
+  if (!groupKey) return;
+  const tbody = headerTr.parentElement;
+  if (!tbody) return;
+  const isCollapsed = headerTr.getAttribute('data-collapsed') === '1';
+  const nextCollapsed = !isCollapsed;
+  headerTr.setAttribute('data-collapsed', nextCollapsed ? '1' : '0');
+  const arrow = headerTr.querySelector('.wisuda-group-arrow');
+  if (arrow) arrow.textContent = nextCollapsed ? '▸' : '▾';
+  tbody.querySelectorAll('tr[data-wisuda-group-item]').forEach(row => {
+    if (row.getAttribute('data-wisuda-group-item') === groupKey) {
+      row.style.display = nextCollapsed ? 'none' : '';
+    }
+  });
+}
+
+function populateWisudaHalaqahFilter(activeBaseList) {
+  const sel = document.getElementById('wisudaFilterHalaqah');
+  if (!sel) return;
+  const prevVal = sel.value || '';
+  const counts = {};
+  (activeBaseList || []).forEach(s => {
+    const label = getWisudaGroupLabel(s);
+    counts[label] = (counts[label] || 0) + 1;
+  });
+  const sortedKeys = Object.keys(counts).sort((a, b) => {
+    if (a === 'Belum Ada Kelas') return 1;
+    if (b === 'Belum Ada Kelas') return -1;
+    return a.localeCompare(b, 'id');
+  });
+
+  sel.innerHTML = `<option value="">🏫 Semua Kelas / Ustadz (${(activeBaseList || []).length} santri)</option>` +
+    sortedKeys.map(k => `<option value="${escapeHtml(k)}">🏫 ${escapeHtml(k)} (${counts[k]} santri)</option>`).join('');
+
+  if (prevVal && counts[prevVal]) {
+    sel.value = prevVal;
+  } else {
+    sel.value = '';
+  }
+}
+
+function appendGroupedWisudaRows(tbody, list, colSpan, emptyMsg, renderRowFn) {
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  if (!list || list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${colSpan}" class="empty-state">${emptyMsg}</td></tr>`;
+    return;
+  }
+
+  const groups = new Map();
+  list.forEach(s => {
+    const label = getWisudaGroupLabel(s);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(s);
+  });
+
+  const sortedLabels = Array.from(groups.keys()).sort((a, b) => {
+    if (a === 'Belum Ada Kelas') return 1;
+    if (b === 'Belum Ada Kelas') return -1;
+    return a.localeCompare(b, 'id');
+  });
+
+  sortedLabels.forEach((label, idx) => {
+    const items = groups.get(label).slice().sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+    const groupKey = `wg_${idx}`;
+
+    const headerTr = document.createElement('tr');
+    headerTr.className = 'wisuda-group-row';
+    headerTr.setAttribute('data-wisuda-group-header', groupKey);
+    headerTr.setAttribute('data-collapsed', '0');
+    headerTr.style.cursor = 'pointer';
+    headerTr.onclick = function() { toggleWisudaGroupRows(this); };
+    headerTr.innerHTML = `
+      <td colspan="${colSpan}" style="background:#f1f5f9; color:#0f172a; font-weight:800; font-size:12.5px; text-align:left !important; padding:8px 12px !important; border-top:2px solid #cbd5e1; border-bottom:1px solid #e2e8f0;">
+        <span class="wisuda-group-arrow" style="display:inline-block; width:14px; color:#0284c7;">▾</span>
+        🏫 ${escapeHtml(label)}
+        <span style="font-weight:600; color:#475569; font-size:11.5px; margin-left:6px;">(${items.length} santri)</span>
+      </td>
+    `;
+    tbody.appendChild(headerTr);
+
+    items.forEach(s => {
+      const tr = renderRowFn(s);
+      if (tr) {
+        tr.setAttribute('data-wisuda-group-item', groupKey);
+        tbody.appendChild(tr);
+      }
+    });
+  });
+}
+
+function switchWisudaPanel(panelKey, skipRender = false) {
+  const nextKey = panelKey || 'binnadzor';
+  const changed = nextKey !== currentWisudaPanel;
+  currentWisudaPanel = nextKey;
   const panels = {
     'binnadzor': document.getElementById('panelWisudaBinnadzor'),
     'maqbul': document.getElementById('panelWisudaMaqbul'),
@@ -6742,13 +6859,13 @@ function switchWisudaPanel(panelKey) {
 
   Object.keys(panels).forEach(key => {
     if (panels[key]) {
-      panels[key].style.display = (panelKey === 'semua' || panelKey === key) ? 'block' : 'none';
+      panels[key].style.display = (nextKey === 'semua' || nextKey === key) ? 'block' : 'none';
     }
   });
 
   Object.keys(buttons).forEach(key => {
     if (buttons[key]) {
-      const isActive = (key === panelKey);
+      const isActive = (key === nextKey);
       buttons[key].className = 'btn btn-sm ' + (isActive ? 'btn-primary' : 'btn-secondary');
       if (key === 'semua') {
         buttons[key].className = 'btn btn-sm ' + (isActive ? 'btn-primary' : 'btn-outline-secondary');
@@ -6761,274 +6878,316 @@ function switchWisudaPanel(panelKey) {
 
   Object.keys(badges).forEach(key => {
     if (badges[key]) {
-      const isActive = (key === panelKey);
+      const isActive = (key === nextKey);
       badges[key].style.background = isActive ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.08)';
       badges[key].style.color = isActive ? '#ffffff' : '#334155';
     }
   });
+
+  if (!skipRender) {
+    if (changed) {
+      const sel = document.getElementById('wisudaFilterHalaqah');
+      if (sel) sel.value = '';
+    }
+    renderWisudaTables();
+  }
 }
 
 function renderWisudaTables() {
   const genderFilter = getActiveTabGenderFilter('wisudaFilterGender');
   const matchG = s => !genderFilter || getSantriGender(s) === genderFilter;
 
+  // Hitung daftar dasar (terfilter gender saja) agar badge & opsi kelas per tahap selalu akurat
+  const bnzBase = AppState.santri.filter(s => s.program === 'Binnadzor' && matchG(s));
+  const maqbulBase = AppState.santri.filter(s => matchG(s) && (
+    s.program === 'Program Maqbul' ||
+    (s.program === 'Binnadzor' && s.binnadzorProgress?.statusTesMaqbul === 'Lolos Tes Maqbul') ||
+    (s.program === 'Binnadzor' && s.binnadzorProgress?.statusWisuda === 'Siap Wisuda')
+  ));
+  const calonBase = AppState.santri.filter(s => matchG(s) && (
+    (s.program === 'Tahfidz' && ((s.tahfidzProgress?.totalJuzHafal || 0) >= 30 || (s.tahfidzProgress?.juzZiyadahList?.length || 0) >= 30)) ||
+    (s.tahfidzProgress?.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz')
+  ));
+  const alumniBase = AppState.santri.filter(s => matchG(s) && s.program === 'Tahfidz' && s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda');
+  const tahfidzAllBase = AppState.santri.filter(s => matchG(s) && s.program === 'Tahfidz');
+  const pascaBase = AppState.santri.filter(s => matchG(s) && s.program === 'Pasca Tahfidz');
+
+  // Isi dropdown Kelas/Ustadz sesuai sub-tab Wisuda yang sedang dibuka
+  let activeStageList = bnzBase;
+  if (currentWisudaPanel === 'maqbul') activeStageList = maqbulBase;
+  else if (currentWisudaPanel === 'tahfidz') {
+    const seenIds = new Set();
+    activeStageList = [...calonBase, ...alumniBase].filter(s => {
+      if (seenIds.has(s.id)) return false;
+      seenIds.add(s.id);
+      return true;
+    });
+  } else if (currentWisudaPanel === 'pasca-tahfidz') activeStageList = pascaBase;
+  else if (currentWisudaPanel === 'semua') {
+    const seenIds = new Set();
+    activeStageList = [...bnzBase, ...maqbulBase, ...calonBase, ...alumniBase, ...pascaBase].filter(s => {
+      if (seenIds.has(s.id)) return false;
+      seenIds.add(s.id);
+      return true;
+    });
+  }
+  populateWisudaHalaqahFilter(activeStageList);
+
+  const halaqahFilter = document.getElementById('wisudaFilterHalaqah')?.value || '';
+  const searchQuery = (document.getElementById('wisudaSearch')?.value || '').trim().toLowerCase();
+  const btnReset = document.getElementById('btnResetWisudaFilter');
+  if (btnReset) btnReset.style.display = (halaqahFilter || searchQuery) ? 'inline-flex' : 'none';
+
+  const hasFilter = Boolean(halaqahFilter || searchQuery);
+  const matchFilter = s => {
+    const groupLabel = getWisudaGroupLabel(s);
+    if (halaqahFilter && groupLabel !== halaqahFilter) return false;
+    if (searchQuery) {
+      const hay = `${s.nama || ''} ${s.nis || ''} ${s.halaqah || ''} ${groupLabel}`.toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  };
+
   // 1. Table 1: Peserta Sidang Tes Maqbul (Evaluasi 3 Bulanan Binnadzor)
   const tbodyMaqbul = document.getElementById('tableTesMaqbulBody');
   if (tbodyMaqbul) {
-    tbodyMaqbul.innerHTML = '';
-    const bnzList = AppState.santri.filter(s => s.program === 'Binnadzor' && matchG(s));
     const badgeBnz = document.getElementById('badgeWisudaBinnadzor');
-    if (badgeBnz) badgeBnz.textContent = bnzList.length;
+    if (badgeBnz) badgeBnz.textContent = bnzBase.length;
 
-    if (bnzList.length === 0) {
-      tbodyMaqbul.innerHTML = `<tr><td colspan="8" class="empty-state">Belum ada santri di program Binnadzor.</td></tr>`;
-    } else {
-      bnzList.forEach(s => {
-        const p = s.binnadzorProgress || {};
-        const sp = p.hafalanSuratPilihan || {};
-        const avgJuz = Math.round(((p.hafalanJuz30 || 0) + (p.hafalanJuz29 || 0) + (p.hafalanJuz28 || 0)) / 3);
+    const bnzList = bnzBase.filter(matchFilter);
+    const emptyBnz = hasFilter
+      ? 'Tidak ada santri Binnadzor yang cocok dengan pencarian / filter kelas.'
+      : 'Belum ada santri di program Binnadzor.';
 
-        const pillSurat = `
-          <div style="font-size:11px; line-height:1.4;">
-            <span style="color:${(sp.yasin || 0) >= 100 ? '#166534' : '#64748b'}">Yasin: ${(sp.yasin || 0)}%</span> • 
-            <span style="color:${(sp.arRahman || 0) >= 100 ? '#166534' : '#64748b'}">Rahman: ${(sp.arRahman || 0)}%</span><br>
-            <span style="color:${(sp.alWaqiah || 0) >= 100 ? '#166534' : '#64748b'}">Waqi'ah: ${(sp.alWaqiah || 0)}%</span> • 
-            <span style="color:${(sp.alMulk || 0) >= 100 ? '#166534' : '#64748b'}">Mulk: ${(sp.alMulk || 0)}%</span>
-          </div>
+    appendGroupedWisudaRows(tbodyMaqbul, bnzList, 8, emptyBnz, s => {
+      const p = s.binnadzorProgress || {};
+      const sp = p.hafalanSuratPilihan || {};
+      const avgJuz = Math.round(((p.hafalanJuz30 || 0) + (p.hafalanJuz29 || 0) + (p.hafalanJuz28 || 0)) / 3);
+
+      const pillSurat = `
+        <div style="font-size:11px; line-height:1.4;">
+          <span style="color:${(sp.yasin || 0) >= 100 ? '#166534' : '#64748b'}">Yasin: ${(sp.yasin || 0)}%</span> • 
+          <span style="color:${(sp.arRahman || 0) >= 100 ? '#166534' : '#64748b'}">Rahman: ${(sp.arRahman || 0)}%</span><br>
+          <span style="color:${(sp.alWaqiah || 0) >= 100 ? '#166534' : '#64748b'}">Waqi'ah: ${(sp.alWaqiah || 0)}%</span> • 
+          <span style="color:${(sp.alMulk || 0) >= 100 ? '#166534' : '#64748b'}">Mulk: ${(sp.alMulk || 0)}%</span>
+        </div>
+      `;
+
+      let statusMaqbulBadge = '';
+      let btnAction = '';
+
+      if (p.statusTesMaqbul === 'Lolos Tes Maqbul') {
+        statusMaqbulBadge = `<span class="badge" style="background:#ecfdf5; color:#065f46; font-weight:700;">✓ Lolos Maqbul</span>`;
+        btnAction = `<span style="font-size:11px; color:#15803d; font-weight:600;">Di Program Maqbul</span>`;
+      } else if (p.statusTesMaqbul === 'Layak Tes Maqbul' || avgJuz >= 90) {
+        statusMaqbulBadge = `<span class="badge" style="background:#fffbeb; color:#b45309; font-weight:700;">🌟 Layak Uji Maqbul</span>`;
+        btnAction = `
+          <button class="btn btn-gold btn-sm" onclick="openModalTesMaqbulAction('${s.id}')">
+            🌟 Uji & Luluskan Maqbul
+          </button>
         `;
-
-        let statusMaqbulBadge = '';
-        let btnAction = '';
-
-        if (p.statusTesMaqbul === 'Lolos Tes Maqbul') {
-          statusMaqbulBadge = `<span class="badge" style="background:#ecfdf5; color:#065f46; font-weight:700;">✓ Lolos Maqbul</span>`;
-          btnAction = `<span style="font-size:11px; color:#15803d; font-weight:600;">Di Program Maqbul</span>`;
-        } else if (p.statusTesMaqbul === 'Layak Tes Maqbul' || avgJuz >= 90) {
-          statusMaqbulBadge = `<span class="badge" style="background:#fffbeb; color:#b45309; font-weight:700;">🌟 Layak Uji Maqbul</span>`;
-          btnAction = `
-            <button class="btn btn-gold btn-sm" onclick="openModalTesMaqbulAction('${s.id}')">
-              🌟 Uji & Luluskan Maqbul
-            </button>
-          `;
-        } else {
-          statusMaqbulBadge = `<span style="font-size:11.5px; color:#64748b;">Sedang Proses</span>`;
-          btnAction = `
-            <button class="btn btn-secondary btn-sm" onclick="openModalTesMaqbulAction('${s.id}')">
-              Uji Tes Maqbul
-            </button>
-          `;
-        }
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(s.nama)}</strong></td>
-          <td>${escapeHtml(s.nis)}</td>
-          <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHtml(s.halaqah || '-')}</span></td>
-          <td style="font-size:12px;">${escapeHtml(p.terakhirBacaan || 'Khatam 30 Juz')}</td>
-          <td>
-            <div style="font-size:11.5px; font-weight:600;">J30: ${p.hafalanJuz30 || 0}% • J29: ${p.hafalanJuz29 || 0}% • J28: ${p.hafalanJuz28 || 0}%</div>
-            <div style="font-size:10.5px; color:#64748b;">Rata-rata: ${avgJuz}%</div>
-          </td>
-          <td>${pillSurat}</td>
-          <td>${statusMaqbulBadge}</td>
-          <td style="text-align:center;">${btnAction}</td>
+      } else {
+        statusMaqbulBadge = `<span style="font-size:11.5px; color:#64748b;">Sedang Proses</span>`;
+        btnAction = `
+          <button class="btn btn-secondary btn-sm" onclick="openModalTesMaqbulAction('${s.id}')">
+            Uji Tes Maqbul
+          </button>
         `;
-        tbodyMaqbul.appendChild(tr);
-      });
-    }
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(s.nama)}</strong></td>
+        <td>${escapeHtml(s.nis)}</td>
+        <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHtml(s.halaqah || '-')}</span></td>
+        <td style="font-size:12px;">${escapeHtml(p.terakhirBacaan || 'Khatam 30 Juz')}</td>
+        <td>
+          <div style="font-size:11.5px; font-weight:600;">J30: ${p.hafalanJuz30 || 0}% • J29: ${p.hafalanJuz29 || 0}% • J28: ${p.hafalanJuz28 || 0}%</div>
+          <div style="font-size:10.5px; color:#64748b;">Rata-rata: ${avgJuz}%</div>
+        </td>
+        <td>${pillSurat}</td>
+        <td>${statusMaqbulBadge}</td>
+        <td style="text-align:center;">${btnAction}</td>
+      `;
+      return tr;
+    });
   }
 
   // 2. Table 2: Santri di "Program Maqbul" (Persiapan Menuju Tahfidz & Menunggu Wisuda Binnadzor)
   const tbodySiap = document.getElementById('tableSiapWisudaBody');
   if (tbodySiap) {
-    tbodySiap.innerHTML = '';
-    const maqbulList = AppState.santri.filter(s => matchG(s) && (
-      s.program === 'Program Maqbul' || 
-      (s.program === 'Binnadzor' && s.binnadzorProgress?.statusTesMaqbul === 'Lolos Tes Maqbul') ||
-      (s.program === 'Binnadzor' && s.binnadzorProgress?.statusWisuda === 'Siap Wisuda')
-    ));
-
     const badgeMaqbul = document.getElementById('badgeWisudaMaqbul');
-    if (badgeMaqbul) badgeMaqbul.textContent = maqbulList.length;
+    if (badgeMaqbul) badgeMaqbul.textContent = maqbulBase.length;
 
-    // Update notification badge
     const pillSiap = document.getElementById('pillSiapWisuda');
-    if (pillSiap) pillSiap.textContent = `${maqbulList.length} Maqbul/Siap`;
+    if (pillSiap) pillSiap.textContent = `${maqbulBase.length} Maqbul/Siap`;
 
-    if (maqbulList.length === 0) {
-      tbodySiap.innerHTML = `<tr><td colspan="7" class="empty-state">Saat ini belum ada santri di Program Maqbul.</td></tr>`;
-    } else {
-      maqbulList.forEach(s => {
-        const p = s.binnadzorProgress || {};
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(s.nama)}</strong></td>
-          <td>${escapeHtml(s.nis)}</td>
-          <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(s.halaqah || '-')}</span></td>
-          <td>${formatTanggalIndo(p.tanggalTesMaqbul || '2024-10-15')}</td>
-          <td><span class="nilai-chip nilai-mumtaz">${escapeHtml(p.nilaiTesMaqbul || 'Mumtaz (A)')}</span></td>
-          <td><span class="badge badge-ready-grad">🎓 Siap Wisuda Binnadzor</span></td>
-          <td style="text-align:center;">
-            <button class="btn btn-gold btn-sm" onclick="openModalWisudaAction('${s.id}')">
-              🎓 Wisudakan & Promosikan ke Tahfidz
-            </button>
-          </td>
-        `;
-        tbodySiap.appendChild(tr);
-      });
-    }
+    const maqbulList = maqbulBase.filter(matchFilter);
+    const emptyMaqbul = hasFilter
+      ? 'Tidak ada santri Program Maqbul yang cocok dengan pencarian / filter kelas.'
+      : 'Saat ini belum ada santri di Program Maqbul.';
+
+    appendGroupedWisudaRows(tbodySiap, maqbulList, 7, emptyMaqbul, s => {
+      const p = s.binnadzorProgress || {};
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(s.nama)}</strong></td>
+        <td>${escapeHtml(s.nis)}</td>
+        <td><span class="badge" style="background:#f1f5f9; color:#334155;">${escapeHtml(s.halaqah || '-')}</span></td>
+        <td>${formatTanggalIndo(p.tanggalTesMaqbul || '2024-10-15')}</td>
+        <td><span class="nilai-chip nilai-mumtaz">${escapeHtml(p.nilaiTesMaqbul || 'Mumtaz (A)')}</span></td>
+        <td><span class="badge badge-ready-grad">🎓 Siap Wisuda Binnadzor</span></td>
+        <td style="text-align:center;">
+          <button class="btn btn-gold btn-sm" onclick="openModalWisudaAction('${s.id}')">
+            🎓 Wisudakan & Promosikan ke Tahfidz
+          </button>
+        </td>
+      `;
+      return tr;
+    });
   }
 
   // 3A. Table 3A: Calon & Kelulusan Wisuda Tahfidz 30 Juz & Pengesahan Syahadah Wali
   const tbodyCalonTahfidz = document.getElementById('tableCalonWisudaTahfidzBody');
   if (tbodyCalonTahfidz) {
-    tbodyCalonTahfidz.innerHTML = '';
-    const calonList = AppState.santri.filter(s => matchG(s) && (
-      (s.program === 'Tahfidz' && ((s.tahfidzProgress?.totalJuzHafal || 0) >= 30 || (s.tahfidzProgress?.juzZiyadahList?.length || 0) >= 30)) ||
-      (s.tahfidzProgress?.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz')
-    ));
+    const calonList = calonBase.filter(matchFilter);
+    const emptyCalon = hasFilter
+      ? 'Tidak ada calon wisuda Tahfidz yang cocok dengan pencarian / filter kelas.'
+      : 'Saat ini belum ada santri Tahfidz yang mencapai 30 Juz khatam.';
 
-    if (calonList.length === 0) {
-      tbodyCalonTahfidz.innerHTML = `<tr><td colspan="7" class="empty-state">Saat ini belum ada santri Tahfidz yang mencapai 30 Juz khatam.</td></tr>`;
-    } else {
-      calonList.forEach(s => {
-        const tp = s.tahfidzProgress || {};
-        const isWisuda = tp.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz';
-        const isApprovedWali = Boolean(tp.syahadahTampilKeWali);
+    appendGroupedWisudaRows(tbodyCalonTahfidz, calonList, 7, emptyCalon, s => {
+      const tp = s.tahfidzProgress || {};
+      const isWisuda = tp.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz';
+      const isApprovedWali = Boolean(tp.syahadahTampilKeWali);
 
-        const btnIzinWali = `
-          <button type="button" class="btn btn-sm ${isApprovedWali ? 'btn-success' : 'btn-outline-secondary'}" onclick="togglePublikasiSyahadahTahfidz('${s.id}')" style="font-size:11px; font-weight:700; padding:4px 8px; display:inline-flex; align-items:center; gap:4px; ${isApprovedWali ? 'background:#ecfdf5; color:#047857; border:1px solid #10b981;' : ''}" title="${isApprovedWali ? 'Klik untuk menyembunyikan dari portal wali santri' : 'Klik untuk mengizinkan tampil di portal wali santri'}">
-            <span>${isApprovedWali ? '✅' : '🔒'}</span> ${isApprovedWali ? 'Disetujui (Tampil di Wali)' : 'Belum Disetujui (Klik utk Izinkan)'}
-          </button>
-        `;
+      const btnIzinWali = `
+        <button type="button" class="btn btn-sm ${isApprovedWali ? 'btn-success' : 'btn-outline-secondary'}" onclick="togglePublikasiSyahadahTahfidz('${s.id}')" style="font-size:11px; font-weight:700; padding:4px 8px; display:inline-flex; align-items:center; gap:4px; ${isApprovedWali ? 'background:#ecfdf5; color:#047857; border:1px solid #10b981;' : ''}" title="${isApprovedWali ? 'Klik untuk menyembunyikan dari portal wali santri' : 'Klik untuk mengizinkan tampil di portal wali santri'}">
+          <span>${isApprovedWali ? '✅' : '🔒'}</span> ${isApprovedWali ? 'Disetujui (Tampil di Wali)' : 'Belum Disetujui (Klik utk Izinkan)'}
+        </button>
+      `;
 
-        const btnTindakan = isWisuda 
-          ? `<div style="display:flex; gap:6px; justify-content:center;">
-               <button class="btn btn-gold btn-sm" onclick="previewPiagamWisudaTahfidz('${s.id}')" title="Lihat Syahadah 30 Juz">
-                 👑 Syahadah 30 Juz
-               </button>
-             </div>`
-          : `<button class="btn btn-gold btn-sm" onclick="openModalWisudaTahfidzAction('${s.id}')">
-               👑 Sidang & Wisuda Tahfidz
-             </button>`;
+      const btnTindakan = isWisuda
+        ? `<div style="display:flex; gap:6px; justify-content:center;">
+             <button class="btn btn-gold btn-sm" onclick="previewPiagamWisudaTahfidz('${s.id}')" title="Lihat Syahadah 30 Juz">
+               👑 Syahadah 30 Juz
+             </button>
+           </div>`
+        : `<button class="btn btn-gold btn-sm" onclick="openModalWisudaTahfidzAction('${s.id}')">
+             👑 Sidang & Wisuda Tahfidz
+           </button>`;
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(s.nama)}</strong></td>
-          <td>${escapeHtml(s.nis)}</td>
-          <td><span class="badge" style="background:#ecfdf5; color:#065f46;">${escapeHtml(s.halaqah || '-')}</span></td>
-          <td><strong style="color:#059669; font-size:13px;">${isWisuda ? '30 Juz Mutqin (Lulus Wisuda)' : '30 / 30 Juz Khatam'}</strong> (${tp.juzMutqinList?.length || 0} Mutqin)</td>
-          <td>
-            <span class="badge ${isWisuda ? 'badge-primary' : 'badge-ready-grad'}" style="${isWisuda ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#92400e;'}">
-              ${isWisuda ? '🎓 Telah Wisuda Tahfidz' : '👑 Siap Wisuda Tahfidz'}
-            </span>
-          </td>
-          <td>${btnIzinWali}</td>
-          <td style="text-align:center;">${btnTindakan}</td>
-        `;
-        tbodyCalonTahfidz.appendChild(tr);
-      });
-    }
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(s.nama)}</strong></td>
+        <td>${escapeHtml(s.nis)}</td>
+        <td><span class="badge" style="background:#ecfdf5; color:#065f46;">${escapeHtml(s.halaqah || '-')}</span></td>
+        <td><strong style="color:#059669; font-size:13px;">${isWisuda ? '30 Juz Mutqin (Lulus Wisuda)' : '30 / 30 Juz Khatam'}</strong> (${tp.juzMutqinList?.length || 0} Mutqin)</td>
+        <td>
+          <span class="badge ${isWisuda ? 'badge-primary' : 'badge-ready-grad'}" style="${isWisuda ? 'background:#dcfce7; color:#15803d;' : 'background:#fef3c7; color:#92400e;'}">
+            ${isWisuda ? '🎓 Telah Wisuda Tahfidz' : '👑 Siap Wisuda Tahfidz'}
+          </span>
+        </td>
+        <td>${btnIzinWali}</td>
+        <td style="text-align:center;">${btnTindakan}</td>
+      `;
+      return tr;
+    });
   }
 
   // 3B. Table 3B: Riwayat Alumni Wisuda Binnadzor (Kini di Program Tahfidz 30 Juz)
   const tbodyAlumni = document.getElementById('tableAlumniWisudaBody');
   if (tbodyAlumni) {
-    tbodyAlumni.innerHTML = '';
-    const alumniList = AppState.santri.filter(s => matchG(s) && s.program === 'Tahfidz' && s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda');
-
-    // Update Badge Total Tahfidz
-    const tahfidzTotal = AppState.santri.filter(s => matchG(s) && s.program === 'Tahfidz').length;
     const badgeTahfidz = document.getElementById('badgeWisudaTahfidz');
-    if (badgeTahfidz) badgeTahfidz.textContent = tahfidzTotal;
+    if (badgeTahfidz) badgeTahfidz.textContent = tahfidzAllBase.length;
 
-    if (alumniList.length === 0) {
-      tbodyAlumni.innerHTML = `<tr><td colspan="8" class="empty-state">Belum ada riwayat santri wisuda binnadzor.</td></tr>`;
-    } else {
-      alumniList.forEach(s => {
-        const p = s.binnadzorProgress || {};
-        const tp = s.tahfidzProgress || {};
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(s.nama)}</strong></td>
-          <td>${escapeHtml(s.nis)}</td>
-          <td><strong style="color:var(--tahfidz-color);">${escapeHtml(s.halaqah || '-')}</strong></td>
-          <td>${formatTanggalIndo(p.tanggalWisuda || '')}</td>
-          <td><code>${escapeHtml(p.noIjazah || '-')}</code></td>
-          <td><span class="nilai-chip nilai-mumtaz">${escapeHtml(p.predikatWisuda || 'Mumtaz (A)')}</span></td>
-          <td><strong>${tp.totalJuzHafal || 3} / 30 Juz</strong> (${tp.juzMutqinList?.length || 0} Mutqin)</td>
-          <td style="text-align:center;">
-            <button class="btn btn-secondary btn-sm" onclick="previewSertifikatWisuda('${s.id}')">
-              📜 Lihat Syahadah
-            </button>
-          </td>
-        `;
-        tbodyAlumni.appendChild(tr);
-      });
-    }
+    const alumniList = alumniBase.filter(matchFilter);
+    const emptyAlumni = hasFilter
+      ? 'Tidak ada alumni wisuda Binnadzor yang cocok dengan pencarian / filter kelas.'
+      : 'Belum ada riwayat santri wisuda binnadzor.';
+
+    appendGroupedWisudaRows(tbodyAlumni, alumniList, 8, emptyAlumni, s => {
+      const p = s.binnadzorProgress || {};
+      const tp = s.tahfidzProgress || {};
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(s.nama)}</strong></td>
+        <td>${escapeHtml(s.nis)}</td>
+        <td><strong style="color:var(--tahfidz-color);">${escapeHtml(s.halaqah || '-')}</strong></td>
+        <td>${formatTanggalIndo(p.tanggalWisuda || '')}</td>
+        <td><code>${escapeHtml(p.noIjazah || '-')}</code></td>
+        <td><span class="nilai-chip nilai-mumtaz">${escapeHtml(p.predikatWisuda || 'Mumtaz (A)')}</span></td>
+        <td><strong>${tp.totalJuzHafal || 3} / 30 Juz</strong> (${tp.juzMutqinList?.length || 0} Mutqin)</td>
+        <td style="text-align:center;">
+          <button class="btn btn-secondary btn-sm" onclick="previewSertifikatWisuda('${s.id}')">
+            📜 Lihat Syahadah
+          </button>
+        </td>
+      `;
+      return tr;
+    });
   }
 
   // 4. Table 4: Monitoring Kelas Pasca Tahfidz (Progres Tasmi' & Sanad)
   const tbodyPasca = document.getElementById('tablePascaTahfidzBody');
   if (tbodyPasca) {
-    tbodyPasca.innerHTML = '';
-    const pascaList = AppState.santri.filter(s => matchG(s) && s.program === 'Pasca Tahfidz');
     const badgePasca = document.getElementById('badgeWisudaPascaTahfidz');
-    if (badgePasca) badgePasca.textContent = pascaList.length;
+    if (badgePasca) badgePasca.textContent = pascaBase.length;
 
-    if (pascaList.length === 0) {
-      tbodyPasca.innerHTML = `<tr><td colspan="9" class="empty-state">Belum ada mahasantri di Kelas Pasca Tahfidz.</td></tr>`;
-    } else {
-      pascaList.forEach(s => {
-        const tp = s.tahfidzProgress || {};
-        const pst = s.pascaTahfidzProgress || {};
-        const isApprovedWali = Boolean(tp.syahadahTampilKeWali);
+    const pascaList = pascaBase.filter(matchFilter);
+    const emptyPasca = hasFilter
+      ? 'Tidak ada mahasantri Pasca Tahfidz yang cocok dengan pencarian / filter kelas.'
+      : 'Belum ada mahasantri di Kelas Pasca Tahfidz.';
 
-        const chip5 = pst.tasmi5Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 5J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 5J</span>`;
-        const chip10 = pst.tasmi10Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 10J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 10J</span>`;
-        const chip15 = pst.tasmi15Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 15J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 15J</span>`;
-        const chip20 = pst.tasmi20Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 20J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 20J</span>`;
-        const chip30 = pst.tasmi30JuzSekaliDuduk ? `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">👑 30J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 30J</span>`;
+    appendGroupedWisudaRows(tbodyPasca, pascaList, 9, emptyPasca, s => {
+      const tp = s.tahfidzProgress || {};
+      const pst = s.pascaTahfidzProgress || {};
+      const isApprovedWali = Boolean(tp.syahadahTampilKeWali);
 
-        const btnIzinWali = `
-          <button type="button" class="btn btn-sm ${isApprovedWali ? 'btn-success' : 'btn-outline-secondary'}" onclick="togglePublikasiSyahadahTahfidz('${s.id}')" style="font-size:10.5px; font-weight:700; padding:3px 7px; display:inline-flex; align-items:center; gap:4px; ${isApprovedWali ? 'background:#ecfdf5; color:#047857; border:1px solid #10b981;' : ''}" title="${isApprovedWali ? 'Klik untuk menyembunyikan dari portal wali' : 'Klik untuk mengizinkan tampil di portal wali'}">
-            <span>${isApprovedWali ? '✅' : '🔒'}</span> ${isApprovedWali ? 'Disetujui' : 'Belum Izin'}
-          </button>
-        `;
+      const chip5 = pst.tasmi5Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 5J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 5J</span>`;
+      const chip10 = pst.tasmi10Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 10J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 10J</span>`;
+      const chip15 = pst.tasmi15Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 15J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 15J</span>`;
+      const chip20 = pst.tasmi20Juz ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:11px;">✓ 20J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 20J</span>`;
+      const chip30 = pst.tasmi30JuzSekaliDuduk ? `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700; font-size:11px;">👑 30J</span>` : `<span style="color:#94a3b8; font-size:11px;">— 30J</span>`;
 
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(s.nama)}</strong></td>
-          <td>${escapeHtml(s.nis)}</td>
-          <td><strong style="color:#854d0e;">${escapeHtml(s.halaqah || '-')}</strong></td>
-          <td><code>${escapeHtml(tp.noIjazahTahfidz || 'WIS-THF-2024-001')}</code></td>
-          <td>
-            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
-              ${chip5} ${chip10} ${chip15} ${chip20} ${chip30}
-            </div>
-          </td>
-          <td style="font-size:12px; color:#0f172a;">${escapeHtml(pst.terakhirTasmi || 'Tasmi\' Sekali Duduk')}</td>
-          <td style="font-size:12px; color:#15803d; font-weight:600;">${escapeHtml(pst.statusSanad || 'Bimbingan Sanad')}</td>
-          <td>${btnIzinWali}</td>
-          <td style="text-align:center;">
-            <div style="display:flex; gap:6px; justify-content:center;">
-              <button class="btn btn-gold btn-sm" onclick="openModalSetoran('${s.id}')" title="Catat Setoran Tasmi'">
-                📖 Setor Tasmi'
-              </button>
-              <button class="btn btn-secondary btn-sm" onclick="previewPiagamWisudaTahfidz('${s.id}')" title="Lihat Syahadah 30 Juz">
-                👑 Syahadah
-              </button>
-            </div>
-          </td>
-        `;
-        tbodyPasca.appendChild(tr);
-      });
-    }
+      const btnIzinWali = `
+        <button type="button" class="btn btn-sm ${isApprovedWali ? 'btn-success' : 'btn-outline-secondary'}" onclick="togglePublikasiSyahadahTahfidz('${s.id}')" style="font-size:10.5px; font-weight:700; padding:3px 7px; display:inline-flex; align-items:center; gap:4px; ${isApprovedWali ? 'background:#ecfdf5; color:#047857; border:1px solid #10b981;' : ''}" title="${isApprovedWali ? 'Klik untuk menyembunyikan dari portal wali' : 'Klik untuk mengizinkan tampil di portal wali'}">
+          <span>${isApprovedWali ? '✅' : '🔒'}</span> ${isApprovedWali ? 'Disetujui' : 'Belum Izin'}
+        </button>
+      `;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(s.nama)}</strong></td>
+        <td>${escapeHtml(s.nis)}</td>
+        <td><strong style="color:#854d0e;">${escapeHtml(s.halaqah || '-')}</strong></td>
+        <td><code>${escapeHtml(tp.noIjazahTahfidz || 'WIS-THF-2024-001')}</code></td>
+        <td>
+          <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+            ${chip5} ${chip10} ${chip15} ${chip20} ${chip30}
+          </div>
+        </td>
+        <td style="font-size:12px; color:#0f172a;">${escapeHtml(pst.terakhirTasmi || 'Tasmi\' Sekali Duduk')}</td>
+        <td style="font-size:12px; color:#15803d; font-weight:600;">${escapeHtml(pst.statusSanad || 'Bimbingan Sanad')}</td>
+        <td>${btnIzinWali}</td>
+        <td style="text-align:center;">
+          <div style="display:flex; gap:6px; justify-content:center;">
+            <button class="btn btn-gold btn-sm" onclick="openModalSetoran('${s.id}')" title="Catat Setoran Tasmi'">
+              📖 Setor Tasmi'
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="previewPiagamWisudaTahfidz('${s.id}')" title="Lihat Syahadah 30 Juz">
+              👑 Syahadah
+            </button>
+          </div>
+        </td>
+      `;
+      return tr;
+    });
   }
 
-  // Jaga tab panel aktif tetap sinkron saat render ulang
+  // Jaga tab panel aktif tetap sinkron saat render ulang (tanpa rekursi)
   if (typeof switchWisudaPanel === 'function') {
-    switchWisudaPanel(currentWisudaPanel);
+    switchWisudaPanel(currentWisudaPanel, true);
   }
 }
 

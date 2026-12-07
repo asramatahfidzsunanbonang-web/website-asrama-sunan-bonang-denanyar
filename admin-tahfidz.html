@@ -1395,6 +1395,15 @@
               <button type="button" id="tabBtnWisudaSemua" style="display:none;" onclick="switchWisudaPanel('semua')">Semua</button>
             </div>
 
+            <!-- FILTER KELAS / USTADZ & CARI NAMA SANTRI -->
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px;">
+              <select id="wisudaFilterHalaqah" class="form-control" style="flex:1 1 220px; min-width:0; padding:8px 10px; font-size:13px;" onchange="renderWisudaTables()">
+                <option value="">🏫 Semua Kelas / Ustadz</option>
+              </select>
+              <input type="text" id="wisudaSearch" class="form-control" placeholder="🔍 Cari nama santri, NIS, atau guru..." style="flex:1 1 220px; min-width:0; padding:8px 12px; font-size:13px;" oninput="renderWisudaTables()">
+              <button type="button" id="btnResetWisudaFilter" class="btn btn-secondary btn-sm" onclick="resetWisudaFilter()" style="display:none; padding:8px 12px; font-size:12px;">✕ Reset</button>
+            </div>
+
             <!-- SUB-PANEL 1: SIDANG TES MAQBUL BINNADZOR -->
             <div id="panelWisudaBinnadzor" class="wisuda-subpanel">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -4996,7 +5005,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261208-pendidikanclean"></script>
+  <script src="app.js?v=20261208-wisudafilter"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

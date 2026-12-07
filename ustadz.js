@@ -696,19 +696,25 @@ function renderAbsensiUstadzChips() {
 function syncUstadzWorkspaceVisibility() {
   const current = UstadzState.selectedUstadz || '';
   const hasSelected = Boolean(current);
+  const isRiwayat = hasSelected && UstadzState.activePage === 'riwayat';
   const selectorEl = document.getElementById('ustadzSelectorSection');
   const promptEl = document.getElementById('ustadzSelectPrompt');
   const workspaceEl = document.getElementById('ustadzSantriWorkspace');
+  const riwayatEl = document.getElementById('ustadzRiwayatPage');
   const btnReset = document.getElementById('btnResetPilihanUstadz');
+
+  document.body.classList.toggle('ustadz-subpage', hasSelected);
 
   if (selectorEl) selectorEl.style.display = hasSelected ? 'none' : 'block';
   if (promptEl) promptEl.style.display = hasSelected ? 'none' : 'block';
-  if (workspaceEl) workspaceEl.style.display = hasSelected ? 'block' : 'none';
+  if (workspaceEl) workspaceEl.style.display = (hasSelected && !isRiwayat) ? 'block' : 'none';
+  if (riwayatEl) riwayatEl.style.display = isRiwayat ? 'block' : 'none';
   if (btnReset) btnReset.style.display = hasSelected ? 'inline-flex' : 'none';
 
   if (hasSelected) {
     const titleEl = document.getElementById('ustadzActiveHeaderTitle');
     const subEl = document.getElementById('ustadzActiveHeaderSubtitle');
+    const riwayatSubEl = document.getElementById('riwayatHeaderSubtitle');
     const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
     const list = getDaftarUstadzHalaqah(genderFilter);
     const match = list.find(l => l.name === current);
@@ -721,9 +727,37 @@ function syncUstadzWorkspaceVisibility() {
       const modeTag = isKelasE(current) ? ' • Mode Jilid 1–6' : '';
       subEl.textContent = `${count} Santri Binaan${modeTag} • Presensi & Setoran Harian`;
     }
+    if (riwayatSubEl) {
+      riwayatSubEl.textContent = `${icon} ${current}`;
+    }
   }
 }
 window.syncUstadzWorkspaceVisibility = syncUstadzWorkspaceVisibility;
+
+function bukaHalamanRiwayatSetoran(options = {}) {
+  if (!UstadzState.selectedUstadz) return;
+  UstadzState.activePage = 'riwayat';
+  if (!options.fromPopState && window.history && typeof window.history.pushState === 'function') {
+    try {
+      window.history.pushState({ ustadzView: UstadzState.selectedUstadz, page: 'riwayat' }, '', '#riwayat');
+    } catch (e) {}
+  }
+  syncUstadzWorkspaceVisibility();
+  renderSetoranTable();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.bukaHalamanRiwayatSetoran = bukaHalamanRiwayatSetoran;
+
+function tutupHalamanRiwayatSetoran() {
+  if (window.history && window.history.state && window.history.state.page === 'riwayat') {
+    window.history.back();
+  } else {
+    UstadzState.activePage = 'santri';
+    syncUstadzWorkspaceVisibility();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+window.tutupHalamanRiwayatSetoran = tutupHalamanRiwayatSetoran;
 
 function kembaliKePilihUstadz() {
   if (window.history && window.history.state && window.history.state.ustadzView) {
@@ -735,11 +769,20 @@ function kembaliKePilihUstadz() {
 window.kembaliKePilihUstadz = kembaliKePilihUstadz;
 
 window.addEventListener('popstate', (event) => {
-  const stateView = event.state && event.state.ustadzView ? event.state.ustadzView : '';
+  const st = event.state || {};
+  const stateView = st.ustadzView || '';
+  const statePage = st.page || (stateView ? 'santri' : 'select');
   if (!stateView && UstadzState.selectedUstadz) {
     pilihMyUstadz('', { fromPopState: true });
-  } else if (stateView && stateView !== UstadzState.selectedUstadz) {
-    pilihMyUstadz(stateView, { fromPopState: true });
+  } else if (stateView) {
+    if (stateView !== UstadzState.selectedUstadz) {
+      pilihMyUstadz(stateView, { fromPopState: true, targetPage: statePage });
+    } else {
+      UstadzState.activePage = statePage;
+      syncUstadzWorkspaceVisibility();
+      if (statePage === 'riwayat') renderSetoranTable();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 });
 
@@ -747,6 +790,7 @@ function pilihMyUstadz(halaqah, options = {}) {
   const prev = UstadzState.selectedUstadz || '';
   UstadzState.selectedUstadz = halaqah || '';
   UstadzState.selectedSetoranUstadz = halaqah || '';
+  UstadzState.activePage = halaqah ? (options.targetPage || 'santri') : 'select';
   UstadzState.expandedMobileSantriId = '';
   const searchInput = document.getElementById('absensiSearch');
   if (searchInput) searchInput.value = '';
@@ -758,7 +802,7 @@ function pilihMyUstadz(halaqah, options = {}) {
     ustadzGroupExpanded.tahfidz = false;
     if (!options.fromPopState && !prev && window.history && typeof window.history.pushState === 'function') {
       try {
-        window.history.pushState({ ustadzView: halaqah }, '', '#ustadz');
+        window.history.pushState({ ustadzView: halaqah, page: 'santri' }, '', '#ustadz');
       } catch (e) {}
     }
   } else {
@@ -1654,6 +1698,9 @@ function renderSetoranTable() {
   });
 
   filtered.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+
+  const badgeLogCount = document.getElementById('badgeRiwayatLogCount');
+  if (badgeLogCount) badgeLogCount.textContent = String(filtered.length);
 
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="10" class="empty-state" style="padding:28px 16px; text-align:center;">

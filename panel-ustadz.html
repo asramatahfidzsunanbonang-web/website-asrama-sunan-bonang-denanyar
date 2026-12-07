@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-mobilev2">
+  <link rel="stylesheet" href="styles.css?v=20261208-3pages">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -21,11 +21,13 @@
     .ustadz-topbar {
       background: linear-gradient(135deg, #064e3b 0%, #047857 100%);
       color: #ffffff;
-      padding: 14px 20px;
+      padding: 12px 18px;
       box-shadow: 0 4px 12px rgba(4, 120, 87, 0.15);
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      position: relative;
+      z-index: 20;
+    }
+    body.ustadz-subpage .ustadz-topbar {
+      display: none !important;
     }
     .ustadz-topbar-inner {
       max-width: 1200px;
@@ -130,7 +132,7 @@
     .ustadz-container {
       max-width: 1200px;
       width: 100%;
-      margin: 0 auto 40px auto;
+      margin: 14px auto 40px auto;
       padding: 0 16px;
       box-sizing: border-box;
       min-width: 0;
@@ -138,14 +140,27 @@
     .ustadz-panel-box {
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 0 0 16px 16px;
-      padding: 22px 24px;
+      border-radius: 16px;
+      padding: 20px 22px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.04);
       width: 100%;
       max-width: 100%;
       min-width: 0;
       box-sizing: border-box;
       overflow-x: clip;
+    }
+    .ustadz-bottom-shortcuts {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1.5px dashed #cbd5e1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .ustadz-bottom-shortcuts {
+        grid-template-columns: 1fr;
+      }
     }
     .ustadz-mobile-cards {
       display: none;
@@ -274,7 +289,6 @@
       .ustadz-action-bar-left > * { width: 100% !important; flex: 1 1 100% !important; justify-content: space-between; }
       .ustadz-action-bar-right { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
       .ustadz-action-bar-right > button { width: 100% !important; height: 40px !important; justify-content: center; font-size: 12px !important; padding: 0 8px !important; }
-      .ustadz-action-bar-right > button:last-child { grid-column: 1 / -1; }
       .ustadz-chip {
         width: 100% !important;
         max-width: 100% !important;
@@ -341,19 +355,6 @@
       </div>
     </div>
   </header>
-
-  <!-- ================= UNIFIED WORKSPACE HEADER BANNER ================= -->
-  <div class="ustadz-banner-wrap" style="max-width:1200px; width:100%; margin:16px auto 0 auto; padding:0 16px; box-sizing:border-box;">
-    <div class="ustadz-banner-inner" style="background:#047857; color:#fff; border-radius:12px 12px 0 0; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <div style="font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px;">
-        <span style="font-size:18px;">📋</span>
-        <span>Presensi & Hasil Setoran Harian Santri (Alur Terpadu)</span>
-      </div>
-      <div class="ustadz-banner-sub" style="font-size:12px; color:#a7f3d0;">
-        Sekali duduk: Ustadz langsung mengabsen kehadiran dan mencatat capaian setoran santri binaan
-      </div>
-    </div>
-  </div>
 
   <!-- ================= MAIN CONTENT ================= -->
   <main class="ustadz-container">
@@ -490,9 +491,6 @@
           <button type="button" id="btnSimpanAbsensiTop" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="height:38px; font-weight:700;">
             💾 Simpan &amp; Kirim Absensi
           </button>
-          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran(null, true)" style="height:38px; font-weight:700;" title="Catat setoran untuk santri titipan atau santri dari kelas/ustadz lain">
-            ➕ Catat Setoran Santri Kelas Lain
-          </button>
         </div>
       </div>
 
@@ -594,19 +592,38 @@
         </div>
       </div>
 
-      <!-- 5. RIWAYAT LOG HASIL SETORAN SANTRI BINAAN -->
-      <div style="margin-top:36px; padding-top:24px; border-top:2px dashed #cbd5e1;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-          <div>
-            <h3 style="font-size:16px; font-weight:800; color:#0f172a; margin:0; display:flex; align-items:center; gap:8px;">
-              <span>📖</span> Riwayat Log Hasil Setoran Santri Bimbingan Anda
-            </h3>
-            <p style="font-size:12px; color:#64748b; margin:2px 0 0 0;">
-              Arsip log hasil setoran ziyadah, muraja'ah, bacaan binnadzor, dan tasmi' santri binaan Anda
-            </p>
+      <!-- MENU BAWAH RINGKAS: SETORAN KELAS LAIN & PINDAH KE HALAMAN RIWAYAT LOG -->
+      <div class="ustadz-bottom-shortcuts">
+        <button type="button" class="btn btn-gold" onclick="openModalSetoran(null, true)" style="width:100%; height:46px; font-weight:800; font-size:13.5px; justify-content:center; border-radius:12px;" title="Catat setoran untuk santri titipan atau santri dari kelas/ustadz lain">
+          ➕ Catat Setoran Santri Kelas Lain
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="bukaHalamanRiwayatSetoran()" style="width:100%; height:46px; font-weight:800; font-size:13.5px; justify-content:space-between; padding:0 16px; border-radius:12px; background:#f8fafc; border:1.5px solid #cbd5e1; color:#0f172a;">
+          <span>📖 Riwayat Log Setoran <span id="badgeRiwayatLogCount" style="background:#e2e8f0; color:#334155; font-size:11.5px; padding:2px 8px; border-radius:999px; margin-left:4px;">0</span></span>
+          <span style="font-size:16px; color:#047857;">→</span>
+        </button>
+      </div>
+
+      </div> <!-- /#ustadzSantriWorkspace -->
+
+      <!-- HALAMAN 3: RIWAYAT LOG HASIL SETORAN (TERPISAH AGAR TIDAK RAME) -->
+      <div id="ustadzRiwayatPage" style="display:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border:1.5px solid #bfdbfe; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;">
+            <button type="button" onclick="tutupHalamanRiwayatSetoran()" class="btn btn-secondary btn-sm" style="height:36px; padding:0 12px; font-weight:800; background:#ffffff; color:#1e40af; border:1.5px solid #93c5fd; display:inline-flex; align-items:center; gap:6px; border-radius:9px;" title="Kembali ke Daftar Murid & Presensi">
+              <span style="font-size:16px; line-height:1;">←</span>
+              <span>Kembali</span>
+            </button>
+            <div style="min-width:0;">
+              <div style="font-size:15px; font-weight:800; color:#0f172a; line-height:1.25;">
+                📖 Riwayat Log Hasil Setoran
+              </div>
+              <div id="riwayatHeaderSubtitle" style="font-size:11.5px; color:#1d4ed8; font-weight:600; margin-top:2px;">
+                Santri binaan Anda
+              </div>
+            </div>
           </div>
-          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran(null, true)" style="font-weight:700;" title="Catat setoran untuk santri titipan atau santri dari kelas/ustadz lain">
-            ➕ Catat Setoran Santri Kelas Lain
+          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran(null, true)" style="font-weight:700; height:36px;" title="Catat setoran untuk santri titipan atau santri dari kelas/ustadz lain">
+            ➕ Setoran Kelas Lain
           </button>
         </div>
 
@@ -670,9 +687,7 @@
             </tbody>
           </table>
         </div>
-      </div>
-
-      </div> <!-- /#ustadzSantriWorkspace -->
+      </div> <!-- /#ustadzRiwayatPage -->
 
     </div>
   </main>
@@ -877,6 +892,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-mobilev2"></script>
+  <script src="ustadz.js?v=20261208-3pages"></script>
 </body>
 </html>

@@ -8014,9 +8014,9 @@ function resetKeDataContoh() {
 // ================= PIN ACCESS PROTECTION & ROLE-BASED ACCESS CONTROL (RBAC) =================
 const ROLE_MAX_ACCOUNTS = {
   ADMIN: 2,
-  PENDIDIKAN: 2,
-  KEAMANAN: 2,
-  UBUDIYAH: 2
+  PENDIDIKAN: 4,
+  KEAMANAN: 4,
+  UBUDIYAH: 4
 };
 
 function migratePengurusAccountsV2(settingsObj) {

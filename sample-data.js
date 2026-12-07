@@ -117,7 +117,7 @@ const DEFAULT_SETTINGS = {
   ustadzPin: "888888",       // 👳‍♂️ PIN Khusus Asatidz (Akses Presensi & Hasil Setoran Harian)
   isPinProtected: true,
   pengurusAuthV2Migrated: true,
-  // Akun Pengurus Terdaftar (Email & Sandi Rahasia; maksimal 2 akun per divisi)
+  // Akun Pengurus Terdaftar (Email & Sandi Rahasia; Admin maks. 2 akun, Pendidikan/Keamanan/Ubudiyah maks. 4 akun masing-masing)
   pengurusAccounts: [
     // --- 👑 DIVISI ADMINISTRATOR UTAMA (Default 1 Akun Utama, maksimal 2 akun) ---
     {

@@ -2084,28 +2084,18 @@ function renderAbsensiUstadzTable() {
           <button type="button" data-status="Alpa" class="btn-status-chip ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" 
             onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Alpa')" title="Set Tidak Masuk / Alpa">✕ Alpa</button>
         </div>
-        <select class="form-control" style="font-size:12px; padding:3px 6px; font-weight:600; height:28px;" 
-          id="selectAbsenUst_${ustadz.id}"
-          onchange="updateSingleAbsensiUstadzStatus('${ustadz.id}', this.value)">
-          <option value="Belum Absen" ${currentStatus === 'Belum Absen' ? 'selected' : ''}>⏳ Belum Diabsen</option>
-          <option value="Hadir" ${currentStatus === 'Hadir' ? 'selected' : ''}>✓ Hadir Tepat Waktu</option>
-          <option value="Izin" ${currentStatus === 'Izin' ? 'selected' : ''}>✉️ Izin (Ada Keperluan)</option>
-          <option value="Sakit" ${currentStatus === 'Sakit' ? 'selected' : ''}>🏥 Sakit</option>
-          <option value="Badal" ${currentStatus === 'Badal' ? 'selected' : ''}>🔄 Digantikan Badal</option>
-          <option value="Alpa" ${currentStatus === 'Alpa' ? 'selected' : ''}>✕ Tidak Masuk / Alpa</option>
-        </select>
       </td>
       <td>
         <input type="text" class="form-control" style="font-size:12px; padding:5px 8px;" 
           id="badalUst_${ustadz.id}"
-          placeholder="Nama Ustadz pengganti jika izin..." 
+          placeholder="Pengganti (jika badal)..." 
           value="${escapeHtml(currentBadal)}"
           oninput="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
       </td>
       <td>
         <input type="text" class="form-control" style="font-size:12px; padding:5px 8px;" 
           id="ketUst_${ustadz.id}"
-          placeholder="Alasan / catatan kehadiran..." 
+          placeholder="Catatan..." 
           value="${escapeHtml(currentKet)}"
           oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
       </td>
@@ -2115,6 +2105,7 @@ function renderAbsensiUstadzTable() {
     if (mobileList) {
       const isOpen = expandedMobileUstadzId === ustadz.id;
       const pill = getMobileUstadzStatusPill(currentStatus);
+      const needsExtraFields = ['Izin', 'Sakit', 'Badal', 'Alpa'].includes(currentStatus);
       const card = document.createElement('div');
       card.id = `mobileCardUst_${ustadz.id}`;
       card.className = `m-ustadz-card${isOpen ? ' is-open' : ''}${eff.isDraft ? ' m-card-draft' : ''}`;
@@ -2135,14 +2126,19 @@ function renderAbsensiUstadzTable() {
         </button>
         <div class="m-ustadz-body">
           <div class="m-ust-status-grid">
-            <button type="button" data-status="Hadir" class="m-ust-status-btn ${currentStatus === 'Hadir' ? 'active-hadir' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Hadir')">✓ Hadir</button>
+            <button type="button" data-status="Hadir" class="m-ust-status-btn ${currentStatus === 'Hadir' ? 'active-hadir' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Hadir')" style="grid-column: 1 / -1;">✓ Hadir</button>
             <button type="button" data-status="Izin" class="m-ust-status-btn ${currentStatus === 'Izin' ? 'active-izin' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Izin')">✉️ Izin</button>
             <button type="button" data-status="Sakit" class="m-ust-status-btn ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Sakit')">🏥 Sakit</button>
             <button type="button" data-status="Badal" class="m-ust-status-btn ${currentStatus === 'Badal' ? 'active-badal' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Badal')">🔄 Badal</button>
-            <button type="button" data-status="Alpa" class="m-ust-status-btn ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Alpa')">✕ Alpa</button>
+            <button type="button" data-status="Alpa" class="m-ust-status-btn ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Alpa')" style="grid-column: 1 / -1;">✕ Tidak Masuk / Alpa</button>
           </div>
-          <input type="text" id="mobileBadalUst_${ustadz.id}" class="form-control" style="font-size:13px; margin-bottom:8px;" placeholder="Nama Ustadz pengganti (badal) jika ada..." value="${escapeHtml(currentBadal)}" oninput="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
-          <input type="text" id="mobileKetUst_${ustadz.id}" class="form-control" style="font-size:13px;" placeholder="Catatan / keterangan kehadiran..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
+          <div id="mobileUstExtra_${ustadz.id}" style="display:${needsExtraFields ? 'block' : 'none'}; margin-bottom:8px;">
+            <input type="text" id="mobileBadalUst_${ustadz.id}" class="form-control" style="font-size:13px; margin-bottom:6px;" placeholder="Nama Ustadz pengganti (badal) jika ada..." value="${escapeHtml(currentBadal)}" oninput="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
+            <input type="text" id="mobileKetUst_${ustadz.id}" class="form-control" style="font-size:13px;" placeholder="Catatan singkat (opsional)..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
+          </div>
+          <button type="button" id="mobileUstSaveBtn_${ustadz.id}" class="btn btn-primary" onclick="simpanSingleAbsensiUstadz('${ustadz.id}')" style="display:${eff.isDraft ? 'flex' : 'none'}; width:100%; height:40px; font-weight:800; font-size:13px; justify-content:center; border-radius:10px;">
+            💾 Simpan &amp; Kirim Absensi
+          </button>
         </div>
       `;
       mobileList.appendChild(card);
@@ -2209,8 +2205,54 @@ function syncAbsensiUstadzRowUI(ustadzId) {
       pillEl.textContent = p.text;
       pillEl.className = p.cls;
     }
+    const extraWrap = document.getElementById(`mobileUstExtra_${ustadzId}`);
+    if (extraWrap) {
+      extraWrap.style.display = ['Izin', 'Sakit', 'Badal', 'Alpa'].includes(eff.status) ? 'block' : 'none';
+    }
+    const saveBtn = document.getElementById(`mobileUstSaveBtn_${ustadzId}`);
+    if (saveBtn) {
+      saveBtn.style.display = eff.isDraft ? 'flex' : 'none';
+    }
   }
 }
+
+function simpanSingleAbsensiUstadz(ustadzId) {
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const key = `${tanggal}|${sesi}|${ustadzId}`;
+  const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId);
+  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const ust = ustadzList.find(u => u.id === ustadzId);
+  if (!ust) return;
+
+  if (!AppState.absensiUstadz) AppState.absensiUstadz = [];
+  let record = AppState.absensiUstadz.find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId);
+  if (record) {
+    record.status = eff.status;
+    record.badal = eff.badal || '';
+    record.keterangan = eff.keterangan || '';
+  } else {
+    AppState.absensiUstadz.push({
+      id: "ABU-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+      tanggal,
+      sesi,
+      ustadzId: ust.id,
+      ustadzNama: ust.nama,
+      halaqah: ust.halaqah || ust.tugasHalaqah || '',
+      status: eff.status,
+      badal: eff.badal || '',
+      keterangan: eff.keterangan || ''
+    });
+  }
+
+  delete absensiUstadzDraftMap[key];
+  if (expandedMobileUstadzId === ustadzId) expandedMobileUstadzId = '';
+
+  saveToStorage();
+  renderAbsensiUstadzTable();
+  updateNavPills();
+  showToast(`✅ Absensi ${ust.nama} (${eff.status}) berhasil disimpan & dikirim!`, "success");
+}
+window.simpanSingleAbsensiUstadz = simpanSingleAbsensiUstadz;
 
 function recalcAbsensiUstadzStatsUI() {
   const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
@@ -2253,14 +2295,15 @@ function updateAbsensiUstadzSaveBarUI() {
   const info = document.getElementById('absensiUstadzDraftInfo');
   const btnBatal = document.getElementById('btnBatalDraftAbsensiUstadz');
   const btnBottom = document.getElementById('btnSimpanAbsensiUstadzBottom');
-  if (bar) bar.classList.toggle('has-draft', count > 0);
+  if (bar) {
+    bar.style.display = count > 0 ? 'flex' : 'none';
+    bar.classList.toggle('has-draft', count > 0);
+  }
   if (btnBatal) btnBatal.style.display = count > 0 ? 'inline-flex' : 'none';
   if (info) {
-    info.innerHTML = count > 0
-      ? `📝 <strong style="color:#b45309;">${count} perubahan absensi Asatidz belum disimpan.</strong> Klik <strong>Simpan &amp; Kirim</strong> setelah selesai.`
-      : `ℹ️ Tandai kehadiran Ustadz/Ustadzah di atas, lalu klik <strong>Simpan &amp; Kirim</strong>.`;
+    info.innerHTML = `📝 <strong style="color:#b45309;">${count} absensi Asatidz belum dikirim.</strong>`;
   }
-  if (btnBottom) btnBottom.textContent = count > 0 ? `💾 Simpan & Kirim Absensi Asatidz (${count})` : `💾 Simpan & Kirim Absensi Asatidz`;
+  if (btnBottom) btnBottom.textContent = count > 0 ? `💾 Simpan & Kirim Absensi (${count})` : `💾 Simpan & Kirim Absensi`;
 }
 
 function updateAbsensiUstadzStats(belum, hadir, izin, sakit, alpa, badal) {

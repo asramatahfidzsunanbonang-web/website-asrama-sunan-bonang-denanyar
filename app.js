@@ -2099,6 +2099,11 @@ function renderAbsensiUstadzTable() {
           value="${escapeHtml(currentKet)}"
           oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
       </td>
+      <td style="text-align:center;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="hapusSingleAbsensiUstadz('${ustadz.id}')" title="Hapus / Reset absen ustadz ini pada sesi ini" style="padding:4px 8px; color:var(--danger);">
+          🗑️
+        </button>
+      </td>
     `;
     tbody.appendChild(tr);
 
@@ -2106,6 +2111,7 @@ function renderAbsensiUstadzTable() {
       const isOpen = expandedMobileUstadzId === ustadz.id;
       const pill = getMobileUstadzStatusPill(currentStatus);
       const needsExtraFields = ['Izin', 'Sakit', 'Badal', 'Alpa'].includes(currentStatus);
+      const hasDataOrDraft = currentStatus !== 'Belum Absen' || eff.isDraft;
       const card = document.createElement('div');
       card.id = `mobileCardUst_${ustadz.id}`;
       card.className = `m-ustadz-card${isOpen ? ' is-open' : ''}${eff.isDraft ? ' m-card-draft' : ''}`;
@@ -2136,14 +2142,20 @@ function renderAbsensiUstadzTable() {
             <input type="text" id="mobileBadalUst_${ustadz.id}" class="form-control" style="font-size:13px; margin-bottom:6px;" placeholder="Nama Ustadz pengganti (badal) jika ada..." value="${escapeHtml(currentBadal)}" oninput="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
             <input type="text" id="mobileKetUst_${ustadz.id}" class="form-control" style="font-size:13px;" placeholder="Catatan singkat (opsional)..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
           </div>
-          <button type="button" id="mobileUstSaveBtn_${ustadz.id}" class="btn btn-primary" onclick="simpanSingleAbsensiUstadz('${ustadz.id}')" style="display:${eff.isDraft ? 'flex' : 'none'}; width:100%; height:40px; font-weight:800; font-size:13px; justify-content:center; border-radius:10px;">
+          <button type="button" id="mobileUstSaveBtn_${ustadz.id}" class="btn btn-primary" onclick="simpanSingleAbsensiUstadz('${ustadz.id}')" style="display:${eff.isDraft ? 'flex' : 'none'}; width:100%; height:40px; font-weight:800; font-size:13px; justify-content:center; border-radius:10px; margin-bottom:6px;">
             💾 Simpan &amp; Kirim Absensi
+          </button>
+          <button type="button" id="mobileUstDelBtn_${ustadz.id}" class="btn btn-secondary" onclick="hapusSingleAbsensiUstadz('${ustadz.id}')" style="display:${hasDataOrDraft ? 'flex' : 'none'}; width:100%; height:36px; font-weight:700; font-size:12px; justify-content:center; border-radius:9px; color:#b91c1c; border-color:#fecaca; background:#fef2f2;">
+            🗑️ Hapus Absen Sesi Ini
           </button>
         </div>
       `;
       mobileList.appendChild(card);
     }
   });
+
+  const badgeRiwayatCount = document.getElementById('badgeRiwayatAbsenUstadzCount');
+  if (badgeRiwayatCount) badgeRiwayatCount.textContent = String((AppState.absensiUstadz || []).length);
 
   updateAbsensiUstadzStats(countBelum, countHadir, countIzin, countSakit, countAlpa, countBadal);
   updateAbsensiUstadzSaveBarUI();
@@ -2213,8 +2225,62 @@ function syncAbsensiUstadzRowUI(ustadzId) {
     if (saveBtn) {
       saveBtn.style.display = eff.isDraft ? 'flex' : 'none';
     }
+    const delBtn = document.getElementById(`mobileUstDelBtn_${ustadzId}`);
+    if (delBtn) {
+      delBtn.style.display = (eff.status !== 'Belum Absen' || eff.isDraft) ? 'flex' : 'none';
+    }
   }
 }
+
+function hapusSingleAbsensiUstadz(ustadzId) {
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const key = `${tanggal}|${sesi}|${ustadzId}`;
+  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const ust = ustadzList.find(u => u.id === ustadzId);
+  const nama = ust ? ust.nama : 'Ustadz ini';
+
+  const hasSaved = (AppState.absensiUstadz || []).some(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId);
+  const hasDraft = Boolean(absensiUstadzDraftMap[key]);
+  if (!hasSaved && !hasDraft) {
+    showToast(`Belum ada absen ${nama} pada sesi ini.`, "info");
+    return;
+  }
+  if (!confirm(`Hapus catatan absen ${nama} pada sesi ini?`)) return;
+
+  delete absensiUstadzDraftMap[key];
+  if (hasSaved) {
+    AppState.absensiUstadz = (AppState.absensiUstadz || []).filter(
+      a => !(a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId)
+    );
+    saveToStorage();
+    if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  }
+  if (expandedMobileUstadzId === ustadzId) expandedMobileUstadzId = '';
+  renderAbsensiUstadzTable();
+  updateNavPills();
+  showToast(`🗑️ Absen ${nama} pada sesi ini berhasil dihapus.`, "info");
+}
+window.hapusSingleAbsensiUstadz = hapusSingleAbsensiUstadz;
+
+function resetPresensiUstadzSesiIni() {
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const matching = (AppState.absensiUstadz || []).filter(a => a.tanggal === tanggal && a.sesi === sesi);
+  const draftKeys = Object.keys(absensiUstadzDraftMap).filter(k => k.startsWith(`${tanggal}|${sesi}|`));
+  if (matching.length === 0 && draftKeys.length === 0) {
+    showToast("Belum ada data absensi Asatidz pada tanggal & sesi ini.", "info");
+    return;
+  }
+  if (!confirm(`Hapus SEMUA catatan absen Asatidz pada ${formatTanggalIndo(tanggal)} (${sesi})?`)) return;
+
+  draftKeys.forEach(k => delete absensiUstadzDraftMap[k]);
+  AppState.absensiUstadz = (AppState.absensiUstadz || []).filter(a => !(a.tanggal === tanggal && a.sesi === sesi));
+  saveToStorage();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  renderAbsensiUstadzTable();
+  updateNavPills();
+  showToast("🗑️ Seluruh absensi Asatidz sesi ini berhasil direset.", "info");
+}
+window.resetPresensiUstadzSesiIni = resetPresensiUstadzSesiIni;
 
 function simpanSingleAbsensiUstadz(ustadzId) {
   const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
@@ -2548,19 +2614,119 @@ const eksporAbsensiUstadzCSV = eksporAbsensiUstadzExcel;
 
 function switchSubTabUstadz(mode) {
   const viewHarian = document.getElementById('viewUstadzHarian');
+  const viewRiwayat = document.getElementById('viewUstadzRiwayat');
   const viewRekap = document.getElementById('viewUstadzRekap');
 
+  if (viewHarian) viewHarian.style.display = mode === 'harian' ? 'block' : 'none';
+  if (viewRiwayat) viewRiwayat.style.display = mode === 'riwayat' ? 'block' : 'none';
+  if (viewRekap) viewRekap.style.display = mode === 'rekap' ? 'block' : 'none';
+
   if (mode === 'rekap') {
-    if (viewHarian) viewHarian.style.display = 'none';
-    if (viewRekap) viewRekap.style.display = 'block';
     renderRekapBulananUstadz();
+  } else if (mode === 'riwayat') {
+    renderRiwayatAbsensiUstadzTable();
   } else {
-    if (viewHarian) viewHarian.style.display = 'block';
-    if (viewRekap) viewRekap.style.display = 'none';
     renderAbsensiUstadzTable();
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function resetFilterRiwayatUstadz() {
+  const s = document.getElementById('riwayatUstadzSearch');
+  const t = document.getElementById('riwayatUstadzTanggal');
+  const st = document.getElementById('riwayatUstadzStatus');
+  if (s) s.value = '';
+  if (t) t.value = '';
+  if (st) st.value = '';
+  renderRiwayatAbsensiUstadzTable();
+}
+window.resetFilterRiwayatUstadz = resetFilterRiwayatUstadz;
+
+function renderRiwayatAbsensiUstadzTable() {
+  const tbody = document.getElementById('tableRiwayatAbsensiUstadzBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const search = (document.getElementById('riwayatUstadzSearch')?.value || '').trim().toLowerCase();
+  const filterTgl = document.getElementById('riwayatUstadzTanggal')?.value || '';
+  const filterStatus = document.getElementById('riwayatUstadzStatus')?.value || '';
+  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+
+  let records = [...(AppState.absensiUstadz || [])].filter(r => {
+    if (!r || !r.status || r.status === 'Belum Absen') return false;
+    if (filterTgl && r.tanggal !== filterTgl) return false;
+    if (filterStatus && r.status !== filterStatus) return false;
+    if (search) {
+      const hay = `${r.ustadzNama || ''} ${r.halaqah || ''} ${r.badal || ''} ${r.keterangan || ''}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  records.sort((a, b) => {
+    const d = (b.tanggal || '').localeCompare(a.tanggal || '');
+    if (d !== 0) return d;
+    return (b.id || '').localeCompare(a.id || '');
+  });
+
+  if (records.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state" style="padding:28px 16px; text-align:center;">
+      <div style="font-size:26px; margin-bottom:6px;">📜</div>
+      <div style="font-weight:700; color:#334155;">Belum ada riwayat absen harian Asatidz untuk filter ini.</div>
+    </td></tr>`;
+    return;
+  }
+
+  records.forEach((r, idx) => {
+    const ustObj = ustadzList.find(u => u.id === r.ustadzId);
+    const namaUst = r.ustadzNama || (ustObj ? ustObj.nama : '-');
+    const halaqah = r.halaqah || (ustObj ? (ustObj.halaqah || ustObj.tugasHalaqah || '-') : '-');
+    const pill = getMobileUstadzStatusPill(r.status);
+    const extraParts = [];
+    if (r.badal) extraParts.push(`Badal: ${escapeHtml(r.badal)}`);
+    if (r.keterangan) extraParts.push(escapeHtml(r.keterangan));
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td>
+        <strong>${formatTanggalIndo(r.tanggal)}</strong>
+        <div style="font-size:11px; color:#64748b;">${escapeHtml(r.sesi || '-')}</div>
+      </td>
+      <td><strong>${escapeHtml(namaUst)}</strong></td>
+      <td style="font-size:12px;">${escapeHtml(halaqah)}</td>
+      <td>
+        <span class="${pill.cls}" style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap;">${pill.text}</span>
+      </td>
+      <td style="font-size:12px; color:#475569;">${extraParts.length ? extraParts.join(' • ') : '-'}</td>
+      <td style="text-align:center;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="hapusRiwayatAbsensiUstadzById('${escapeHtml(r.id)}')" style="color:var(--danger); border-color:#fecaca; background:#fef2f2; font-size:11.5px; padding:4px 9px;" title="Hapus catatan absen ini">
+          🗑️ Hapus
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+window.renderRiwayatAbsensiUstadzTable = renderRiwayatAbsensiUstadzTable;
+
+function hapusRiwayatAbsensiUstadzById(recordId) {
+  const rec = (AppState.absensiUstadz || []).find(r => r.id === recordId);
+  if (!rec) return;
+  if (!confirm(`Hapus riwayat absen ${rec.ustadzNama || 'Ustadz'} (${formatTanggalIndo(rec.tanggal)} • ${rec.sesi || ''})?`)) return;
+
+  AppState.absensiUstadz = (AppState.absensiUstadz || []).filter(r => r.id !== recordId);
+  const draftKey = `${rec.tanggal}|${rec.sesi}|${rec.ustadzId}`;
+  delete absensiUstadzDraftMap[draftKey];
+
+  saveToStorage();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  renderRiwayatAbsensiUstadzTable();
+  renderAbsensiUstadzTable();
+  updateNavPills();
+  showToast("🗑️ Riwayat absen Asatidz berhasil dihapus.", "info");
+}
+window.hapusRiwayatAbsensiUstadzById = hapusRiwayatAbsensiUstadzById;
 
 function renderRekapBulananUstadz() {
   const bulanSelect = document.getElementById('rekapUstadzBulan');

@@ -1523,42 +1523,206 @@ function getNilaiChipHtml(nilai) {
 }
 
 // ================= MODAL CATAT HASIL SETORAN =================
-function openModalSetoran(preselectedSantriId = null) {
+function populateModalSetoranHalaqahFilter() {
+  const selectHalaqah = document.getElementById('formSetoranFilterHalaqah');
+  if (!selectHalaqah) return;
+
+  const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
+  const list = getDaftarUstadzHalaqah(genderFilter);
+  const currentUstadz = UstadzState.selectedUstadz || '';
+
+  const binnadzorList = [];
+  const tahfidzList = [];
+  list.forEach(item => {
+    if (item.group === 'binnadzor' || item.name.toLowerCase().startsWith('kelas') || item.name.toLowerCase().includes('binnadzor')) {
+      binnadzorList.push(item);
+    } else {
+      tahfidzList.push(item);
+    }
+  });
+
+  selectHalaqah.innerHTML = `<option value="">-- Pilih Kelas / Ustadz --</option>`;
+
+  const appendGroup = (label, items) => {
+    if (!items.length) return;
+    const grp = document.createElement('optgroup');
+    grp.label = label;
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.name;
+      const icon = item.jenisKelamin === 'P' ? '🧕 ' : '👳 ';
+      const selfTag = currentUstadz && isSameHalaqah(item.name, currentUstadz) ? ' (Kelas Anda)' : '';
+      opt.textContent = `${icon}${item.name} (${item.count} santri)${selfTag}`;
+      grp.appendChild(opt);
+    });
+    selectHalaqah.appendChild(grp);
+  };
+
+  appendGroup('📖 Kelompok Binnadzor (Per Kelas)', binnadzorList);
+  appendGroup('🕌 Kelompok Tahfidz (Per Ustadz)', tahfidzList);
+}
+
+function renderModalSetoranSantriList() {
+  const container = document.getElementById('formSetoranSantriList');
+  if (!container) return;
+
+  const selectedHalaqah = document.getElementById('formSetoranFilterHalaqah')?.value || '';
+  const query = (document.getElementById('formSetoranCariSantri')?.value || '').trim().toLowerCase();
+  const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
+  const selectedSantriId = document.getElementById('formSetoranSantri')?.value || '';
+
+  if (!selectedHalaqah && !query) {
+    container.innerHTML = `
+      <div style="padding:14px 12px; text-align:center; font-size:12px; color:#64748b; line-height:1.5;">
+        💡 Pilih <strong>Kelas / Ustadz</strong> di atas atau <strong>ketik nama santri</strong> untuk langsung menemukan santri tanpa scroll panjang.
+      </div>
+    `;
+    return;
+  }
+
+  let candidates = (UstadzState.santri || []).filter(s => {
+    if (genderFilter && getUstadzSantriGender(s) !== genderFilter) return false;
+    if (selectedHalaqah) {
+      const matchHalaqah = isSameHalaqah(s.halaqah, selectedHalaqah) ||
+        (s.program === 'Pasca Tahfidz' &&
+          (selectedHalaqah.toLowerCase().includes('afif') || selectedHalaqah.toLowerCase().includes('pasca')) &&
+          getUstadzSantriGender(s) === getUstadzHalaqahGender(selectedHalaqah));
+      if (!matchHalaqah) return false;
+    }
+    if (query) {
+      const hay = `${s.nama || ''} ${s.nis || ''} ${s.halaqah || ''} ${s.kelasSekolah || ''} ${s.program || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  });
+
+  candidates.sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+
+  if (candidates.length === 0) {
+    container.innerHTML = `
+      <div style="padding:14px 12px; text-align:center; font-size:12px; color:#64748b;">
+        🔍 Santri tidak ditemukan. Coba ubah pilihan kelas/ustadz atau ketik nama lain.
+      </div>
+    `;
+    return;
+  }
+
+  const maxRender = 50;
+  const shown = candidates.slice(0, maxRender);
+
+  let html = '';
+  shown.forEach(s => {
+    const isPicked = s.id === selectedSantriId;
+    const isBadal = Boolean(UstadzState.selectedUstadz && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
+    const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(s));
+    html += `
+      <button type="button"
+        onclick="selectSetoranSantri('${escapeHtml(s.id)}')"
+        style="width:100%; text-align:left; padding:8px 10px; border:none; border-bottom:1px solid #f1f5f9; background:${isPicked ? '#ecfdf5' : '#fff'}; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;"
+        onmouseover="this.style.background='#f0fdf4'"
+        onmouseout="this.style.background='${isPicked ? '#ecfdf5' : '#fff'}'">
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:12.5px; color:#0f172a;">${escapeHtml(s.nama)}</strong>
+            ${jkBadge}
+            ${isBadal ? '<span style="font-size:10px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fde68a; border-radius:999px; padding:1px 6px;">Kelas Lain</span>' : ''}
+          </div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">
+            ${escapeHtml(s.program || '-')}${s.kelasSekolah ? ' • Kls ' + escapeHtml(s.kelasSekolah) : ''} • ${escapeHtml(s.halaqah || 'Umum')}
+          </div>
+        </div>
+        <span style="font-size:11px; font-weight:700; color:#047857; white-space:nowrap;">${isPicked ? '✓ Dipilih' : 'Pilih →'}</span>
+      </button>
+    `;
+  });
+
+  if (candidates.length > maxRender) {
+    html += `
+      <div style="padding:8px 10px; text-align:center; font-size:11px; color:#64748b; background:#f8fafc;">
+        Menampilkan ${maxRender} dari ${candidates.length} santri. Ketik nama lebih spesifik untuk mempersempit hasil.
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+window.renderModalSetoranSantriList = renderModalSetoranSantriList;
+
+function selectSetoranSantri(santriId, preserveNotes = false) {
+  const hiddenInput = document.getElementById('formSetoranSantri');
+  const card = document.getElementById('formSetoranSelectedSantriCard');
+  const info = document.getElementById('formSetoranSelectedSantriInfo');
+  const picker = document.getElementById('formSetoranSantriPicker');
+  const s = (UstadzState.santri || []).find(x => x.id === santriId);
+
+  if (!s) {
+    if (hiddenInput) hiddenInput.value = '';
+    if (card) card.style.display = 'none';
+    if (picker) picker.style.display = 'block';
+    renderModalSetoranSantriList();
+    return;
+  }
+
+  if (hiddenInput) hiddenInput.value = s.id;
+  const isBadal = Boolean(UstadzState.selectedUstadz && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
+  const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(s));
+
+  if (info) {
+    info.innerHTML = `
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <strong style="font-size:13.5px; color:#065f46;">${escapeHtml(s.nama)}</strong>
+        ${jkBadge}
+        ${isBadal ? '<span style="font-size:10.5px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fde68a; border-radius:999px; padding:1px 7px;">🔄 Santri Kelas Lain / Titipan</span>' : ''}
+      </div>
+      <div style="font-size:11.5px; color:#047857; margin-top:2px;">
+        ${escapeHtml(s.program || '-')}${s.kelasSekolah ? ' • Kelas ' + escapeHtml(s.kelasSekolah) : ''} • Pembimbing: <strong>${escapeHtml(s.halaqah || 'Umum')}</strong>
+      </div>
+    `;
+  }
+  if (card) card.style.display = 'flex';
+  if (picker) picker.style.display = 'none';
+
+  if (!preserveNotes) {
+    const penyimakEl = document.getElementById('formSetoranPenyimak');
+    const catatanEl = document.getElementById('formSetoranCatatan');
+    let defaultMusyrif = UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || s.halaqah || '';
+    if (isBadal) {
+      defaultMusyrif = UstadzState.selectedUstadz || s.halaqah;
+      if (catatanEl && (!catatanEl.value || catatanEl.value.startsWith('[Setoran Titipan / Badal]'))) {
+        catatanEl.value = `[Setoran Titipan / Badal] Ustadz pembimbing berhalangan, disimak oleh ${defaultMusyrif}`;
+      }
+    } else if (catatanEl && catatanEl.value.startsWith('[Setoran Titipan / Badal]')) {
+      catatanEl.value = '';
+    }
+    if (penyimakEl && defaultMusyrif) {
+      penyimakEl.value = defaultMusyrif;
+    }
+  }
+}
+window.selectSetoranSantri = selectSetoranSantri;
+
+function bukaPickerSantriSetoran() {
+  const picker = document.getElementById('formSetoranSantriPicker');
+  const searchInput = document.getElementById('formSetoranCariSantri');
+  if (picker) picker.style.display = 'block';
+  renderModalSetoranSantriList();
+  if (searchInput) searchInput.focus();
+}
+window.bukaPickerSantriSetoran = bukaPickerSantriSetoran;
+
+function openModalSetoran(preselectedSantriId = null, isKelasLain = false) {
   const form = document.getElementById('formSetoran');
   if (form) form.reset();
   document.getElementById('formSetoranId').value = '';
-  document.getElementById('modalSetoranTitle').textContent = '📖 Catat Hasil Setoran Harian Santri';
+  document.getElementById('formSetoranSantri').value = '';
+  document.getElementById('modalSetoranTitle').textContent = isKelasLain
+    ? '📖 Catat Setoran Santri Kelas Lain'
+    : '📖 Catat Hasil Setoran Harian Santri';
 
-  // Populate Santri Dropdown (prioritizes current Ustadz's students & matches active gender filter)
-  const selectSantri = document.getElementById('formSetoranSantri');
-  if (selectSantri) {
-    const genderFilter = document.getElementById('absensiFilterGender')?.value || '';
-    selectSantri.innerHTML = `<option value="">-- Pilih Santri --</option>`;
-    
-    const eligibleSantri = UstadzState.santri.filter(s =>
-      s.id === preselectedSantriId || !genderFilter || getUstadzSantriGender(s) === genderFilter
-    );
-
-    // Sort santri so current ustadz's students appear first
-    const sortedSantri = [...eligibleSantri].sort((a, b) => {
-      const matchA = isSameHalaqah(a.halaqah, UstadzState.selectedUstadz) ? 0 : 1;
-      const matchB = isSameHalaqah(b.halaqah, UstadzState.selectedUstadz) ? 0 : 1;
-      return matchA - matchB;
-    });
-
-    sortedSantri.forEach(s => {
-      const isMy = isSameHalaqah(s.halaqah, UstadzState.selectedUstadz);
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      const jkPrefix = getUstadzSantriGender(s) === 'P' ? '🧕 ' : '👳 ';
-      opt.textContent = `${isMy ? '⭐ ' : ''}${jkPrefix}${s.nama} (${s.program}${s.kelasSekolah ? ' - Kls ' + s.kelasSekolah : ''} - ${s.halaqah || 'Umum'})`;
-      selectSantri.appendChild(opt);
-    });
-
-    if (preselectedSantriId) {
-      selectSantri.value = preselectedSantriId;
-    }
-  }
+  // Isi filter Kelas / Ustadz di dalam picker
+  populateModalSetoranHalaqahFilter();
+  const searchInput = document.getElementById('formSetoranCariSantri');
+  if (searchInput) searchInput.value = '';
 
   // Populate Sesi Dropdown
   const selectSesi = document.getElementById('formSetoranSesi');
@@ -1582,22 +1746,14 @@ function openModalSetoran(preselectedSantriId = null) {
   updateModalSetoranJadwalSummary();
 
   // Default Musyrif / Penyimak to active Ustadz yang sedang menyimak saat ini
-  let defaultMusyrif = UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || '';
-  if (preselectedSantriId) {
-    const s = UstadzState.santri.find(x => x.id === preselectedSantriId);
-    const isBadal = Boolean(UstadzState.selectedUstadz && s && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
-    if (isBadal) {
-      // Santri titipan/badal: Penyimak adalah Ustadz pengganti yang aktif saat ini
-      defaultMusyrif = UstadzState.selectedUstadz || s.halaqah;
-      const catatanEl = document.getElementById('formSetoranCatatan');
-      if (catatanEl && !catatanEl.value) {
-        catatanEl.value = `[Setoran Titipan / Badal] Ustadz pembimbing berhalangan, disimak oleh ${defaultMusyrif}`;
-      }
-    } else if (s && s.halaqah && !defaultMusyrif) {
-      defaultMusyrif = s.halaqah;
-    }
-  }
+  const defaultMusyrif = UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || '';
   document.getElementById('formSetoranPenyimak').value = defaultMusyrif;
+
+  if (preselectedSantriId) {
+    selectSetoranSantri(preselectedSantriId, false);
+  } else {
+    selectSetoranSantri('', false);
+  }
 
   populateSurahDropdown();
   populateJuzDropdown();
@@ -1610,6 +1766,10 @@ function openModalSetoran(preselectedSantriId = null) {
   }
   document.documentElement.classList.add('modal-open');
   document.body.classList.add('modal-open');
+
+  if (!preselectedSantriId && searchInput) {
+    setTimeout(() => searchInput.focus(), 120);
+  }
 }
 
 function closeModalSetoran() {
@@ -1665,7 +1825,8 @@ function simpanSetoran(e) {
   const santri = UstadzState.santri.find(s => s.id === santriId);
 
   if (!santri) {
-    showToast("Silakan pilih santri terlebih dahulu!", "warning");
+    showToast("Silakan pilih santri terlebih dahulu melalui pilihan Kelas/Ustadz atau kolom cari nama!", "warning");
+    bukaPickerSantriSetoran();
     return;
   }
 
@@ -1735,10 +1896,10 @@ function editSetoran(id) {
   const item = UstadzState.setoran.find(s => s.id === id);
   if (!item) return;
 
-  openModalSetoran();
+  openModalSetoran(item.santriId, false);
   document.getElementById('formSetoranId').value = item.id;
   document.getElementById('modalSetoranTitle').textContent = '✏️ Koreksi Hasil Setoran Harian';
-  document.getElementById('formSetoranSantri').value = item.santriId;
+  selectSetoranSantri(item.santriId, true);
   document.getElementById('formSetoranTanggal').value = item.tanggal;
   document.getElementById('formSetoranSesi').value = item.sesi;
   updateModalSetoranJadwalSummary();

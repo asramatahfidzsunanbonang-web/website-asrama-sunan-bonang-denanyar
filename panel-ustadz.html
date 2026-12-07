@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-cleanui">
+  <link rel="stylesheet" href="styles.css?v=20261208-picker">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -336,8 +336,8 @@
           <button type="button" id="btnSimpanAbsensiTop" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="height:38px; font-weight:700;">
             💾 Simpan &amp; Kirim Absensi
           </button>
-          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran()" style="height:38px; font-weight:700;">
-            ➕ Catat Setoran Baru
+          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran(null, true)" style="height:38px; font-weight:700;" title="Catat setoran untuk santri titipan atau santri dari kelas/ustadz lain">
+            ➕ Catat Setoran Santri Kelas Lain
           </button>
         </div>
       </div>
@@ -447,8 +447,8 @@
               Arsip log hasil setoran ziyadah, muraja'ah, bacaan binnadzor, dan tasmi' santri binaan Anda
             </p>
           </div>
-          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran()" style="font-weight:700;">
-            ➕ Catat Setoran Santri
+          <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran(null, true)" style="font-weight:700;" title="Catat setoran untuk santri titipan atau santri dari kelas/ustadz lain">
+            ➕ Catat Setoran Santri Kelas Lain
           </button>
         </div>
 
@@ -525,9 +525,28 @@
 
           <div class="form-group">
             <label class="form-label">Nama Santri <span style="color:var(--danger)">*</span></label>
-            <select id="formSetoranSantri" class="form-control" required>
-              <!-- Dynamic -->
-            </select>
+            <input type="hidden" id="formSetoranSantri">
+
+            <!-- Kartu Santri Terpilih -->
+            <div id="formSetoranSelectedSantriCard" style="display:none; background:#ecfdf5; border:1.5px solid #6ee7b7; border-radius:10px; padding:10px 12px; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+              <div id="formSetoranSelectedSantriInfo" style="min-width:0; flex:1;"></div>
+              <button type="button" onclick="bukaPickerSantriSetoran()" style="background:#fff; border:1px solid #34d399; color:#047857; font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:7px; cursor:pointer; white-space:nowrap;">
+                ✏️ Ganti Santri
+              </button>
+            </div>
+
+            <!-- Pemilih Santri Simpel: Per Kelas/Ustadz + Ketik Nama -->
+            <div id="formSetoranSantriPicker" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:10px; padding:10px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                <select id="formSetoranFilterHalaqah" class="form-control" onchange="renderModalSetoranSantriList()" style="flex:1 1 200px; min-width:170px; font-size:12.5px; font-weight:600;">
+                  <option value="">-- Pilih Kelas / Ustadz --</option>
+                </select>
+                <input type="text" id="formSetoranCariSantri" class="form-control" placeholder="🔍 Ketik nama santri..." oninput="renderModalSetoranSantriList()" autocomplete="off" style="flex:1 1 180px; min-width:150px; font-size:12.5px;">
+              </div>
+              <div id="formSetoranSantriList" style="max-height:185px; overflow-y:auto; overscroll-behavior:contain; border:1px solid #e2e8f0; border-radius:8px; background:#fff;">
+                <!-- Dynamic list -->
+              </div>
+            </div>
           </div>
 
           <!-- Ringkasan Jadwal Setoran (otomatis ikut jadwal presensi, klik Ubah jika setoran susulan) -->
@@ -665,6 +684,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-cleanui"></script>
+  <script src="ustadz.js?v=20261208-picker"></script>
 </body>
 </html>

@@ -1414,15 +1414,10 @@ function renderPresensiTable() {
   }
 
   filteredSantri.forEach((santri, idx) => {
-    // Find record in AppState.absensi for this tanggal, sesi, and santri
-    const record = AppState.absensi.find(a => 
-      a.tanggal === tanggal && 
-      a.sesi === sesi && 
-      a.santriId === santri.id
-    );
-
-    const currentStatus = record ? record.status : 'Alpa';
-    const currentKet = record ? (record.keterangan || '') : '';
+    const eff = getEffectiveAbsensiEntry(tanggal, sesi, santri.id);
+    const currentStatus = eff.status;
+    const currentKet = eff.keterangan;
+    const isDraft = eff.isDraft;
 
     if (currentStatus === 'Hadir (Setor)') countHadirSetor++;
     else if (currentStatus === 'Hadir (Tidak Setor)') countHadirNoSetor++;
@@ -1438,6 +1433,8 @@ function renderPresensiTable() {
     }
 
     const tr = document.createElement('tr');
+    tr.id = `rowAbsen_${santri.id}`;
+    if (isDraft) tr.classList.add('row-draft-unsaved');
     tr.innerHTML = `
       <td style="text-align:center;"><input type="checkbox" class="check-absensi-item" value="${santri.id}" onchange="updateSelectedAbsensiUI()"></td>
       <td>${idx + 1}</td>
@@ -1452,18 +1449,18 @@ function renderPresensiTable() {
       <td style="font-size:12px; color:var(--dark-600);">${escapeHtml(santri.halaqah || '-')}</td>
       <td>
         <div class="quick-status-group">
-          <button type="button" class="btn-status-chip ${currentStatus === 'Hadir (Setor)' ? 'active-hadir' : ''}" 
+          <button type="button" data-status="Hadir (Setor)" class="btn-status-chip ${currentStatus === 'Hadir (Setor)' ? 'active-hadir' : ''}" 
             onclick="quickSetAbsensi('${santri.id}', 'Hadir (Setor)')" title="Set Hadir & Setor">✓ Hadir</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Izin' ? 'active-izin' : ''}" 
+          <button type="button" data-status="Izin" class="btn-status-chip ${currentStatus === 'Izin' ? 'active-izin' : ''}" 
             onclick="quickSetAbsensi('${santri.id}', 'Izin')" title="Set Izin">✉️ Izin</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" 
+          <button type="button" data-status="Sakit" class="btn-status-chip ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" 
             onclick="quickSetAbsensi('${santri.id}', 'Sakit')" title="Set Sakit">🏥 Sakit</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" 
+          <button type="button" data-status="Alpa" class="btn-status-chip ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" 
             onclick="quickSetAbsensi('${santri.id}', 'Alpa')" title="Set Alpa">✕ Alpa</button>
         </div>
         <select class="form-control" style="font-size:12px; padding:3px 6px; font-weight:600; height:28px;" 
           id="selectAbsen_${santri.id}"
-          onchange="updateSingleAbsensiStatus('${santri.id}', this.value); renderPresensiTable();">
+          onchange="updateSingleAbsensiStatus('${santri.id}', this.value)">
           <option value="Hadir (Setor)" ${currentStatus === 'Hadir (Setor)' ? 'selected' : ''}>✓ Hadir & Setor</option>
           <option value="Hadir (Tidak Setor)" ${currentStatus === 'Hadir (Tidak Setor)' ? 'selected' : ''}>⚡ Hadir Belum Setor</option>
           <option value="Izin" ${currentStatus === 'Izin' ? 'selected' : ''}>✉️ Izin</option>
@@ -1476,7 +1473,7 @@ function renderPresensiTable() {
           id="ketAbsen_${santri.id}"
           placeholder="Keterangan..." 
           value="${escapeHtml(currentKet)}"
-          onchange="updateSingleAbsensiKeterangan('${santri.id}', this.value)">
+          oninput="updateSingleAbsensiKeterangan('${santri.id}', this.value)">
       </td>
       <td style="text-align:center; white-space:nowrap;">
         <button class="btn btn-outline-primary btn-sm" onclick="quickSetorFromAbsen('${santri.id}')" title="Langsung Catat Hasil Setoran Harian Santri Ini">
@@ -1492,11 +1489,103 @@ function renderPresensiTable() {
 
   updateAbsensiStats(countHadirSetor, countHadirNoSetor, countIzin, countSakit, countAlpa);
   updateSelectedAbsensiUI();
+  updateAbsensiSaveBarUI();
+}
+
+// Draft Presensi Santri (tidak langsung tersimpan sampai klik Simpan & Kirim)
+const absensiDraftMap = {};
+
+function getAbsensiSessionCtx() {
+  const tanggalInput = document.getElementById('absensiTanggal');
+  const sesiSelect = document.getElementById('absensiSesi');
+  const tanggal = (tanggalInput && tanggalInput.value) || new Date().toISOString().split('T')[0];
+  const sesi = (sesiSelect && sesiSelect.value) || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
+  return { tanggal, sesi };
+}
+
+function getAbsensiDraftKey(tanggal, sesi, santriId) {
+  return `${tanggal}|${sesi}|${santriId}`;
+}
+
+function getEffectiveAbsensiEntry(tanggal, sesi, santriId) {
+  const key = getAbsensiDraftKey(tanggal, sesi, santriId);
+  if (absensiDraftMap[key]) {
+    return {
+      status: absensiDraftMap[key].status,
+      keterangan: absensiDraftMap[key].keterangan || '',
+      isDraft: true
+    };
+  }
+  const record = (AppState.absensi || []).find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santriId);
+  return {
+    status: record ? record.status : 'Alpa',
+    keterangan: record ? (record.keterangan || '') : '',
+    isDraft: false
+  };
+}
+
+function syncAbsensiRowUI(santriId) {
+  const { tanggal, sesi } = getAbsensiSessionCtx();
+  const eff = getEffectiveAbsensiEntry(tanggal, sesi, santriId);
+  const tr = document.getElementById(`rowAbsen_${santriId}`);
+  if (!tr) return;
+
+  tr.classList.toggle('row-draft-unsaved', eff.isDraft);
+  const sel = document.getElementById(`selectAbsen_${santriId}`);
+  if (sel && sel.value !== eff.status) sel.value = eff.status;
+
+  const chipClassMap = {
+    'Hadir (Setor)': 'active-hadir',
+    'Izin': 'active-izin',
+    'Sakit': 'active-sakit',
+    'Alpa': 'active-alpa'
+  };
+  tr.querySelectorAll('.btn-status-chip').forEach(btn => {
+    const st = btn.getAttribute('data-status');
+    btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-alpa');
+    if (st === eff.status && chipClassMap[st]) {
+      btn.classList.add(chipClassMap[st]);
+    }
+  });
+}
+
+function recalcAbsensiStatsUI() {
+  const { tanggal, sesi } = getAbsensiSessionCtx();
+  const list = getFilteredAbsensiSantri();
+  let cHS = 0, cHN = 0, cI = 0, cS = 0, cA = 0;
+  list.forEach(s => {
+    const st = getEffectiveAbsensiEntry(tanggal, sesi, s.id).status;
+    if (st === 'Hadir (Setor)') cHS++;
+    else if (st === 'Hadir (Tidak Setor)') cHN++;
+    else if (st === 'Izin') cI++;
+    else if (st === 'Sakit') cS++;
+    else cA++;
+  });
+  updateAbsensiStats(cHS, cHN, cI, cS, cA);
+}
+
+function updateAbsensiSaveBarUI() {
+  const count = Object.keys(absensiDraftMap).length;
+  const bar = document.getElementById('absensiSaveBar');
+  const info = document.getElementById('absensiDraftInfo');
+  const btnBatal = document.getElementById('btnBatalDraftAbsensi');
+  const btnTop = document.getElementById('btnSimpanAbsensiTop');
+  const btnBottom = document.getElementById('btnSimpanAbsensiBottom');
+
+  if (bar) bar.classList.toggle('has-draft', count > 0);
+  if (btnBatal) btnBatal.style.display = count > 0 ? 'inline-flex' : 'none';
+  if (info) {
+    info.innerHTML = count > 0
+      ? `📝 <strong style="color:#b45309;">${count} perubahan absensi belum disimpan.</strong> Klik <strong>Simpan &amp; Kirim Absensi</strong> setelah selesai mengisi.`
+      : `ℹ️ Pilih status kehadiran santri di atas, lalu klik <strong>Simpan &amp; Kirim Absensi</strong>.`;
+  }
+  const labelBtn = count > 0 ? `💾 Simpan & Kirim Absensi (${count})` : `💾 Simpan & Kirim Absensi`;
+  if (btnTop) btnTop.textContent = labelBtn;
+  if (btnBottom) btnBottom.textContent = labelBtn;
 }
 
 function quickSetAbsensi(santriId, status) {
   updateSingleAbsensiStatus(santriId, status);
-  renderPresensiTable();
 }
 
 function updateAbsensiStats(hadirSetor, hadirNoSetor, izin, sakit, alpa) {
@@ -1514,60 +1603,42 @@ function updateAbsensiStats(hadirSetor, hadirNoSetor, izin, sakit, alpa) {
 }
 
 function updateSingleAbsensiStatus(santriId, status) {
-  const tanggalInput = document.getElementById('absensiTanggal');
-  const sesiSelect = document.getElementById('absensiSesi');
-  if (!tanggalInput || !sesiSelect) return;
+  const { tanggal, sesi } = getAbsensiSessionCtx();
+  const eff = getEffectiveAbsensiEntry(tanggal, sesi, santriId);
+  const ketInput = document.getElementById(`ketAbsen_${santriId}`);
+  const key = getAbsensiDraftKey(tanggal, sesi, santriId);
+  absensiDraftMap[key] = {
+    tanggal,
+    sesi,
+    santriId,
+    status,
+    keterangan: ketInput ? ketInput.value : eff.keterangan
+  };
 
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-  const santri = AppState.santri.find(s => s.id === santriId);
-  if (!santri) return;
-
-  let record = AppState.absensi.find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santriId);
-
-  if (record) {
-    record.status = status;
-  } else {
-    record = {
-      id: "ABS-" + Date.now() + "-" + Math.floor(Math.random() * 100),
-      tanggal: tanggal,
-      sesi: sesi,
-      santriId: santri.id,
-      santriNama: santri.nama,
-      program: santri.program,
-      halaqah: santri.halaqah,
-      status: status,
-      keterangan: "",
-      dicatatOleh: AppState.selectedAbsensiUstadz || AppState.settings.kepalaTahfidz || "Ustadz Pembimbing"
-    };
-    AppState.absensi.push(record);
-  }
-
-  saveToStorage();
-  updateNavPills();
+  syncAbsensiRowUI(santriId);
+  recalcAbsensiStatsUI();
+  updateAbsensiSaveBarUI();
 }
 
 function updateSingleAbsensiKeterangan(santriId, keterangan) {
-  const tanggalInput = document.getElementById('absensiTanggal');
-  const sesiSelect = document.getElementById('absensiSesi');
-  if (!tanggalInput || !sesiSelect) return;
+  const { tanggal, sesi } = getAbsensiSessionCtx();
+  const eff = getEffectiveAbsensiEntry(tanggal, sesi, santriId);
+  const key = getAbsensiDraftKey(tanggal, sesi, santriId);
+  absensiDraftMap[key] = {
+    tanggal,
+    sesi,
+    santriId,
+    status: eff.status,
+    keterangan
+  };
 
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-  let record = AppState.absensi.find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santriId);
-  if (record) {
-    record.keterangan = keterangan;
-    saveToStorage();
-  }
+  const tr = document.getElementById(`rowAbsen_${santriId}`);
+  if (tr) tr.classList.add('row-draft-unsaved');
+  updateAbsensiSaveBarUI();
 }
 
 function setSemuaAbsen(targetStatus) {
-  const tanggalInput = document.getElementById('absensiTanggal');
-  const sesiSelect = document.getElementById('absensiSesi');
-  if (!tanggalInput || !sesiSelect) return;
-
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
+  const { tanggal, sesi } = getAbsensiSessionCtx();
   const targetList = getFilteredAbsensiSantri();
 
   if (targetList.length === 0) {
@@ -1576,36 +1647,83 @@ function setSemuaAbsen(targetStatus) {
   }
 
   targetList.forEach(santri => {
-    let record = AppState.absensi.find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santri.id);
+    const eff = getEffectiveAbsensiEntry(tanggal, sesi, santri.id);
+    const key = getAbsensiDraftKey(tanggal, sesi, santri.id);
+    absensiDraftMap[key] = {
+      tanggal,
+      sesi,
+      santriId: santri.id,
+      status: targetStatus,
+      keterangan: eff.keterangan
+    };
+    syncAbsensiRowUI(santri.id);
+  });
+
+  recalcAbsensiStatsUI();
+  updateAbsensiSaveBarUI();
+  const labelGroup = AppState.selectedAbsensiUstadz ? `santri (${AppState.selectedAbsensiUstadz})` : 'semua santri';
+  showToast(`${targetList.length} ${labelGroup} ditandai '${targetStatus}'. Klik "Simpan & Kirim Absensi" untuk menyimpan!`, 'info');
+}
+
+function batalDraftPresensiHarian() {
+  const keys = Object.keys(absensiDraftMap);
+  if (keys.length === 0) return;
+  if (!confirm(`Batalkan ${keys.length} perubahan absensi yang belum disimpan?`)) return;
+  const scrollY = window.scrollY;
+  keys.forEach(k => delete absensiDraftMap[k]);
+  renderPresensiTable();
+  window.scrollTo(0, scrollY);
+  showToast("Perubahan absensi dibatalkan.", "info");
+}
+window.batalDraftPresensiHarian = batalDraftPresensiHarian;
+
+function simpanPresensiHarian() {
+  const draftKeys = Object.keys(absensiDraftMap);
+  let committed = 0;
+
+  draftKeys.forEach(key => {
+    const item = absensiDraftMap[key];
+    if (!item) return;
+    const santri = AppState.santri.find(s => s.id === item.santriId);
+    if (!santri) {
+      delete absensiDraftMap[key];
+      return;
+    }
+    let record = AppState.absensi.find(a => a.tanggal === item.tanggal && a.sesi === item.sesi && a.santriId === item.santriId);
     if (record) {
-      record.status = targetStatus;
+      record.status = item.status;
+      record.keterangan = item.keterangan || '';
     } else {
       AppState.absensi.push({
         id: "ABS-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
-        tanggal: tanggal,
-        sesi: sesi,
+        tanggal: item.tanggal,
+        sesi: item.sesi,
         santriId: santri.id,
         santriNama: santri.nama,
         program: santri.program,
         halaqah: santri.halaqah,
-        status: targetStatus,
-        keterangan: "",
+        status: item.status,
+        keterangan: item.keterangan || "",
         dicatatOleh: AppState.selectedAbsensiUstadz || AppState.settings.kepalaTahfidz || "Ustadz Pembimbing"
       });
     }
+    delete absensiDraftMap[key];
+    syncAbsensiRowUI(santri.id);
+    committed++;
   });
 
   saveToStorage();
-  renderPresensiTable();
-  const labelGroup = AppState.selectedAbsensiUstadz ? `santri (${AppState.selectedAbsensiUstadz})` : 'semua santri';
-  showToast(`Berhasil! ${targetList.length} ${labelGroup} diatur ke '${targetStatus}'`, 'success');
-}
-
-function simpanPresensiHarian() {
-  saveToStorage();
-  renderPresensiTable();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  recalcAbsensiStatsUI();
+  updateAbsensiSaveBarUI();
+  updateNavPills();
   renderDashboard();
-  showToast("Seluruh data presensi sesi ini tersimpan rapi!", "success");
+  showToast(
+    committed > 0
+      ? `Alhamdulillah! ${committed} data presensi berhasil disimpan & dikirim!`
+      : "Seluruh data presensi sesi ini sudah tersimpan rapi!",
+    "success"
+  );
 }
 
 function openModalAbsensiHariIni() {
@@ -1729,21 +1847,25 @@ function hapusAbsensiBulk() {
 }
 
 function hapusSingleAbsensi(santriId) {
-  const tanggalInput = document.getElementById('absensiTanggal');
-  const sesiSelect = document.getElementById('absensiSesi');
-  if (!tanggalInput || !sesiSelect) return;
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-
+  const { tanggal, sesi } = getAbsensiSessionCtx();
   const santri = AppState.santri.find(s => s.id === santriId);
   const nama = santri ? santri.nama : 'santri';
+  const draftKey = getAbsensiDraftKey(tanggal, sesi, santriId);
+  const hadDraft = Boolean(absensiDraftMap[draftKey]);
+  if (hadDraft) delete absensiDraftMap[draftKey];
 
   const idx = AppState.absensi.findIndex(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santriId);
-  if (idx !== -1) {
-    AppState.absensi.splice(idx, 1);
-    saveToStorage();
-    if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
-    renderPresensiTable();
+  if (idx !== -1 || hadDraft) {
+    if (idx !== -1) {
+      AppState.absensi.splice(idx, 1);
+      saveToStorage();
+      if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+    }
+    const ketEl = document.getElementById(`ketAbsen_${santriId}`);
+    if (ketEl) ketEl.value = '';
+    syncAbsensiRowUI(santriId);
+    recalcAbsensiStatsUI();
+    updateAbsensiSaveBarUI();
     showToast(`Presensi ${nama} pada sesi ${sesi} berhasil di-reset.`, "info");
   } else {
     showToast(`Santri ${nama} belum memiliki catatan presensi tersimpan di sesi ini.`, "warning");
@@ -1751,13 +1873,9 @@ function hapusSingleAbsensi(santriId) {
 }
 
 function resetPresensiSesiIni() {
-  const tanggalInput = document.getElementById('absensiTanggal');
-  const sesiSelect = document.getElementById('absensiSesi');
-  if (!tanggalInput || !sesiSelect) return;
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-
-  const count = AppState.absensi.filter(a => a.tanggal === tanggal && a.sesi === sesi).length;
+  const { tanggal, sesi } = getAbsensiSessionCtx();
+  const draftKeys = Object.keys(absensiDraftMap).filter(k => k.startsWith(`${tanggal}|${sesi}|`));
+  const count = AppState.absensi.filter(a => a.tanggal === tanggal && a.sesi === sesi).length + draftKeys.length;
   if (count === 0) {
     alert(`Tidak ada rekaman presensi pada tanggal ${formatTanggalIndo(tanggal)} sesi ${sesi}.`);
     return;
@@ -1765,10 +1883,13 @@ function resetPresensiSesiIni() {
 
   if (!confirm(`Reset seluruh rekaman presensi (${count} data) pada tanggal ${formatTanggalIndo(tanggal)} sesi ${sesi}? Data akan dikembalikan ke status awal (belum absen).`)) return;
 
+  const prevScrollY = window.scrollY;
+  draftKeys.forEach(k => delete absensiDraftMap[k]);
   AppState.absensi = AppState.absensi.filter(a => !(a.tanggal === tanggal && a.sesi === sesi));
   saveToStorage();
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderPresensiTable();
+  window.scrollTo(0, prevScrollY);
   showToast(`Presensi tanggal ${formatTanggalIndo(tanggal)} sesi ${sesi} berhasil di-reset.`, "info");
 }
 
@@ -1829,15 +1950,10 @@ function renderAbsensiUstadzTable() {
   }
 
   filtered.forEach((ustadz, idx) => {
-    const record = AppState.absensiUstadz.find(a => 
-      a.tanggal === tanggal && 
-      a.sesi === sesi && 
-      a.ustadzId === ustadz.id
-    );
-
-    const currentStatus = record ? record.status : 'Belum Absen';
-    const currentBadal = record ? (record.badal || '') : '';
-    const currentKet = record ? (record.keterangan || '') : '';
+    const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadz.id);
+    const currentStatus = eff.status;
+    const currentBadal = eff.badal;
+    const currentKet = eff.keterangan;
 
     if (currentStatus === 'Hadir') countHadir++;
     else if (currentStatus === 'Izin') countIzin++;
@@ -1850,6 +1966,8 @@ function renderAbsensiUstadzTable() {
     const icon = jk === 'P' ? '🧕' : '👳‍♂️';
 
     const tr = document.createElement('tr');
+    tr.id = `rowAbsenUst_${ustadz.id}`;
+    if (eff.isDraft) tr.classList.add('row-draft-unsaved');
     tr.innerHTML = `
       <td>${idx + 1}</td>
       <td>
@@ -1861,20 +1979,20 @@ function renderAbsensiUstadzTable() {
       </td>
       <td>
         <div class="quick-status-group">
-          <button type="button" class="btn-status-chip ${currentStatus === 'Hadir' ? 'active-hadir' : ''}" 
+          <button type="button" data-status="Hadir" class="btn-status-chip ${currentStatus === 'Hadir' ? 'active-hadir' : ''}" 
             onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Hadir')" title="Set Hadir">✓ Hadir</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Izin' ? 'active-izin' : ''}" 
+          <button type="button" data-status="Izin" class="btn-status-chip ${currentStatus === 'Izin' ? 'active-izin' : ''}" 
             onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Izin')" title="Set Izin">✉️ Izin</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" 
+          <button type="button" data-status="Sakit" class="btn-status-chip ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" 
             onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Sakit')" title="Set Sakit">🏥 Sakit</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Badal' ? 'active-badal' : ''}" 
+          <button type="button" data-status="Badal" class="btn-status-chip ${currentStatus === 'Badal' ? 'active-badal' : ''}" 
             onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Badal')" title="Set Badal (Digantikan Ustadz Lain)">🔄 Badal</button>
-          <button type="button" class="btn-status-chip ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" 
+          <button type="button" data-status="Alpa" class="btn-status-chip ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" 
             onclick="quickSetAbsensiUstadz('${ustadz.id}', 'Alpa')" title="Set Tidak Masuk / Alpa">✕ Alpa</button>
         </div>
         <select class="form-control" style="font-size:12px; padding:3px 6px; font-weight:600; height:28px;" 
           id="selectAbsenUst_${ustadz.id}"
-          onchange="updateSingleAbsensiUstadzStatus('${ustadz.id}', this.value); renderAbsensiUstadzTable();">
+          onchange="updateSingleAbsensiUstadzStatus('${ustadz.id}', this.value)">
           <option value="Belum Absen" ${currentStatus === 'Belum Absen' ? 'selected' : ''}>⏳ Belum Diabsen</option>
           <option value="Hadir" ${currentStatus === 'Hadir' ? 'selected' : ''}>✓ Hadir Tepat Waktu</option>
           <option value="Izin" ${currentStatus === 'Izin' ? 'selected' : ''}>✉️ Izin (Ada Keperluan)</option>
@@ -1888,20 +2006,114 @@ function renderAbsensiUstadzTable() {
           id="badalUst_${ustadz.id}"
           placeholder="Nama Ustadz pengganti jika izin..." 
           value="${escapeHtml(currentBadal)}"
-          onchange="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
+          oninput="updateSingleAbsensiUstadzBadal('${ustadz.id}', this.value)">
       </td>
       <td>
         <input type="text" class="form-control" style="font-size:12px; padding:5px 8px;" 
           id="ketUst_${ustadz.id}"
           placeholder="Alasan / catatan kehadiran..." 
           value="${escapeHtml(currentKet)}"
-          onchange="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
+          oninput="updateSingleAbsensiUstadzKeterangan('${ustadz.id}', this.value)">
       </td>
     `;
     tbody.appendChild(tr);
   });
 
   updateAbsensiUstadzStats(countBelum, countHadir, countIzin, countSakit, countAlpa, countBadal);
+  updateAbsensiUstadzSaveBarUI();
+}
+
+const absensiUstadzDraftMap = {};
+
+function getAbsensiUstadzSessionCtx() {
+  const tanggalInput = document.getElementById('absensiUstadzTanggal');
+  const sesiSelect = document.getElementById('absensiUstadzSesi');
+  const tanggal = (tanggalInput && tanggalInput.value) || new Date().toISOString().split('T')[0];
+  const sesi = (sesiSelect && sesiSelect.value) || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
+  return { tanggal, sesi };
+}
+
+function getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId) {
+  const key = `${tanggal}|${sesi}|${ustadzId}`;
+  if (absensiUstadzDraftMap[key]) {
+    return { ...absensiUstadzDraftMap[key], isDraft: true };
+  }
+  const record = (AppState.absensiUstadz || []).find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId);
+  return {
+    status: record ? record.status : 'Belum Absen',
+    badal: record ? (record.badal || '') : '',
+    keterangan: record ? (record.keterangan || '') : '',
+    isDraft: false
+  };
+}
+
+function syncAbsensiUstadzRowUI(ustadzId) {
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId);
+  const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
+  if (!tr) return;
+
+  tr.classList.toggle('row-draft-unsaved', eff.isDraft);
+  const sel = document.getElementById(`selectAbsenUst_${ustadzId}`);
+  if (sel && sel.value !== eff.status) sel.value = eff.status;
+
+  const chipMap = { Hadir: 'active-hadir', Izin: 'active-izin', Sakit: 'active-sakit', Badal: 'active-badal', Alpa: 'active-alpa' };
+  tr.querySelectorAll('.btn-status-chip').forEach(btn => {
+    const st = btn.getAttribute('data-status');
+    btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-badal', 'active-alpa');
+    if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
+  });
+}
+
+function recalcAbsensiUstadzStatsUI() {
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const genderFilter = getActiveTabGenderFilter('absensiUstadzFilterGender');
+  const peranFilter = document.getElementById('absensiUstadzFilterPeran')?.value || '';
+  const search = document.getElementById('absensiUstadzSearch')?.value?.toLowerCase().trim() || '';
+  const baseList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  let cBelum = 0, cHadir = 0, cIzin = 0, cSakit = 0, cAlpa = 0, cBadal = 0;
+  baseList.filter(u => {
+    if (genderFilter && getUstadzGender(u) !== genderFilter) return false;
+    if (peranFilter) {
+      const m = (u.peran && u.peran.toLowerCase().includes(peranFilter.toLowerCase())) ||
+        (u.tugasHalaqah && u.tugasHalaqah.toLowerCase().includes(peranFilter.toLowerCase())) ||
+        (u.halaqah && u.halaqah.toLowerCase().includes(peranFilter.toLowerCase()));
+      if (!m) return false;
+    }
+    if (search) {
+      const m = (u.nama && u.nama.toLowerCase().includes(search)) ||
+        (u.peran && u.peran.toLowerCase().includes(search)) ||
+        (u.tugasHalaqah && u.tugasHalaqah.toLowerCase().includes(search)) ||
+        (u.halaqah && u.halaqah.toLowerCase().includes(search));
+      if (!m) return false;
+    }
+    return true;
+  }).forEach(u => {
+    const st = getEffectiveAbsensiUstadzEntry(tanggal, sesi, u.id).status;
+    if (st === 'Hadir') cHadir++;
+    else if (st === 'Izin') cIzin++;
+    else if (st === 'Sakit') cSakit++;
+    else if (st === 'Badal') cBadal++;
+    else if (st === 'Alpa') cAlpa++;
+    else cBelum++;
+  });
+  updateAbsensiUstadzStats(cBelum, cHadir, cIzin, cSakit, cAlpa, cBadal);
+}
+
+function updateAbsensiUstadzSaveBarUI() {
+  const count = Object.keys(absensiUstadzDraftMap).length;
+  const bar = document.getElementById('absensiUstadzSaveBar');
+  const info = document.getElementById('absensiUstadzDraftInfo');
+  const btnBatal = document.getElementById('btnBatalDraftAbsensiUstadz');
+  const btnBottom = document.getElementById('btnSimpanAbsensiUstadzBottom');
+  if (bar) bar.classList.toggle('has-draft', count > 0);
+  if (btnBatal) btnBatal.style.display = count > 0 ? 'inline-flex' : 'none';
+  if (info) {
+    info.innerHTML = count > 0
+      ? `📝 <strong style="color:#b45309;">${count} perubahan absensi Asatidz belum disimpan.</strong> Klik <strong>Simpan &amp; Kirim</strong> setelah selesai.`
+      : `ℹ️ Tandai kehadiran Ustadz/Ustadzah di atas, lalu klik <strong>Simpan &amp; Kirim</strong>.`;
+  }
+  if (btnBottom) btnBottom.textContent = count > 0 ? `💾 Simpan & Kirim Absensi Asatidz (${count})` : `💾 Simpan & Kirim Absensi Asatidz`;
 }
 
 function updateAbsensiUstadzStats(belum, hadir, izin, sakit, alpa, badal) {
@@ -1922,92 +2134,68 @@ function updateAbsensiUstadzStats(belum, hadir, izin, sakit, alpa, badal) {
 
 function quickSetAbsensiUstadz(ustadzId, status) {
   updateSingleAbsensiUstadzStatus(ustadzId, status);
-  renderAbsensiUstadzTable();
   if (status === 'Badal') {
-    setTimeout(() => {
-      const el = document.getElementById(`badalUst_${ustadzId}`);
-      if (el) el.focus();
-    }, 50);
+    const el = document.getElementById(`badalUst_${ustadzId}`);
+    if (el) el.focus({ preventScroll: true });
   }
 }
 
 function updateSingleAbsensiUstadzStatus(ustadzId, status) {
-  const tanggalInput = document.getElementById('absensiUstadzTanggal');
-  const sesiSelect = document.getElementById('absensiUstadzSesi');
-  if (!tanggalInput || !sesiSelect) return;
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId);
+  const badalEl = document.getElementById(`badalUst_${ustadzId}`);
+  const ketEl = document.getElementById(`ketUst_${ustadzId}`);
+  const key = `${tanggal}|${sesi}|${ustadzId}`;
+  absensiUstadzDraftMap[key] = {
+    tanggal,
+    sesi,
+    ustadzId,
+    status,
+    badal: badalEl ? badalEl.value : eff.badal,
+    keterangan: ketEl ? ketEl.value : eff.keterangan
+  };
 
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
-  const ustadz = ustadzList.find(u => u.id === ustadzId);
-  if (!ustadz) return;
-
-  let record = AppState.absensiUstadz.find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId);
-
-  if (status === 'Belum Absen') {
-    if (record) {
-      AppState.absensiUstadz = AppState.absensiUstadz.filter(a => !(a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId));
-    }
-  } else {
-    if (record) {
-      record.status = status;
-    } else {
-      record = {
-        id: "ABSUST-" + Date.now() + "-" + Math.floor(Math.random() * 100),
-        tanggal: tanggal,
-        sesi: sesi,
-        ustadzId: ustadz.id,
-        ustadzNama: ustadz.nama,
-        peran: ustadz.peran || "Musyrif",
-        halaqah: ustadz.halaqah || ustadz.tugasHalaqah || "-",
-        status: status,
-        badal: "",
-        keterangan: "",
-        dicatatOleh: AppState.settings.kepalaTahfidz || "Admin Pondok"
-      };
-      AppState.absensiUstadz.push(record);
-    }
-  }
-
-  saveToStorage();
-  updateNavPills();
+  syncAbsensiUstadzRowUI(ustadzId);
+  recalcAbsensiUstadzStatsUI();
+  updateAbsensiUstadzSaveBarUI();
 }
 
 function updateSingleAbsensiUstadzBadal(ustadzId, badal) {
-  const tanggalInput = document.getElementById('absensiUstadzTanggal');
-  const sesiSelect = document.getElementById('absensiUstadzSesi');
-  if (!tanggalInput || !sesiSelect) return;
-
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-  let record = AppState.absensiUstadz.find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId);
-  if (record) {
-    record.badal = badal;
-    saveToStorage();
-  }
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId);
+  const key = `${tanggal}|${sesi}|${ustadzId}`;
+  absensiUstadzDraftMap[key] = {
+    tanggal,
+    sesi,
+    ustadzId,
+    status: eff.status,
+    badal,
+    keterangan: eff.keterangan
+  };
+  const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
+  if (tr) tr.classList.add('row-draft-unsaved');
+  updateAbsensiUstadzSaveBarUI();
 }
 
 function updateSingleAbsensiUstadzKeterangan(ustadzId, keterangan) {
-  const tanggalInput = document.getElementById('absensiUstadzTanggal');
-  const sesiSelect = document.getElementById('absensiUstadzSesi');
-  if (!tanggalInput || !sesiSelect) return;
-
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
-  let record = AppState.absensiUstadz.find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadzId);
-  if (record) {
-    record.keterangan = keterangan;
-    saveToStorage();
-  }
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
+  const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadzId);
+  const key = `${tanggal}|${sesi}|${ustadzId}`;
+  absensiUstadzDraftMap[key] = {
+    tanggal,
+    sesi,
+    ustadzId,
+    status: eff.status,
+    badal: eff.badal,
+    keterangan
+  };
+  const tr = document.getElementById(`rowAbsenUst_${ustadzId}`);
+  if (tr) tr.classList.add('row-draft-unsaved');
+  updateAbsensiUstadzSaveBarUI();
 }
 
 function setSemuaUstadzAbsen(targetStatus) {
-  const tanggalInput = document.getElementById('absensiUstadzTanggal');
-  const sesiSelect = document.getElementById('absensiUstadzSesi');
-  if (!tanggalInput || !sesiSelect) return;
-
-  const tanggal = tanggalInput.value || new Date().toISOString().split('T')[0];
-  const sesi = sesiSelect.value || (AppState.settings.sesiSetoran && AppState.settings.sesiSetoran[0]) || "Shubuh";
+  const { tanggal, sesi } = getAbsensiUstadzSessionCtx();
   const genderFilter = getActiveTabGenderFilter('absensiUstadzFilterGender');
   const peranFilter = document.getElementById('absensiUstadzFilterPeran')?.value || '';
   const search = document.getElementById('absensiUstadzSearch')?.value?.toLowerCase().trim() || '';
@@ -2037,37 +2225,89 @@ function setSemuaUstadzAbsen(targetStatus) {
   }
 
   ustadzList.forEach(ustadz => {
-    let record = AppState.absensiUstadz.find(a => a.tanggal === tanggal && a.sesi === sesi && a.ustadzId === ustadz.id);
-    if (record) {
-      record.status = targetStatus;
-    } else {
-      AppState.absensiUstadz.push({
-        id: "ABSUST-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
-        tanggal: tanggal,
-        sesi: sesi,
-        ustadzId: ustadz.id,
-        ustadzNama: ustadz.nama,
-        peran: ustadz.peran || "Musyrif",
-        halaqah: ustadz.halaqah || ustadz.tugasHalaqah || "-",
-        status: targetStatus,
-        badal: "",
-        keterangan: "",
-        dicatatOleh: AppState.settings.kepalaTahfidz || "Admin Pondok"
-      });
+    const eff = getEffectiveAbsensiUstadzEntry(tanggal, sesi, ustadz.id);
+    const key = `${tanggal}|${sesi}|${ustadz.id}`;
+    absensiUstadzDraftMap[key] = {
+      tanggal,
+      sesi,
+      ustadzId: ustadz.id,
+      status: targetStatus,
+      badal: eff.badal,
+      keterangan: eff.keterangan
+    };
+    syncAbsensiUstadzRowUI(ustadz.id);
+  });
+
+  recalcAbsensiUstadzStatsUI();
+  updateAbsensiUstadzSaveBarUI();
+  showToast(`${ustadzList.length} Asatidz ditandai '${targetStatus}'. Klik "Simpan & Kirim Absensi Asatidz" untuk menyimpan!`, 'info');
+}
+
+function batalDraftPresensiUstadz() {
+  const keys = Object.keys(absensiUstadzDraftMap);
+  if (keys.length === 0) return;
+  if (!confirm(`Batalkan ${keys.length} perubahan absensi Asatidz yang belum disimpan?`)) return;
+  const scrollY = window.scrollY;
+  keys.forEach(k => delete absensiUstadzDraftMap[k]);
+  renderAbsensiUstadzTable();
+  window.scrollTo(0, scrollY);
+  showToast("Perubahan absensi Asatidz dibatalkan.", "info");
+}
+window.batalDraftPresensiUstadz = batalDraftPresensiUstadz;
+
+function simpanPresensiUstadz() {
+  const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const draftKeys = Object.keys(absensiUstadzDraftMap);
+  let committed = 0;
+
+  draftKeys.forEach(key => {
+    const item = absensiUstadzDraftMap[key];
+    if (!item) return;
+    const ustadz = ustadzList.find(u => u.id === item.ustadzId);
+    if (!ustadz) {
+      delete absensiUstadzDraftMap[key];
+      return;
     }
+    if (item.status === 'Belum Absen') {
+      AppState.absensiUstadz = AppState.absensiUstadz.filter(a => !(a.tanggal === item.tanggal && a.sesi === item.sesi && a.ustadzId === item.ustadzId));
+    } else {
+      let record = AppState.absensiUstadz.find(a => a.tanggal === item.tanggal && a.sesi === item.sesi && a.ustadzId === item.ustadzId);
+      if (record) {
+        record.status = item.status;
+        record.badal = item.badal || '';
+        record.keterangan = item.keterangan || '';
+      } else {
+        AppState.absensiUstadz.push({
+          id: "ABSUST-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
+          tanggal: item.tanggal,
+          sesi: item.sesi,
+          ustadzId: ustadz.id,
+          ustadzNama: ustadz.nama,
+          peran: ustadz.peran || "Musyrif",
+          halaqah: ustadz.halaqah || ustadz.tugasHalaqah || "-",
+          status: item.status,
+          badal: item.badal || "",
+          keterangan: item.keterangan || "",
+          dicatatOleh: AppState.settings.kepalaTahfidz || "Admin Pondok"
+        });
+      }
+    }
+    delete absensiUstadzDraftMap[key];
+    syncAbsensiUstadzRowUI(ustadz.id);
+    committed++;
   });
 
   saveToStorage();
-  renderAbsensiUstadzTable();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  recalcAbsensiUstadzStatsUI();
+  updateAbsensiUstadzSaveBarUI();
   updateNavPills();
-  showToast(`Semua Asatidz terfilter (${ustadzList.length} orang) berhasil diatur ke '${targetStatus}'`, 'success');
-}
-
-function simpanPresensiUstadz() {
-  saveToStorage();
-  renderAbsensiUstadzTable();
-  updateNavPills();
-  showToast("Presensi kehadiran para Ustadz berhasil disimpan rapi!", "success");
+  showToast(
+    committed > 0
+      ? `Alhamdulillah! ${committed} presensi Asatidz berhasil disimpan & dikirim!`
+      : "Presensi kehadiran para Ustadz sudah tersimpan rapi!",
+    "success"
+  );
 }
 
 function eksporAbsensiUstadzExcel() {
@@ -9758,12 +9998,14 @@ function renderJamaahTable() {
   }
 
   santriList.forEach((s, idx) => {
-    const existing = (AppState.ubudiyahJamaah || []).find(j => j.santriId === s.id && j.tanggal === tgl && j.waktuShalat === waktu);
-    const curStatus = existing ? existing.status : 'Hadir Jamaah';
-    const curKet = existing ? (existing.keterangan || existing.shaf || '') : '';
+    const eff = getEffectiveJamaahEntry(tgl, waktu, s.id);
+    const curStatus = eff.status;
+    const curKet = eff.keterangan;
     const jkBadge = getGenderBadgeHtml(getSantriGender(s));
 
     const tr = document.createElement('tr');
+    tr.id = `rowJamaah_${s.id}`;
+    if (eff.isDraft) tr.classList.add('row-draft-unsaved');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
       <td>
@@ -9777,77 +10019,128 @@ function renderJamaahTable() {
       <td>${escapeHtml(s.asrama || '-')}</td>
       <td style="text-align:center;">
         <div class="status-chips-group" style="display:inline-flex; gap:4px; flex-wrap:wrap; justify-content:center;">
-          <button type="button" class="btn-status-chip ${curStatus === 'Hadir Jamaah' ? 'active-hadir' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Hadir Jamaah')">
+          <button type="button" data-status="Hadir Jamaah" class="btn-status-chip ${curStatus === 'Hadir Jamaah' ? 'active-hadir' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Hadir Jamaah')">
             ✓ Hadir
           </button>
-          <button type="button" class="btn-status-chip ${curStatus === 'Masbuk' ? 'active-izin' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Masbuk')">
+          <button type="button" data-status="Masbuk" class="btn-status-chip ${curStatus === 'Masbuk' ? 'active-izin' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Masbuk')">
             ⏳ Masbuk
           </button>
-          <button type="button" class="btn-status-chip ${curStatus === 'Sakit di Asrama' ? 'active-sakit' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Sakit di Asrama')">
+          <button type="button" data-status="Sakit di Asrama" class="btn-status-chip ${curStatus === 'Sakit di Asrama' ? 'active-sakit' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Sakit di Asrama')">
             🏥 Sakit
           </button>
           ${s.jenisKelamin === 'P' ? `
-            <button type="button" class="btn-status-chip ${curStatus === 'Udzur Syar\'i' ? 'active-badal' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Udzur Syar\\'i')">
+            <button type="button" data-status="Udzur Syar'i" class="btn-status-chip ${curStatus === 'Udzur Syar\'i' ? 'active-badal' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Udzur Syar\\'i')">
               🌸 Udzur
             </button>
           ` : ''}
-          <button type="button" class="btn-status-chip ${curStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Alpa')">
+          <button type="button" data-status="Alpa" class="btn-status-chip ${curStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Alpa')">
             ✕ Alpa
           </button>
         </div>
       </td>
       <td>
-        <input type="text" id="jamaahKet_${s.id}" class="form-control form-control-sm" value="${escapeHtml(curKet)}" placeholder="Shaf 1 / tepat waktu..." onchange="updateJamaahKet('${s.id}')" style="font-size:12px; padding:3px 8px;">
+        <input type="text" id="jamaahKet_${s.id}" class="form-control form-control-sm" value="${escapeHtml(curKet)}" placeholder="Shaf 1 / tepat waktu..." oninput="updateJamaahKet('${s.id}')" style="font-size:12px; padding:3px 8px;">
       </td>
     `;
     tbody.appendChild(tr);
   });
+  updateJamaahSaveBarUI();
+}
+
+const jamaahDraftMap = {};
+
+function getJamaahSessionCtx() {
+  const tgl = document.getElementById('jamaahFilterTanggal')?.value || new Date().toISOString().split('T')[0];
+  const waktu = document.getElementById('jamaahFilterWaktu')?.value || 'Shubuh';
+  return { tgl, waktu };
+}
+
+function getEffectiveJamaahEntry(tgl, waktu, santriId) {
+  const key = `${tgl}|${waktu}|${santriId}`;
+  if (jamaahDraftMap[key]) {
+    return { ...jamaahDraftMap[key], isDraft: true };
+  }
+  const existing = (AppState.ubudiyahJamaah || []).find(j => j.santriId === santriId && j.tanggal === tgl && j.waktuShalat === waktu);
+  return {
+    status: existing ? existing.status : 'Hadir Jamaah',
+    keterangan: existing ? (existing.keterangan || existing.shaf || '') : '',
+    isDraft: false
+  };
+}
+
+function syncJamaahRowUI(santriId) {
+  const { tgl, waktu } = getJamaahSessionCtx();
+  const eff = getEffectiveJamaahEntry(tgl, waktu, santriId);
+  const tr = document.getElementById(`rowJamaah_${santriId}`);
+  if (!tr) return;
+
+  tr.classList.toggle('row-draft-unsaved', eff.isDraft);
+  const chipMap = {
+    'Hadir Jamaah': 'active-hadir',
+    'Masbuk': 'active-izin',
+    'Sakit di Asrama': 'active-sakit',
+    "Udzur Syar'i": 'active-badal',
+    'Alpa': 'active-alpa'
+  };
+  tr.querySelectorAll('.btn-status-chip').forEach(btn => {
+    const st = btn.getAttribute('data-status');
+    btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-badal', 'active-alpa');
+    if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
+  });
+}
+
+function updateJamaahSaveBarUI() {
+  const count = Object.keys(jamaahDraftMap).length;
+  const bar = document.getElementById('jamaahSaveBar');
+  const info = document.getElementById('jamaahDraftInfo');
+  const btnBatal = document.getElementById('btnBatalDraftJamaah');
+  const btnBottom = document.getElementById('btnSimpanJamaahBottom');
+  if (bar) bar.classList.toggle('has-draft', count > 0);
+  if (btnBatal) btnBatal.style.display = count > 0 ? 'inline-flex' : 'none';
+  if (info) {
+    info.innerHTML = count > 0
+      ? `📝 <strong style="color:#b45309;">${count} perubahan presensi jamaah belum disimpan.</strong> Klik <strong>Simpan &amp; Kirim</strong> setelah selesai.`
+      : `ℹ️ Tandai status kehadiran jamaah santri di atas, lalu klik <strong>Simpan &amp; Kirim</strong>.`;
+  }
+  if (btnBottom) btnBottom.textContent = count > 0 ? `💾 Simpan & Kirim Presensi Jamaah (${count})` : `💾 Simpan & Kirim Presensi Jamaah`;
 }
 
 function setSantriStatusJamaah(santriId, status) {
-  const tgl = document.getElementById('jamaahFilterTanggal')?.value || new Date().toISOString().split('T')[0];
-  const waktu = document.getElementById('jamaahFilterWaktu')?.value || 'Shubuh';
-  const santri = AppState.santri.find(s => s.id === santriId);
-  if (!santri) return;
+  const { tgl, waktu } = getJamaahSessionCtx();
+  const eff = getEffectiveJamaahEntry(tgl, waktu, santriId);
+  const ketEl = document.getElementById(`jamaahKet_${santriId}`);
+  const key = `${tgl}|${waktu}|${santriId}`;
+  jamaahDraftMap[key] = {
+    tgl,
+    waktu,
+    santriId,
+    status,
+    keterangan: ketEl ? ketEl.value : eff.keterangan
+  };
 
-  AppState.ubudiyahJamaah = AppState.ubudiyahJamaah || [];
-  let existing = AppState.ubudiyahJamaah.find(j => j.santriId === santriId && j.tanggal === tgl && j.waktuShalat === waktu);
-  if (!existing) {
-    existing = {
-      id: 'UBD-' + Date.now() + '-' + Math.floor(Math.random() * 900),
-      santriId: santri.id,
-      santriNama: santri.nama,
-      tanggal: tgl,
-      waktuShalat: waktu,
-      status: status,
-      shaf: 'Shaf Jamaah',
-      keterangan: ''
-    };
-    AppState.ubudiyahJamaah.push(existing);
-  } else {
-    existing.status = status;
-  }
-
-  saveToStorage();
-  renderJamaahTable();
-  renderRekapUbudiyah();
+  syncJamaahRowUI(santriId);
+  updateJamaahSaveBarUI();
 }
 
 function updateJamaahKet(santriId) {
-  const tgl = document.getElementById('jamaahFilterTanggal')?.value || new Date().toISOString().split('T')[0];
-  const waktu = document.getElementById('jamaahFilterWaktu')?.value || 'Shubuh';
+  const { tgl, waktu } = getJamaahSessionCtx();
+  const eff = getEffectiveJamaahEntry(tgl, waktu, santriId);
   const val = document.getElementById(`jamaahKet_${santriId}`)?.value || '';
-
-  const existing = (AppState.ubudiyahJamaah || []).find(j => j.santriId === santriId && j.tanggal === tgl && j.waktuShalat === waktu);
-  if (existing) {
-    existing.keterangan = val;
-    saveToStorage();
-  }
+  const key = `${tgl}|${waktu}|${santriId}`;
+  jamaahDraftMap[key] = {
+    tgl,
+    waktu,
+    santriId,
+    status: eff.status,
+    keterangan: val
+  };
+  const tr = document.getElementById(`rowJamaah_${santriId}`);
+  if (tr) tr.classList.add('row-draft-unsaved');
+  updateJamaahSaveBarUI();
 }
 
 function quickSetSemuaHadirJamaah() {
-  const tgl = document.getElementById('jamaahFilterTanggal')?.value || new Date().toISOString().split('T')[0];
-  const waktu = document.getElementById('jamaahFilterWaktu')?.value || 'Shubuh';
+  const { tgl, waktu } = getJamaahSessionCtx();
   const targetList = getFilteredJamaahSantri();
 
   if (targetList.length === 0) {
@@ -9855,38 +10148,90 @@ function quickSetSemuaHadirJamaah() {
     return;
   }
 
-  AppState.ubudiyahJamaah = AppState.ubudiyahJamaah || [];
   targetList.forEach(s => {
-    let existing = AppState.ubudiyahJamaah.find(j => j.santriId === s.id && j.tanggal === tgl && j.waktuShalat === waktu);
+    const eff = getEffectiveJamaahEntry(tgl, waktu, s.id);
+    const key = `${tgl}|${waktu}|${s.id}`;
+    jamaahDraftMap[key] = {
+      tgl,
+      waktu,
+      santriId: s.id,
+      status: 'Hadir Jamaah',
+      keterangan: eff.keterangan || 'Tepat waktu'
+    };
+    syncJamaahRowUI(s.id);
+  });
+
+  updateJamaahSaveBarUI();
+  const genderFilter = getActiveTabGenderFilter('jamaahFilterGender');
+  const labelG = genderFilter === 'L' ? 'Santri Putra' : (genderFilter === 'P' ? 'Santri Putri' : 'santri');
+  showToast(`✓ ${targetList.length} ${labelG} ditandai HADIR JAMAAH ${waktu}. Klik "Simpan & Kirim" untuk menyimpan!`, "info");
+}
+
+function batalDraftPresensiJamaah() {
+  const keys = Object.keys(jamaahDraftMap);
+  if (keys.length === 0) return;
+  if (!confirm(`Batalkan ${keys.length} perubahan presensi jamaah yang belum disimpan?`)) return;
+  const scrollY = window.scrollY;
+  keys.forEach(k => delete jamaahDraftMap[k]);
+  renderJamaahTable();
+  window.scrollTo(0, scrollY);
+  showToast("Perubahan presensi jamaah dibatalkan.", "info");
+}
+window.batalDraftPresensiJamaah = batalDraftPresensiJamaah;
+
+function simpanPresensiJamaah() {
+  AppState.ubudiyahJamaah = AppState.ubudiyahJamaah || [];
+  const draftKeys = Object.keys(jamaahDraftMap);
+  let committed = 0;
+
+  draftKeys.forEach(key => {
+    const item = jamaahDraftMap[key];
+    if (!item) return;
+    const santri = AppState.santri.find(s => s.id === item.santriId);
+    if (!santri) {
+      delete jamaahDraftMap[key];
+      return;
+    }
+    let existing = AppState.ubudiyahJamaah.find(j => j.santriId === item.santriId && j.tanggal === item.tgl && j.waktuShalat === item.waktu);
     if (!existing) {
       AppState.ubudiyahJamaah.push({
-        id: 'UBD-' + Date.now() + '-' + Math.floor(Math.random() * 900),
-        santriId: s.id,
-        santriNama: s.nama,
-        tanggal: tgl,
-        waktuShalat: waktu,
-        status: 'Hadir Jamaah',
-        shaf: 'Shaf Jamaah Masjid',
-        keterangan: 'Tepat waktu'
+        id: 'UBD-' + Date.now() + '-' + Math.floor(Math.random() * 10000),
+        santriId: santri.id,
+        santriNama: santri.nama,
+        tanggal: item.tgl,
+        waktuShalat: item.waktu,
+        status: item.status,
+        shaf: 'Shaf Jamaah',
+        keterangan: item.keterangan || ''
       });
     } else {
-      existing.status = 'Hadir Jamaah';
+      existing.status = item.status;
+      existing.keterangan = item.keterangan || '';
     }
+    delete jamaahDraftMap[key];
+    syncJamaahRowUI(santri.id);
+    committed++;
   });
 
   saveToStorage();
-  renderJamaahTable();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  updateJamaahSaveBarUI();
   renderRekapUbudiyah();
-  const genderFilter = getActiveTabGenderFilter('jamaahFilterGender');
-  const labelG = genderFilter === 'L' ? 'Santri Putra' : (genderFilter === 'P' ? 'Santri Putri' : 'santri');
-  showToast(`✓ ${targetList.length} ${labelG} ditandai HADIR JAMAAH ${waktu}!`, "success");
+  showToast(
+    committed > 0
+      ? `💾 Alhamdulillah! ${committed} presensi shalat berjamaah berhasil disimpan & dikirim!`
+      : "💾 Presensi shalat berjamaah sudah tersimpan!",
+    "success"
+  );
 }
 
-function simpanPresensiJamaah() {
-  saveToStorage();
-  renderRekapUbudiyah();
-  showToast("💾 Presensi shalat berjamaah berhasil disimpan!", "success");
-}
+window.hasPendingAbsensiDraft = function() {
+  return (
+    Object.keys(absensiDraftMap).length +
+    Object.keys(absensiUstadzDraftMap).length +
+    Object.keys(jamaahDraftMap).length
+  ) > 0;
+};
 
 function eksporJamaahExcel() {
   if (typeof XLSX === 'undefined') {

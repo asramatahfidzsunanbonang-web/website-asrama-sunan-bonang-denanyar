@@ -123,8 +123,9 @@
       box-shadow: 0 -2px 8px rgba(4, 120, 87, 0.08);
     }
     html, body {
-      max-width: 100vw;
-      overflow-x: hidden;
+      max-width: 100%;
+      overflow-x: clip;
+      height: auto;
     }
     .ustadz-container {
       max-width: 1200px;
@@ -144,13 +145,13 @@
       max-width: 100%;
       min-width: 0;
       box-sizing: border-box;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     @media (max-width: 768px) {
       .ustadz-topbar { padding: 12px 14px; }
       .ustadz-brand-title { font-size: 15px; }
-      .ustadz-panel-box { padding: 14px 10px !important; overflow-x: hidden !important; }
-      .ustadz-container { padding: 0 10px !important; overflow-x: hidden !important; }
+      .ustadz-panel-box { padding: 14px 10px !important; overflow-x: clip !important; }
+      .ustadz-container { padding: 0 10px !important; overflow-x: clip !important; }
       .ustadz-nav-tab-btn { font-size: 12.5px; padding: 10px 8px; }
       .ustadz-chip {
         width: 100% !important;
@@ -355,8 +356,8 @@
           <button type="button" class="btn btn-secondary btn-sm" onclick="resetPresensiSesiIni()" style="height:38px; color:var(--danger);" title="Hapus seluruh presensi sesi ini">
             🗑️ Reset Sesi Ini
           </button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="height:38px; font-weight:700;">
-            💾 Simpan Presensi
+          <button type="button" id="btnSimpanAbsensiTop" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="height:38px; font-weight:700;">
+            💾 Simpan &amp; Kirim Presensi
           </button>
           <button type="button" class="btn btn-gold btn-sm" onclick="openModalSetoran()" style="height:38px; font-weight:700;">
             ➕ Catat Setoran Baru
@@ -398,6 +399,24 @@
             <!-- Dynamic -->
           </tbody>
         </table>
+      </div>
+
+      <!-- Sticky Action Bar: Simpan & Kirim Presensi Ustadz -->
+      <div id="absensiSaveBar" class="absensi-save-bar">
+        <div id="absensiDraftInfo" style="font-size:12.5px; color:#475569; font-weight:600;">
+          ℹ️ Pilih status kehadiran santri di atas, lalu klik <strong>Simpan &amp; Kirim Absensi</strong>.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Kembali ke atas halaman">
+            ⬆️ Ke Atas
+          </button>
+          <button type="button" id="btnBatalDraftAbsensi" class="btn btn-secondary btn-sm" onclick="batalDraftPresensiHarian()" style="display:none; color:#b91c1c; border-color:#fca5a5;">
+            ↩️ Batal Perubahan
+          </button>
+          <button type="button" id="btnSimpanAbsensiBottom" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="font-weight:800; padding:8px 16px;">
+            💾 Simpan &amp; Kirim Absensi
+          </button>
+        </div>
       </div>
 
       <!-- 5. RIWAYAT LOG HASIL SETORAN SANTRI BINAAN -->

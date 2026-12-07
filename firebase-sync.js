@@ -490,24 +490,28 @@ function applyCloudDataToLocal(cloudData) {
     }
 
     if (hasChanges) {
-      // Cek apakah admin sedang aktif mengetik di input atau form
+      // Cek apakah admin/ustadz sedang mengetik atau memiliki draft absensi yang belum disimpan
       const isUserTyping = document.activeElement && 
-        (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA');
+        (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
+      const hasPendingDraft = (typeof window.hasPendingAbsensiDraft === 'function') && window.hasPendingAbsensiDraft();
+      const prevScrollY = window.scrollY;
 
-      // 1. Update Admin Panel jika sedang terbuka (hanya jika pengguna tidak sedang mengetik agar input tidak ter-reset!)
-      if (typeof initStorage === 'function' && typeof renderAll === 'function' && !isUserTyping) {
+      // 1. Update Admin Panel jika sedang terbuka (jangan ganggu jika sedang mengetik / mengisi draft absensi)
+      if (typeof initStorage === 'function' && typeof renderAll === 'function' && !isUserTyping && !hasPendingDraft) {
         initStorage();
         renderAll();
         if (typeof initHeader === 'function') initHeader();
         if (typeof renderWebManager === 'function' && typeof AppState !== 'undefined' && AppState.currentTab === 'website') {
           renderWebManager();
         }
+        window.scrollTo(0, prevScrollY);
       }
 
       // 2. Update Panel Ustadz jika sedang terbuka
-      if (typeof initUstadzStorage === 'function' && typeof renderUstadzAll === 'function' && !isUserTyping) {
+      if (typeof initUstadzStorage === 'function' && typeof renderUstadzAll === 'function' && !isUserTyping && !hasPendingDraft) {
         initUstadzStorage();
         renderUstadzAll();
+        window.scrollTo(0, prevScrollY);
       }
 
       // 3. Update Portal Wali jika sedang terbuka

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SiTahfidz - Sistem Presensi & Hasil Setoran Hafalan Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-mobile">
+  <link rel="stylesheet" href="styles.css?v=20261208-mobilev2">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -179,11 +179,11 @@
         <button type="button" class="btn btn-secondary btn-sm" onclick="handleLogoutRole()" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5;" title="Kunci / Ganti Akun Peran Pengurus">
           <span>🔒</span> Ganti Peran
         </button>
+        <a href="index.html" class="btn btn-secondary btn-sm btn-back-web-admin" style="text-decoration:none; background:#ffffff; color:#065f46; border-color:#a7f3d0; font-weight:800;" title="Kembali ke Halaman Website Utama Pondok">
+          <span>🏠</span> ← Kembali ke Web
+        </a>
         <a href="panel-ustadz.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">
           <span>👳‍♂️</span> Panel Ustadz
-        </a>
-        <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">
-          <span>🏠</span> Web Pondok
         </a>
 
         <!-- TOMBOL AKSI CEPAT HEADER SESUAI PERAN -->
@@ -4856,8 +4856,13 @@
 
   <!-- ================= GERBANG LOGIN AKUN PENGURUS (EMAIL & SANDI) ================= -->
   <div id="pinLockOverlay" class="modal-overlay" style="display:none; background:rgba(15, 23, 42, 0.96); z-index:9999;">
-    <div class="modal-box" style="max-width:430px; text-align:center; padding:32px 28px; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
-      <div style="font-size:46px; margin-bottom:8px;">🔐</div>
+    <div class="modal-box" style="max-width:430px; text-align:center; padding:24px 24px 28px 24px; border-radius:20px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
+      <div style="display:flex; justify-content:flex-start; margin-bottom:10px;">
+        <a href="index.html" style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:#f1f5f9; border:1px solid #cbd5e1; color:#0f172a; font-size:12px; font-weight:700; text-decoration:none;">
+          <span>←</span> <span>Kembali ke Halaman Web</span>
+        </a>
+      </div>
+      <div style="font-size:44px; margin-bottom:8px;">🔐</div>
       <h3 style="font-size:20px; font-weight:800; color:#0f172a; margin-bottom:6px;">
         Gerbang Masuk Pengurus Pesantren
       </h3>

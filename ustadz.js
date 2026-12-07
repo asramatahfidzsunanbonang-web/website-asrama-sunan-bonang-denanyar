@@ -747,6 +747,7 @@ function pilihMyUstadz(halaqah, options = {}) {
   const prev = UstadzState.selectedUstadz || '';
   UstadzState.selectedUstadz = halaqah || '';
   UstadzState.selectedSetoranUstadz = halaqah || '';
+  UstadzState.expandedMobileSantriId = '';
   const searchInput = document.getElementById('absensiSearch');
   if (searchInput) searchInput.value = '';
   if (typeof toggleUstadzFilterPanel === 'function') {
@@ -887,8 +888,10 @@ function renderPresensiTable() {
 
   const filteredSantri = getFilteredAbsensiSantri();
   const tbody = document.getElementById('tableAbsensiBody');
+  const mobileList = document.getElementById('mobileAbsensiList');
   if (!tbody) return;
   tbody.innerHTML = '';
+  if (mobileList) mobileList.innerHTML = '';
 
   let countHadirSetor = 0;
   let countHadirNoSetor = 0;
@@ -905,9 +908,19 @@ function renderPresensiTable() {
          <div style="font-weight:700; color:#334155;">Tidak ada santri yang sesuai filter.</div>
          <div style="font-size:12px; color:#64748b; margin-top:4px;">Kosongkan kolom pencarian atau pilih nama Ustadz lain di atas.</div>`;
     tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="padding:28px 16px; text-align:center;">${emptyMsg}</td></tr>`;
+    if (mobileList) {
+      mobileList.innerHTML = `<div style="padding:24px 14px; text-align:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px;">${emptyMsg}</div>`;
+    }
     updateAbsensiStats(0, 0, 0, 0, 0);
     updateSelectedAbsensiUI();
     return;
+  }
+
+  if (mobileList) {
+    const hintDiv = document.createElement('div');
+    hintDiv.style.cssText = 'font-size:11.5px; color:#64748b; padding:2px 4px 4px 4px; font-weight:600;';
+    hintDiv.textContent = '👇 Ketuk nama santri untuk mengisi Hadir/Izin/Sakit/Alpa sekaligus Catat Setoran:';
+    mobileList.appendChild(hintDiv);
   }
 
   filteredSantri.forEach((santri, idx) => {
@@ -1042,6 +1055,70 @@ function renderPresensiTable() {
       </td>
     `;
     tbody.appendChild(tr);
+
+    // KARTU MOBILE RAMAH HP (KETUK NAMA MURID -> MUNCUL HADIR/IZIN/SAKIT/ALPA + CATAT SETORAN)
+    if (mobileList) {
+      const isOpen = UstadzState.expandedMobileSantriId === santri.id;
+      const statusPill = getMobileAbsensiStatusPill(currentStatus);
+      const setorBadgeMini = setoranRecord
+        ? `<span style="font-size:10.5px; font-weight:700; padding:2px 6px; border-radius:999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; white-space:nowrap;">${isJilidSetoran(setoranRecord) ? '📘' : '📖'} Setor</span>`
+        : '';
+
+      const mobileSetoranBoxHtml = setoranRecord
+        ? `
+          <div style="background:#ffffff; border:1px solid #bbf7d0; border-radius:10px; padding:10px; margin-bottom:10px;">
+            <div style="font-size:11px; font-weight:700; color:#047857; margin-bottom:4px;">✅ Setoran Sesi Ini Tercatat:</div>
+            ${setoranCellHtml}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="editSetoran('${setoranRecord.id}')" style="width:100%; margin-top:8px; height:38px; font-weight:700; justify-content:center;">
+              ✏️ Edit Hasil Setoran
+            </button>
+          </div>
+        `
+        : `
+          <button type="button" class="btn btn-gold" onclick="quickSetorFromAbsen('${santri.id}')" style="width:100%; height:42px; font-weight:800; font-size:13px; justify-content:center; margin-bottom:10px; border-radius:10px;">
+            ➕ Catat Setoran Santri Ini
+          </button>
+        `;
+
+      const card = document.createElement('div');
+      card.id = `mobileCardAbsen_${santri.id}`;
+      card.className = `m-santri-card${isOpen ? ' is-open' : ''}${eff.isDraft ? ' m-card-draft' : ''}`;
+      card.innerHTML = `
+        <button type="button" class="m-santri-head" onclick="toggleMobileSantriCard('${santri.id}')">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:11.5px; font-weight:800; color:#64748b;">${idx + 1}.</span>
+              <strong style="font-size:13.5px; color:#0f172a; word-break:break-word;">${escapeHtml(santri.nama)}</strong>
+            </div>
+            <div style="font-size:11px; color:#64748b; margin-top:2px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>${escapeHtml(santri.program || '-')}</span>
+              ${santri.kelasSekolah ? `<span>• Kls ${escapeHtml(santri.kelasSekolah)}</span>` : ''}
+              ${santri.isBadal ? `<span style="color:#b45309; font-weight:700;">• 🔄 Titipan</span>` : ''}
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+            ${setorBadgeMini}
+            <span id="mobileStatusPill_${santri.id}" class="${statusPill.cls}" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; white-space:nowrap;">${statusPill.text}</span>
+            <span id="mobileChevron_${santri.id}" style="font-size:12px; color:#64748b; margin-left:2px;">${isOpen ? '▴' : '▾'}</span>
+          </div>
+        </button>
+        <div class="m-santri-body">
+          <div style="font-size:11.5px; font-weight:700; color:#475569; margin-bottom:6px;">Status Kehadiran:</div>
+          <div class="m-status-grid">
+            <button type="button" data-status="Hadir (Setor)" class="m-status-btn ${currentStatus === 'Hadir (Setor)' ? 'active-hadir' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Hadir (Setor)')">✓ Hadir</button>
+            <button type="button" data-status="Izin" class="m-status-btn ${currentStatus === 'Izin' ? 'active-izin' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Izin')">✉️ Izin</button>
+            <button type="button" data-status="Sakit" class="m-status-btn ${currentStatus === 'Sakit' ? 'active-sakit' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Sakit')">🏥 Sakit</button>
+            <button type="button" data-status="Alpa" class="m-status-btn ${currentStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="quickSetAbsensi('${santri.id}', 'Alpa')">✕ Alpa</button>
+          </div>
+          ${mobileSetoranBoxHtml}
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="text" id="mobileKetAbsen_${santri.id}" class="form-control" style="flex:1; font-size:13px; height:38px;" placeholder="Catatan / keterangan singkat..." value="${escapeHtml(currentKet)}" oninput="updateSingleAbsensiKeterangan('${santri.id}', this.value)">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="hapusSingleAbsensi('${santri.id}')" title="Reset presensi santri ini" style="height:38px; padding:0 10px; color:var(--danger); flex-shrink:0;">🗑️</button>
+          </div>
+        </div>
+      `;
+      mobileList.appendChild(card);
+    }
   });
 
   updateAbsensiStats(countHadirSetor, countHadirNoSetor, countIzin, countSakit, countAlpa);
@@ -1072,27 +1149,72 @@ function getEffectiveUstadzAbsensiEntry(tanggal, sesi, santriId) {
   };
 }
 
+function getMobileAbsensiStatusPill(status) {
+  if (status === 'Hadir (Setor)') return { text: '✓ Hadir', cls: 'm-pill-hadir' };
+  if (status === 'Hadir (Tidak Setor)') return { text: '⚡ Hadir', cls: 'm-pill-hadir-nosetor' };
+  if (status === 'Izin') return { text: '✉️ Izin', cls: 'm-pill-izin' };
+  if (status === 'Sakit') return { text: '🏥 Sakit', cls: 'm-pill-sakit' };
+  return { text: 'Belum Absen', cls: 'm-pill-alpa' };
+}
+
+function toggleMobileSantriCard(santriId) {
+  const prevId = UstadzState.expandedMobileSantriId || '';
+  const nextId = prevId === santriId ? '' : santriId;
+  UstadzState.expandedMobileSantriId = nextId;
+
+  if (prevId) {
+    const prevCard = document.getElementById(`mobileCardAbsen_${prevId}`);
+    const prevChev = document.getElementById(`mobileChevron_${prevId}`);
+    if (prevCard) prevCard.classList.remove('is-open');
+    if (prevChev) prevChev.textContent = '▾';
+  }
+  if (nextId) {
+    const nextCard = document.getElementById(`mobileCardAbsen_${nextId}`);
+    const nextChev = document.getElementById(`mobileChevron_${nextId}`);
+    if (nextCard) nextCard.classList.add('is-open');
+    if (nextChev) nextChev.textContent = '▴';
+  }
+}
+window.toggleMobileSantriCard = toggleMobileSantriCard;
+
 function syncUstadzAbsensiRowUI(santriId) {
   const { tanggal, sesi } = getUstadzAbsensiSessionCtx();
   const eff = getEffectiveUstadzAbsensiEntry(tanggal, sesi, santriId);
-  const tr = document.getElementById(`rowAbsen_${santriId}`);
-  if (!tr) return;
-
-  tr.classList.toggle('row-draft-unsaved', eff.isDraft);
-  const sel = document.getElementById(`selectAbsen_${santriId}`);
-  if (sel && sel.value !== eff.status) sel.value = eff.status;
-
   const chipMap = {
     'Hadir (Setor)': 'active-hadir',
     'Izin': 'active-izin',
     'Sakit': 'active-sakit',
     'Alpa': 'active-alpa'
   };
-  tr.querySelectorAll('.btn-status-chip').forEach(btn => {
-    const st = btn.getAttribute('data-status');
-    btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-alpa');
-    if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
-  });
+
+  const tr = document.getElementById(`rowAbsen_${santriId}`);
+  if (tr) {
+    tr.classList.toggle('row-draft-unsaved', eff.isDraft);
+    const sel = document.getElementById(`selectAbsen_${santriId}`);
+    if (sel && sel.value !== eff.status) sel.value = eff.status;
+
+    tr.querySelectorAll('.btn-status-chip').forEach(btn => {
+      const st = btn.getAttribute('data-status');
+      btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-alpa');
+      if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
+    });
+  }
+
+  const mCard = document.getElementById(`mobileCardAbsen_${santriId}`);
+  if (mCard) {
+    mCard.classList.toggle('m-card-draft', eff.isDraft);
+    mCard.querySelectorAll('.m-status-btn').forEach(btn => {
+      const st = btn.getAttribute('data-status');
+      btn.classList.remove('active-hadir', 'active-izin', 'active-sakit', 'active-alpa');
+      if (st === eff.status && chipMap[st]) btn.classList.add(chipMap[st]);
+    });
+    const pillEl = document.getElementById(`mobileStatusPill_${santriId}`);
+    if (pillEl) {
+      const p = getMobileAbsensiStatusPill(eff.status);
+      pillEl.textContent = p.text;
+      pillEl.className = p.cls;
+    }
+  }
 }
 
 function recalcUstadzAbsensiStatsUI() {
@@ -1179,6 +1301,12 @@ function updateSingleAbsensiKeterangan(santriId, keterangan) {
   };
   const tr = document.getElementById(`rowAbsen_${santriId}`);
   if (tr) tr.classList.add('row-draft-unsaved');
+  const mCard = document.getElementById(`mobileCardAbsen_${santriId}`);
+  if (mCard) mCard.classList.add('m-card-draft');
+  const dKet = document.getElementById(`ketAbsen_${santriId}`);
+  if (dKet && dKet.value !== keterangan) dKet.value = keterangan;
+  const mKet = document.getElementById(`mobileKetAbsen_${santriId}`);
+  if (mKet && mKet.value !== keterangan) mKet.value = keterangan;
   updateUstadzAbsensiSaveBarUI();
 }
 
@@ -1492,8 +1620,10 @@ function renderSetoranTable() {
   const selectedUstadz = UstadzState.selectedSetoranUstadz || '';
 
   const tbody = document.getElementById('tableSetoranBody');
+  const mobileSetoranList = document.getElementById('mobileSetoranList');
   if (!tbody) return;
   tbody.innerHTML = '';
+  if (mobileSetoranList) mobileSetoranList.innerHTML = '';
 
   if (!selectedUstadz) {
     tbody.innerHTML = `<tr><td colspan="10" class="empty-state" style="padding:28px 16px; text-align:center;">
@@ -1529,8 +1659,11 @@ function renderSetoranTable() {
     tbody.innerHTML = `<tr><td colspan="10" class="empty-state" style="padding:28px 16px; text-align:center;">
       <div style="font-size:26px; margin-bottom:8px;">📖</div>
       <div style="font-weight:700; color:#334155;">Belum ada riwayat hasil setoran harian untuk filter ini.</div>
-      <div style="font-size:12px; color:#64748b; margin-top:4px;">Klik tombol "➕ Catat Hasil Setoran Harian" untuk mulai mencatat.</div>
+      <div style="font-size:12px; color:#64748b; margin-top:4px;">Klik nama santri di atas untuk mencatat setoran.</div>
     </td></tr>`;
+    if (mobileSetoranList) {
+      mobileSetoranList.innerHTML = `<div style="padding:20px 14px; text-align:center; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; font-size:12.5px; color:#64748b;">📖 Belum ada riwayat setoran untuk filter ini.</div>`;
+    }
     updateSelectedSetoranUI();
     return;
   }
@@ -1575,6 +1708,32 @@ function renderSetoranTable() {
       </td>
     `;
     tbody.appendChild(tr);
+
+    if (mobileSetoranList) {
+      const mCard = document.createElement('div');
+      mCard.className = 'm-setoran-card';
+      mCard.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+          <div style="min-width:0;">
+            <strong style="font-size:13.5px; color:#0f172a;">${escapeHtml(item.santriNama)}</strong>
+            <div style="font-size:11px; color:#64748b; margin-top:1px;">${formatTanggalIndo(item.tanggal)} • ${escapeHtml((item.sesi || '-').split('(')[0].trim())}</div>
+          </div>
+          ${chipNilai}
+        </div>
+        <div style="font-size:12.5px; color:#065f46; font-weight:700; margin-bottom:4px;">
+          ${formatSetoranRingkasUstadz(item)}
+        </div>
+        ${item.catatan ? `<div style="font-size:11.5px; color:#475569; margin-bottom:6px;">📝 ${escapeHtml(item.catatan)}</div>` : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; border-top:1px solid #f1f5f9;">
+          <span style="font-size:11px; color:#64748b;">Penyimak: ${escapeHtml(item.penyimak || '-')}</span>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="editSetoran('${item.id}')" style="padding:4px 10px; font-size:11.5px;">✏️ Edit</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="hapusSetoran('${item.id}')" style="padding:4px 10px; font-size:11.5px; color:var(--danger);">🗑️</button>
+          </div>
+        </div>
+      `;
+      mobileSetoranList.appendChild(mCard);
+    }
   });
 
   updateSelectedSetoranUI();

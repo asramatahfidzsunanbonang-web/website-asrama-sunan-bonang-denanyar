@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Panel Asatidz - Presensi & Hasil Setoran Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-3pages">
+  <link rel="stylesheet" href="styles.css?v=20261208-ultraclean">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -27,6 +27,9 @@
       z-index: 20;
     }
     body.ustadz-subpage .ustadz-topbar {
+      display: none !important;
+    }
+    #statusHariBanner {
       display: none !important;
     }
     .ustadz-topbar-inner {
@@ -457,66 +460,53 @@
       <div id="ustadzSantriWorkspace" style="display:none;">
 
       <!-- HEADER NAVIGASI HALAMAN USTADZ + TOMBOL PANAH KEMBALI -->
-      <div id="ustadzActiveHeaderBar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px; margin-bottom:14px;">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; min-width:0;">
-          <button type="button" id="btnBackToPilihUstadz" onclick="kembaliKePilihUstadz()" class="btn btn-secondary btn-sm" style="height:36px; padding:0 12px; font-weight:800; background:#ffffff; color:#065f46; border:1.5px solid #6ee7b7; display:inline-flex; align-items:center; gap:6px; border-radius:9px;" title="Kembali ke halaman Pilih Kelompok & Asatidz">
+      <div id="ustadzActiveHeaderBar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap; gap:10px; background:linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+          <button type="button" id="btnBackToPilihUstadz" onclick="kembaliKePilihUstadz()" class="btn btn-secondary btn-sm" style="height:36px; padding:0 12px; font-weight:800; background:#ffffff; color:#065f46; border:1.5px solid #6ee7b7; display:inline-flex; align-items:center; gap:5px; border-radius:9px; flex-shrink:0;" title="Kembali ke halaman Pilih Kelompok & Asatidz">
             <span style="font-size:16px; line-height:1;">←</span>
             <span>Kembali</span>
           </button>
-          <div style="min-width:0;">
-            <div id="ustadzActiveHeaderTitle" style="font-size:15px; font-weight:800; color:#064e3b; line-height:1.25; word-break:break-word;">
+          <div style="min-width:0; flex:1;">
+            <div id="ustadzActiveHeaderTitle" style="font-size:14.5px; font-weight:800; color:#064e3b; line-height:1.25; word-break:break-word;">
               <!-- Dynamic Ustadz / Kelas Name -->
             </div>
-            <div id="ustadzActiveHeaderSubtitle" style="font-size:11.5px; color:#047857; font-weight:600; margin-top:2px;">
+            <div id="ustadzActiveHeaderSubtitle" style="font-size:11px; color:#047857; font-weight:600; margin-top:2px;">
               <!-- Dynamic Count -->
             </div>
           </div>
         </div>
+        <button type="button" id="btnToggleFilterJadwal" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel()" style="height:36px; width:36px; padding:0; justify-content:center; background:#ffffff; border:1.5px solid #a7f3d0; color:#065f46; border-radius:9px; flex-shrink:0;" title="Pengaturan Tanggal, Sesi, & Cari">
+          ⚙️
+        </button>
       </div>
 
-      <!-- 2. BAR RINGKAS PENCARIAN, FILTER & AKSI UTAMA -->
-      <div class="ustadz-action-bar" style="display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:12px; padding:10px 12px; margin-bottom:12px;">
-        <div class="ustadz-action-bar-left" style="display:flex; gap:8px; align-items:center; flex:1 1 320px; flex-wrap:wrap; min-width:0;">
-          <input type="text" id="absensiSearch" class="form-control" placeholder="🔍 Cari nama santri atau santri titipan (badal)..." oninput="renderPresensiTable()" style="flex:1 1 200px; min-width:170px; height:38px;">
-          <button type="button" id="btnToggleFilterJadwal" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel()" style="height:38px; font-weight:700; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; background:#fff; border-color:#cbd5e1; color:#0f172a;" title="Buka menu Filter & Jadwal Presensi">
-            <span>🎛️ Filter:</span>
-            <span id="absensiFilterSummaryText" style="color:#047857; font-weight:800;">Jadwal Aktif</span>
-            <span id="iconToggleFilterJadwal" style="font-size:10px; color:#64748b;">▾</span>
-          </button>
-        </div>
-        <div class="ustadz-action-bar-right" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <button type="button" class="btn btn-secondary btn-sm" id="btnSetSemuaHadir" onclick="setSemuaAbsen('Hadir (Setor)')" style="height:38px;">
-            ✓ Set Semua Hadir
-          </button>
-          <button type="button" id="btnSimpanAbsensiTop" class="btn btn-primary btn-sm" onclick="simpanPresensiHarian()" style="height:38px; font-weight:700;">
-            💾 Simpan &amp; Kirim Absensi
-          </button>
-        </div>
-      </div>
-
-      <!-- PANEL LIPAT: MENU FILTER & JADWAL PRESENSI -->
+      <!-- PANEL LIPAT TERSEMBUNYI (HANYA MUNCUL JIKA IKON ⚙️ DIKLIK) -->
       <div id="panelFilterJadwalUstadz" style="display:none; background:#ffffff; border:1.5px solid #cbd5e1; border-radius:12px; padding:14px; margin-bottom:14px; box-shadow:0 4px 12px rgba(15, 23, 42, 0.05);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid #f1f5f9;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #f1f5f9;">
           <div style="font-size:13px; font-weight:800; color:#0f172a;">
-            🎛️ Filter &amp; Jadwal Presensi Halaqah
+            ⚙️ Pengaturan Jadwal &amp; Opsi Absen (<span id="absensiFilterSummaryText" style="color:#047857;">Jadwal Aktif</span>)
           </div>
-          <span style="font-size:11.5px; color:#64748b;">
-            Mengatur tanggal &amp; sesi aktif tabel presensi (otomatis ikut ke form Catat Setoran)
-          </span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel(false)" style="height:30px; font-weight:700;">
+            ✕ Tutup
+          </button>
         </div>
-        <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;">
-          <div class="form-group" style="margin-bottom:0; flex:1 1 160px; min-width:150px;">
+        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+          <div class="form-group" style="margin-bottom:0; flex:1 1 180px; min-width:150px;">
+            <label class="form-label" style="margin-bottom:4px;">Cari Nama Santri</label>
+            <input type="text" id="absensiSearch" class="form-control" placeholder="Ketik nama santri..." oninput="renderPresensiTable()">
+          </div>
+          <div class="form-group" style="margin-bottom:0; flex:1 1 150px; min-width:140px;">
             <label class="form-label" style="margin-bottom:4px;">Tanggal Presensi</label>
             <input type="date" id="absensiTanggal" class="form-control" onchange="renderPresensiTable(); renderSetoranTable();">
           </div>
-          <div class="form-group" style="margin-bottom:0; flex:1 1 200px; min-width:180px;">
+          <div class="form-group" style="margin-bottom:0; flex:1 1 180px; min-width:160px;">
             <label class="form-label" style="margin-bottom:4px;">Sesi Waktu Halaqah</label>
             <select id="absensiSesi" class="form-control" onchange="renderPresensiTable(); renderSetoranTable();">
               <!-- Dynamic -->
             </select>
           </div>
-          <div class="form-group" style="margin-bottom:0; flex:1 1 160px; min-width:150px;">
-            <label class="form-label" style="margin-bottom:4px;">Wilayah (Putra / Putri)</label>
+          <div class="form-group" style="margin-bottom:0; flex:1 1 150px; min-width:140px;">
+            <label class="form-label" style="margin-bottom:4px;">Wilayah</label>
             <select id="absensiFilterGender" class="form-control" style="font-weight:700;" onchange="syncUstadzGenderFilter(this.value)">
               <option value="">👥 Semua (Putra &amp; Putri)</option>
               <option value="L">👳 Santri Putra (L)</option>
@@ -524,21 +514,21 @@
             </select>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSetSemuaHadir" onclick="setSemuaAbsen('Hadir (Setor)'); toggleUstadzFilterPanel(false);" style="height:38px; font-weight:700;">
+              ✓ Set Semua Hadir
+            </button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="resetPresensiSesiIni()" style="height:38px; color:var(--danger); border-color:#fecaca; background:#fef2f2;" title="Hapus seluruh presensi sesi ini">
               🗑️ Reset Sesi Ini
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleUstadzFilterPanel(false)" style="height:38px; font-weight:700;">
-              ✓ Tutup Filter
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Banner Status Hari Aktif / Libur -->
-      <div id="statusHariBanner" style="display:none; margin-bottom:14px;"></div>
+      <!-- Banner Status Hari Aktif / Libur (Disembunyikan agar tampilan atas tetap bersih) -->
+      <div id="statusHariBanner" style="display:none !important;"></div>
 
-      <!-- 3. ATTENDANCE STATS COUNTER -->
-      <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; font-size:12.5px;">
+      <!-- 3. ATTENDANCE STATS COUNTER (RINGKAS) -->
+      <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; font-size:11.5px;">
         <span class="badge badge-status-hadir-setor" id="countHadirSetor">Hadir & Setor: 0</span>
         <span class="badge badge-status-hadir-nosetor" id="countHadirNoSetor">Hadir Belum Setor: 0</span>
         <span class="badge badge-status-izin" id="countIzin">Izin: 0</span>
@@ -892,6 +882,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-3pages"></script>
+  <script src="ustadz.js?v=20261208-ultraclean"></script>
 </body>
 </html>

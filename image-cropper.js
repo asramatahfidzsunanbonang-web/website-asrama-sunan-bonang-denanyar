@@ -37,35 +37,35 @@
     if (document.getElementById('modalImageCropper')) return;
 
     const modalHtml = `
-      <div id="modalImageCropper" class="img-cropper-overlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
-        <div class="img-cropper-box" style="background:#0f172a; border:1px solid #334155; border-radius:18px; width:100%; max-width:670px; overflow:hidden; box-shadow:0 25px 60px -15px rgba(0,0,0,0.7); display:flex; flex-direction:column; color:#f8fafc; font-family:system-ui,-apple-system,sans-serif;">
+      <div id="modalImageCropper" class="img-cropper-overlay" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); z-index:99999; align-items:center; justify-content:center; padding:10px; overflow:hidden;">
+        <div class="img-cropper-box" style="background:#0f172a; border:1px solid #334155; border-radius:16px; width:100%; max-width:670px; max-height:94dvh; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; box-shadow:0 25px 60px -15px rgba(0,0,0,0.7); display:flex; flex-direction:column; color:#f8fafc; font-family:system-ui,-apple-system,sans-serif;">
           
           <!-- Header -->
-          <div style="padding:16px 20px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:#1e293b;">
+          <div style="padding:12px 16px; border-bottom:1px solid #1e293b; display:flex; justify-content:space-between; align-items:center; background:#1e293b; flex-shrink:0;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:20px;">✂️</span>
               <div>
-                <h3 id="imgCropperTitle" style="font-size:15px; font-weight:800; color:#fff; margin:0; line-height:1.2;">Sesuaikan & Potong Foto</h3>
-                <p style="font-size:11.5px; color:#94a3b8; margin:2px 0 0 0;">Geser & atur framing foto sebelum disimpan</p>
+                <h3 id="imgCropperTitle" style="font-size:14.5px; font-weight:800; color:#fff; margin:0; line-height:1.2;">Sesuaikan & Potong Foto</h3>
+                <p style="font-size:11px; color:#94a3b8; margin:2px 0 0 0;">Geser & atur framing foto sebelum disimpan</p>
               </div>
             </div>
             <button type="button" onclick="closeImageCropper()" style="background:none; border:none; color:#94a3b8; font-size:24px; cursor:pointer; line-height:1; padding:4px 8px; border-radius:6px;" title="Tutup">&times;</button>
           </div>
 
           <!-- Ratio Toolbar -->
-          <div style="display:flex; gap:6px; padding:10px 20px; background:#111827; border-bottom:1px solid #1f2937; overflow-x:auto; align-items:center;">
-            <span style="font-size:11.5px; font-weight:700; color:#94a3b8; margin-right:4px; white-space:nowrap;">Pilihan Rasio:</span>
-            <button type="button" class="img-ratio-btn" data-ratio="16:9" onclick="setImageCropperRatio('16:9')" style="font-size:11.5px; padding:4px 10px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700;">16:9 (Banner/Header)</button>
-            <button type="button" class="img-ratio-btn" data-ratio="4:3" onclick="setImageCropperRatio('4:3')" style="font-size:11.5px; padding:4px 10px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700;">4:3 (Foto Standar)</button>
-            <button type="button" class="img-ratio-btn" data-ratio="1:1" onclick="setImageCropperRatio('1:1')" style="font-size:11.5px; padding:4px 10px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700;">1:1 (Persegi/Logo)</button>
-            <button type="button" class="img-ratio-btn" data-ratio="free" onclick="setImageCropperRatio('free')" style="font-size:11.5px; padding:4px 10px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700;">Bebas (Penuh)</button>
+          <div style="display:flex; gap:6px; padding:8px 14px; background:#111827; border-bottom:1px solid #1f2937; overflow-x:auto; align-items:center; flex-shrink:0;">
+            <span style="font-size:11px; font-weight:700; color:#94a3b8; margin-right:4px; white-space:nowrap;">Rasio:</span>
+            <button type="button" class="img-ratio-btn" data-ratio="16:9" onclick="setImageCropperRatio('16:9')" style="font-size:11px; padding:4px 9px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700; white-space:nowrap;">16:9</button>
+            <button type="button" class="img-ratio-btn" data-ratio="4:3" onclick="setImageCropperRatio('4:3')" style="font-size:11px; padding:4px 9px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700; white-space:nowrap;">4:3</button>
+            <button type="button" class="img-ratio-btn" data-ratio="1:1" onclick="setImageCropperRatio('1:1')" style="font-size:11px; padding:4px 9px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700; white-space:nowrap;">1:1</button>
+            <button type="button" class="img-ratio-btn" data-ratio="free" onclick="setImageCropperRatio('free')" style="font-size:11px; padding:4px 9px; border-radius:6px; border:1px solid #374151; background:#1f2937; color:#e5e7eb; cursor:pointer; font-weight:700; white-space:nowrap;">Bebas</button>
           </div>
 
           <!-- Canvas Interactive Workspace -->
-          <div style="position:relative; width:100%; height:370px; background:#020617; display:flex; align-items:center; justify-content:center; overflow:hidden; user-select:none; cursor:grab;" id="imgCropperCanvasWrap">
-            <canvas id="imgCropperCanvas" width="620" height="370" style="display:block; max-width:100%; height:auto;"></canvas>
-            <div id="imgCropperHint" style="position:absolute; bottom:12px; left:16px; background:rgba(0,0,0,0.65); color:#cbd5e1; font-size:11px; padding:3px 10px; border-radius:999px; pointer-events:none; border:1px solid rgba(255,255,255,0.1);">
-              👆 Geser mouse/jari untuk memindahkan • Scroll/slider untuk zoom
+          <div style="position:relative; width:100%; height:clamp(200px, 38dvh, 350px); background:#020617; display:flex; align-items:center; justify-content:center; overflow:hidden; user-select:none; cursor:grab; flex-shrink:0;" id="imgCropperCanvasWrap">
+            <canvas id="imgCropperCanvas" width="620" height="370" style="display:block; max-width:100%; max-height:100%; height:auto; width:auto;"></canvas>
+            <div id="imgCropperHint" style="position:absolute; bottom:8px; left:12px; background:rgba(0,0,0,0.65); color:#cbd5e1; font-size:10.5px; padding:3px 9px; border-radius:999px; pointer-events:none; border:1px solid rgba(255,255,255,0.1);">
+              👆 Geser jari/mouse • Slider untuk zoom
             </div>
           </div>
 

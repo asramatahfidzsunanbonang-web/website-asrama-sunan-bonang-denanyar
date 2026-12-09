@@ -13776,6 +13776,76 @@ function renderWebArticlesTable() {
   }
 }
 
+function selectAdminArticleCategory(cat) {
+  const val = cat || 'Berita Pondok';
+  const hiddenEl = document.getElementById('adminArticleCategory');
+  if (hiddenEl) hiddenEl.value = val;
+
+  document.querySelectorAll('#adminArticleCategoryPills .art-cat-pill').forEach(btn => {
+    const isSel = btn.getAttribute('data-cat') === val;
+    btn.classList.toggle('active', isSel);
+    btn.style.borderColor = isSel ? '#7c3aed' : '#cbd5e1';
+    btn.style.background = isSel ? '#f5f3ff' : '#ffffff';
+    btn.style.color = isSel ? '#6d28d9' : '#334155';
+    btn.style.fontWeight = isSel ? '700' : '600';
+  });
+}
+window.selectAdminArticleCategory = selectAdminArticleCategory;
+
+function setAdminArticlePreviewUI(base64Str, statusText = '') {
+  const b64 = document.getElementById('adminArticleImgBase64');
+  const prev = document.getElementById('adminArticleImgPreview');
+  const prevWrap = document.getElementById('adminArticleImgPreviewWrap');
+  const statusEl = document.getElementById('adminArticleImgStatus');
+  const btnText = document.getElementById('adminArticleImgBtnText');
+
+  if (b64) b64.value = base64Str || '';
+  if (base64Str) {
+    if (prev) prev.src = base64Str;
+    if (prevWrap) prevWrap.style.display = 'block';
+    if (btnText) btnText.textContent = 'Ganti Foto Sampul';
+    if (statusEl) {
+      statusEl.textContent = statusText || '✓ Foto sampul siap dipublikasikan';
+      statusEl.style.color = '#047857';
+      statusEl.style.display = 'block';
+    }
+  } else {
+    if (prev) prev.src = '';
+    if (prevWrap) prevWrap.style.display = 'none';
+    if (btnText) btnText.textContent = 'Pilih Foto dari Galeri / Kamera';
+    if (statusEl) {
+      statusEl.textContent = '';
+      statusEl.style.display = 'none';
+    }
+  }
+}
+
+function hapusFotoArtikelAdmin() {
+  const fileInp = document.getElementById('adminArticleImgInput');
+  if (fileInp) fileInp.value = '';
+  setAdminArticlePreviewUI('');
+}
+window.hapusFotoArtikelAdmin = hapusFotoArtikelAdmin;
+
+function bukaCropperArtikelAdmin() {
+  const currentImg = document.getElementById('adminArticleImgBase64')?.value || '';
+  if (!currentImg) {
+    showToast("Pilih foto sampul terlebih dahulu.", "warning");
+    return;
+  }
+  if (typeof window.openImageCropper === 'function') {
+    window.openImageCropper({
+      imageSrc: currentImg,
+      aspectRatio: '16:9',
+      title: 'Sesuaikan & Potong Foto Artikel (16:9)',
+      onSave: function(croppedBase64) {
+        setAdminArticlePreviewUI(croppedBase64, '✓ Foto berhasil dipotong & siap dipublikasikan');
+      }
+    });
+  }
+}
+window.bukaCropperArtikelAdmin = bukaCropperArtikelAdmin;
+
 function openModalAdminAddArticle(editId = null) {
   const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
   if (role !== 'ADMIN' && role !== 'PENULIS') {
@@ -13791,13 +13861,11 @@ function openModalAdminAddArticle(editId = null) {
   const btnSubmit = document.getElementById('btnSubmitAdminArticle');
   const dateEl = document.getElementById('adminArticleDate');
   const authorEl = document.getElementById('adminArticleAuthor');
-  const prev = document.getElementById('adminArticleImgPreview');
-  const b64 = document.getElementById('adminArticleImgBase64');
 
   if (idEl) idEl.value = '';
   if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
-  if (prev) { prev.style.display = 'none'; prev.src = ''; }
-  if (b64) b64.value = '';
+  setAdminArticlePreviewUI('');
+  selectAdminArticleCategory('Berita Pondok');
 
   const activeName = sessionStorage.getItem('sitahfidz_active_name') || '';
   if (authorEl && activeName) authorEl.value = activeName;
@@ -13810,14 +13878,13 @@ function openModalAdminAddArticle(editId = null) {
       if (btnSubmit) btnSubmit.textContent = '💾 Simpan Perubahan Artikel';
       const setV = (i, v) => { const el = document.getElementById(i); if (el) el.value = v || ''; };
       setV('adminArticleTitle', art.title);
-      setV('adminArticleCategory', art.category || 'Berita Pondok');
+      selectAdminArticleCategory(art.category || 'Berita Pondok');
       setV('adminArticleAuthor', art.author || activeName);
       setV('adminArticleDate', art.date || new Date().toISOString().split('T')[0]);
       setV('adminArticleSnippet', art.snippet);
       setV('adminArticleContent', art.content);
       if (art.image) {
-        if (b64) b64.value = art.image;
-        if (prev) { prev.src = art.image; prev.style.display = 'block'; }
+        setAdminArticlePreviewUI(art.image, '✓ Foto sampul tersimpan');
       }
     }
   } else {
@@ -13839,37 +13906,62 @@ function closeModalAdminAddArticle() {
 }
 
 function previewAdminArticleImage(event) {
-  const file = event.target.files[0];
+  const input = event.target;
+  const file = input && input.files ? input.files[0] : null;
   if (!file) return;
 
+  const statusEl = document.getElementById('adminArticleImgStatus');
+  if (statusEl) {
+    statusEl.textContent = '⏳ Memproses & mengompres foto...';
+    statusEl.style.color = '#0369a1';
+    statusEl.style.display = 'block';
+  }
+
   const reader = new FileReader();
-  reader.onload = function(e) {
-    if (typeof window.openImageCropper === 'function') {
-      window.openImageCropper({
-        imageSrc: e.target.result,
-        aspectRatio: '16:9',
-        title: 'Sesuaikan & Potong Foto Berita / Artikel (16:9)',
-        onSave: function(croppedBase64) {
-          const b64 = document.getElementById('adminArticleImgBase64');
-          if (b64) b64.value = croppedBase64;
-          const preview = document.getElementById('adminArticleImgPreview');
-          if (preview) {
-            preview.src = croppedBase64;
-            preview.style.display = 'block';
-          }
-        }
-      });
-    } else {
-      const base64 = e.target.result;
-      const b64 = document.getElementById('adminArticleImgBase64');
-      if (b64) b64.value = base64;
-      const preview = document.getElementById('adminArticleImgPreview');
-      if (preview) {
-        preview.src = base64;
-        preview.style.display = 'block';
-      }
+  reader.onerror = function() {
+    if (statusEl) {
+      statusEl.textContent = '⚠️ Gagal membaca file gambar. Coba pilih foto lain (JPG/PNG).';
+      statusEl.style.color = '#dc2626';
     }
-    event.target.value = '';
+    showToast("Gagal membaca file foto. Coba pilih foto JPG/PNG lain.", "error");
+    if (input) input.value = '';
+  };
+
+  reader.onload = function(e) {
+    const rawDataUrl = e.target.result;
+    const img = new Image();
+    img.onerror = function() {
+      // Fallback jika browser tidak bisa decode ke canvas
+      setAdminArticlePreviewUI(rawDataUrl, '✓ Foto siap dipublikasikan');
+      if (input) input.value = '';
+    };
+    img.onload = function() {
+      try {
+        const MAX_W = 1200;
+        const MAX_H = 1200;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > MAX_W || h > MAX_H) {
+          const ratio = Math.min(MAX_W / w, MAX_H / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        const kb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
+        setAdminArticlePreviewUI(compressed, `✓ Foto siap (~${kb} KB) — opsional klik Potong jika ingin atur bingkai`);
+      } catch (err) {
+        setAdminArticlePreviewUI(rawDataUrl, '✓ Foto siap dipublikasikan');
+      }
+      if (input) input.value = '';
+    };
+    img.src = rawDataUrl;
   };
   reader.readAsDataURL(file);
 }

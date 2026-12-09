@@ -5077,8 +5077,8 @@
   </div>
 
   <!-- Modal Tulis / Edit Artikel Website (Khusus Admin Utama & Penulis Artikel) -->
-  <div class="modal-overlay" id="modalAdminAddArticle" onclick="if(event.target===this) closeModalAdminAddArticle()">
-    <div class="modal-box modal-lg">
+  <div class="modal-overlay" id="modalAdminAddArticle">
+    <div class="modal-box modal-lg" onclick="event.stopPropagation()">
       <div class="modal-header">
         <h3 class="modal-title" id="modalAdminArticleTitle">✍️ Publikasikan Artikel / Berita Baru ke Website</h3>
         <button type="button" class="modal-close" onclick="closeModalAdminAddArticle()">&times;</button>
@@ -5086,21 +5086,25 @@
       <form id="formAdminAddArticle" onsubmit="submitAdminNewArticle(event)">
         <div class="modal-body">
           <input type="hidden" id="adminArticleId" value="">
+          <input type="hidden" id="adminArticleCategory" value="Berita Pondok">
+
           <div class="form-group">
             <label class="form-label">Judul Artikel / Berita <span style="color:red;">*</span></label>
             <input type="text" id="adminArticleTitle" class="form-control" required placeholder="Contoh: Kegiatan Khotmil Qur'an Santri...">
           </div>
 
-          <div class="form-row">
-            <div class="form-col form-group">
-              <label class="form-label">Kategori <span style="color:red;">*</span></label>
-              <select id="adminArticleCategory" class="form-control" required>
-                <option value="Berita Pondok">Berita Pondok</option>
-                <option value="Tausiyah & Hikmah">Tausiyah &amp; Hikmah</option>
-                <option value="Pengumuman">Pengumuman</option>
-                <option value="Kegiatan Tahfidz">Kegiatan Tahfidz</option>
-              </select>
+          <!-- Pilih Kategori dengan Tombol Pill (1-Tap Anti-Trobel di HP & PC) -->
+          <div class="form-group">
+            <label class="form-label">Pilih Kategori Artikel <span style="color:red;">*</span></label>
+            <div id="adminArticleCategoryPills" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:8px;">
+              <button type="button" class="art-cat-pill active" data-cat="Berita Pondok" onclick="selectAdminArticleCategory('Berita Pondok')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #7c3aed; background:#f5f3ff; color:#6d28d9; font-size:12.5px; font-weight:700; cursor:pointer; text-align:center;">📰 Berita Pondok</button>
+              <button type="button" class="art-cat-pill" data-cat="Tausiyah & Hikmah" onclick="selectAdminArticleCategory('Tausiyah & Hikmah')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">🕌 Tausiyah &amp; Hikmah</button>
+              <button type="button" class="art-cat-pill" data-cat="Pengumuman" onclick="selectAdminArticleCategory('Pengumuman')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">📢 Pengumuman</button>
+              <button type="button" class="art-cat-pill" data-cat="Kegiatan Tahfidz" onclick="selectAdminArticleCategory('Kegiatan Tahfidz')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">📖 Kegiatan Tahfidz</button>
             </div>
+          </div>
+
+          <div class="form-row">
             <div class="form-col form-group">
               <label class="form-label">Nama Penulis / Redaksi</label>
               <input type="text" id="adminArticleAuthor" class="form-control" placeholder="Humas / Ustadz...">
@@ -5111,11 +5115,24 @@
             </div>
           </div>
 
+          <!-- Upload Foto Sampul Ramah HP (Otomatis Kompres Cepat + Opsional Crop) -->
           <div class="form-group">
             <label class="form-label">Foto Sampul Artikel (Opsional)</label>
-            <input type="file" id="adminArticleImgInput" class="form-control" accept="image/*" onchange="previewAdminArticleImage(event)">
+            <div style="position:relative;">
+              <input type="file" id="adminArticleImgInput" accept="image/*" onchange="previewAdminArticleImage(event)" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none;">
+              <label for="adminArticleImgInput" style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 14px; border-radius:10px; border:1.5px dashed #8b5cf6; background:#faf5ff; color:#6d28d9; font-size:13px; font-weight:700; cursor:pointer; text-align:center; box-sizing:border-box;">
+                <span>📷</span> <span id="adminArticleImgBtnText">Pilih Foto dari Galeri / Kamera</span>
+              </label>
+            </div>
+            <div id="adminArticleImgStatus" style="display:none; font-size:11.5px; color:#047857; font-weight:700; margin-top:6px;"></div>
             <input type="hidden" id="adminArticleImgBase64">
-            <img id="adminArticleImgPreview" src="" alt="Preview" style="display:none; width:100%; max-height:200px; object-fit:cover; border-radius:8px; margin-top:8px;">
+            <div id="adminArticleImgPreviewWrap" style="display:none; margin-top:8px;">
+              <img id="adminArticleImgPreview" src="" alt="Preview" style="display:block; width:100%; max-height:200px; object-fit:cover; border-radius:8px; border:1px solid #e2e8f0;">
+              <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="bukaCropperArtikelAdmin()" style="font-size:11.5px; padding:5px 10px;">✂️ Potong / Atur Foto</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="hapusFotoArtikelAdmin()" style="font-size:11.5px; padding:5px 10px; color:#dc2626; border-color:#fca5a5;">🗑️ Hapus Foto</button>
+              </div>
+            </div>
           </div>
 
           <div class="form-group">
@@ -5308,9 +5325,9 @@
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261209-schools"></script>
-  <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261209-penulis"></script>
+  <script src="firebase-sync.js?v=20261209-artmobile"></script>
+  <script src="image-cropper.js?v=20261209-artmobile"></script>
+  <script src="app.js?v=20261209-artmobile"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

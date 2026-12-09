@@ -490,14 +490,15 @@ function applyCloudDataToLocal(cloudData) {
     }
 
     if (hasChanges) {
-      // Cek apakah admin/ustadz sedang mengetik atau memiliki draft absensi yang belum disimpan
+      // Cek apakah admin/ustadz sedang mengetik, membuka modal form, atau memiliki draft absensi yang belum disimpan
       const isUserTyping = document.activeElement && 
         (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
+      const hasOpenModal = Boolean(document.querySelector('.modal-overlay.active'));
       const hasPendingDraft = (typeof window.hasPendingAbsensiDraft === 'function') && window.hasPendingAbsensiDraft();
       const prevScrollY = window.scrollY;
 
-      // 1. Update Admin Panel jika sedang terbuka (jangan ganggu jika sedang mengetik / mengisi draft absensi)
-      if (typeof initStorage === 'function' && typeof renderAll === 'function' && !isUserTyping && !hasPendingDraft) {
+      // 1. Update Admin Panel jika sedang terbuka (jangan ganggu jika sedang mengetik / buka modal / mengisi draft absensi)
+      if (typeof initStorage === 'function' && typeof renderAll === 'function' && !isUserTyping && !hasOpenModal && !hasPendingDraft) {
         initStorage();
         renderAll();
         if (typeof initHeader === 'function') initHeader();

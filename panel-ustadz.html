@@ -803,11 +803,14 @@
               </div>
               <div class="form-col form-group" style="flex:1;">
                 <label class="form-label">Juz</label>
-                <select id="formSetoranJuz" class="form-control">
+                <select id="formSetoranJuz" class="form-control" onchange="updateUstadzSetoranTasmiPutriBanner()">
                   <!-- Dynamic -->
                 </select>
               </div>
             </div>
+
+            <!-- Info / Peringatan Tasmi' Golongan Khusus Santri Putri -->
+            <div id="ustadzSetoranTasmiPutriBox" style="display:none; margin-bottom:12px;"></div>
 
             <div class="form-row">
               <div class="form-col form-group">
@@ -892,6 +895,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v1"></script>
-  <script src="ustadz.js?v=20261208-1flow"></script>
+  <script src="ustadz.js?v=20261209-tasmigolongan"></script>
 </body>
 </html>

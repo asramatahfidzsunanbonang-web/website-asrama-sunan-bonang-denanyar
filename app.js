@@ -795,6 +795,7 @@ function switchTab(tabId) {
   if (tabId === 'ujian') {
     renderUjianBinnadzorTable();
     renderUjianTahfidzTable();
+    renderTasmiGolonganPutri();
   }
   if (tabId === 'wisuda') renderWisudaTables();
   if (tabId === 'mutabaah') renderMutabaahTab();
@@ -939,6 +940,7 @@ function renderAll() {
   renderSantriTable();
   renderUjianBinnadzorTable();
   renderUjianTahfidzTable();
+  renderTasmiGolonganPutri();
   renderPelanggaranTable();
   renderPerizinanTable();
   renderRekapKeamanan();
@@ -3882,17 +3884,27 @@ function onSantriSetoranChange() {
     });
 
     // If santri has last recited juz
-    const lastJuz = santri.tahfidzProgress?.totalJuzHafal ? Math.min(30, Math.floor(santri.tahfidzProgress.totalJuzHafal) + 1) : 1;
-    document.getElementById('formSetoranJuz').value = lastJuz;
-    populateSurahDropdown(lastJuz);
+    const tp = santri.tahfidzProgress || {};
+    const evalPutri = evaluateTasmiGolonganPutri(santri);
+    let defaultJuz = tp.totalJuzHafal ? Math.min(30, Math.floor(tp.totalJuzHafal) + 1) : 1;
+    if (evalPutri.applies && evalPutri.pending1JuzList.length > 0) {
+      // Arahkan otomatis ke juz yang sedang dihafal (belum tasmi' 1 juz) agar tidak salah pilih juz baru
+      defaultJuz = evalPutri.pending1JuzList[evalPutri.pending1JuzList.length - 1];
+    } else if (evalPutri.applies && !evalPutri.canAddNewJuz && evalPutri.juzZiyadahList.length > 0) {
+      defaultJuz = evalPutri.juzZiyadahList[evalPutri.juzZiyadahList.length - 1];
+    }
+    document.getElementById('formSetoranJuz').value = defaultJuz;
+    populateSurahDropdown(defaultJuz);
     syncAdminSetoranMode(false);
   }
+  updateAdminSetoranTasmiPutriBanner();
 }
 
 function onJenisSetoranChange() {
   const jenis = document.getElementById('formSetoranJenis').value;
   if (jenis === 'Bacaan Jilid (Kelas E)') {
     syncAdminSetoranMode(true);
+    updateAdminSetoranTasmiPutriBanner();
     return;
   }
   syncAdminSetoranMode(false);
@@ -3906,11 +3918,13 @@ function onJenisSetoranChange() {
     document.getElementById('formSetoranJuz').value = 28;
     populateSurahDropdown(28);
   }
+  updateAdminSetoranTasmiPutriBanner();
 }
 
 function onJuzChange() {
   const juz = document.getElementById('formSetoranJuz').value;
   populateSurahDropdown(juz);
+  updateAdminSetoranTasmiPutriBanner();
 }
 
 function onSuratChange() {
@@ -3971,6 +3985,16 @@ function simpanFormSetoran(e) {
     absKetText = `Setor ${jilidVal} Hlm ${halamanJilid}`;
   } else {
     const juz = Number(document.getElementById('formSetoranJuz').value);
+    // Cek aturan Ujian Tasmi' Golongan Khusus Santri Putri (1 Juz & 5 Juz) saat menambah Ziyadah juz baru
+    if (!id && jenis === 'Ziyadah') {
+      const gate = checkTasmiGolonganPutriForZiyadah(santri, juz);
+      if (!gate.allowed) {
+        updateAdminSetoranTasmiPutriBanner();
+        alert(`🔒 Belum Boleh Menambah Juz Baru (${santri.nama})\n\n${gate.message}\n\nSilakan catat kelulusan Ujian Tasmi' Golongan terlebih dahulu di menu Ujian → Tasmi' Golongan Putri, atau pilih Muraja'ah / lanjutkan juz aktif saat ini.`);
+        showToast(gate.shortMessage || gate.message, "warning");
+        return;
+      }
+    }
     const suratNo = Number(document.getElementById('formSetoranSurat').value);
     const surah = QURAN_SURAHS.find(s => s.no === suratNo);
     const suratNama = surah ? surah.latin : "";
@@ -5410,20 +5434,39 @@ function eksekusiKenaikanKelasSerentak() {
 function switchSubTabUjian(mode) {
   const viewBnz = document.getElementById('viewUjianBinnadzor');
   const viewThf = document.getElementById('viewUjianTahfidz');
+  const viewGol = document.getElementById('viewUjianTasmiGolonganPutri');
   const btnBnz = document.getElementById('subTabBtnUjianBinnadzor');
   const btnThf = document.getElementById('subTabBtnUjianTahfidz');
+  const btnGol = document.getElementById('subTabBtnUjianGolonganPutri');
+
+  if (viewBnz) viewBnz.style.display = 'none';
+  if (viewThf) viewThf.style.display = 'none';
+  if (viewGol) viewGol.style.display = 'none';
+  if (btnBnz) btnBnz.className = 'btn btn-sm btn-secondary';
+  if (btnThf) btnThf.className = 'btn btn-sm btn-secondary';
+  if (btnGol) {
+    btnGol.className = 'btn btn-sm btn-secondary';
+    btnGol.style.background = '';
+    btnGol.style.borderColor = '';
+    btnGol.style.color = '';
+  }
 
   if (mode === 'tahfidz') {
-    if (viewBnz) viewBnz.style.display = 'none';
     if (viewThf) viewThf.style.display = 'block';
-    if (btnBnz) btnBnz.className = 'btn btn-sm btn-secondary';
     if (btnThf) btnThf.className = 'btn btn-sm btn-primary';
     renderUjianTahfidzTable();
+  } else if (mode === 'golongan-putri') {
+    if (viewGol) viewGol.style.display = 'block';
+    if (btnGol) {
+      btnGol.className = 'btn btn-sm btn-primary';
+      btnGol.style.background = '#be185d';
+      btnGol.style.borderColor = '#be185d';
+      btnGol.style.color = '#ffffff';
+    }
+    renderTasmiGolonganPutri();
   } else {
     if (viewBnz) viewBnz.style.display = 'block';
-    if (viewThf) viewThf.style.display = 'none';
     if (btnBnz) btnBnz.className = 'btn btn-sm btn-primary';
-    if (btnThf) btnThf.className = 'btn btn-sm btn-secondary';
     renderUjianBinnadzorTable();
   }
 }
@@ -5590,7 +5633,7 @@ function renderUjianTahfidzTable() {
   }
 
   tbody.innerHTML = '';
-  const list = (AppState.ujianSemester || []).filter(u => u.program === 'Tahfidz');
+  const list = (AppState.ujianSemester || []).filter(u => u.program === 'Tahfidz' && u.kategoriUjian !== 'tasmi-golongan-putri');
 
   const filtered = list.filter(u => {
     if (genderFilter && getSantriGender(u.santriId || u) !== genderFilter) return false;
@@ -5648,6 +5691,733 @@ function renderUjianTahfidzTable() {
   });
 
   updateSelectedUjianTahfidzUI();
+}
+
+// ================= UJIAN TASMI' GOLONGAN KHUSUS SANTRI PUTRI (1 JUZ & 5 JUZ) =================
+let currentModeTasmiGolonganPutri = 'status';
+
+function evaluateTasmiGolonganPutri(santri) {
+  const empty = {
+    applies: false,
+    juzZiyadahList: [],
+    passed1Juz: [],
+    passed5Juz: [],
+    pending1JuzList: [],
+    pending5JuzList: [],
+    pending5JuzForNext: [],
+    totalJuz: 0,
+    canAddNewJuz: true,
+    statusCode: 'ready',
+    nextRequired: null
+  };
+  if (!santri || santri.program !== 'Tahfidz' || getSantriGender(santri) !== 'P') {
+    return empty;
+  }
+
+  const tp = santri.tahfidzProgress || {};
+  const toUniqueJuz = (arr) => Array.from(new Set(
+    (Array.isArray(arr) ? arr : [])
+      .map(n => parseInt(n, 10))
+      .filter(n => !isNaN(n) && n >= 1 && n <= 30)
+  )).sort((a, b) => a - b);
+
+  const juzZiyadahList = toUniqueJuz(tp.juzZiyadahList);
+  // Juz Mutqin bawaan (misal Juz 28-30 dari Wisuda Binnadzor) ikut terhitung sudah lolos 1 Juz
+  const passed1Juz = toUniqueJuz([...(tp.tasmiGolongan1Juz || []), ...(tp.juzMutqinList || [])]);
+  const passed5Juz = Array.from(new Set(
+    (Array.isArray(tp.tasmiGolongan5Juz) ? tp.tasmiGolongan5Juz : [])
+      .map(n => parseInt(n, 10))
+      .filter(n => [5, 10, 15, 20, 25, 30].includes(n))
+  )).sort((a, b) => a - b);
+
+  const passed1Set = new Set(passed1Juz);
+  const pending1JuzList = juzZiyadahList.filter(j => !passed1Set.has(j));
+
+  const totalJuz = Math.max(juzZiyadahList.length, parseInt(tp.totalJuzHafal, 10) || 0);
+  const milestones5 = [5, 10, 15, 20, 25, 30];
+  const pending5JuzList = milestones5.filter(m => totalJuz >= m && !passed5Juz.includes(m));
+  const pending5JuzForNext = [5, 10, 15, 20, 25].filter(m => totalJuz >= m && !passed5Juz.includes(m));
+
+  const canAddNewJuz = pending1JuzList.length === 0 && pending5JuzForNext.length === 0;
+
+  let statusCode = 'ready';
+  let nextRequired = null;
+  if (pending1JuzList.length > 0) {
+    statusCode = 'pending-1';
+    nextRequired = {
+      golongan: '1 Juz',
+      target: pending1JuzList[0],
+      label: `Golongan 1 Juz (Juz ${pending1JuzList[0]})`
+    };
+  } else if (pending5JuzList.length > 0) {
+    statusCode = 'pending-5';
+    nextRequired = {
+      golongan: '5 Juz',
+      target: pending5JuzList[0],
+      label: `Golongan 5 Juz (Tahap ${pending5JuzList[0]} Juz)`
+    };
+  }
+
+  return {
+    applies: true,
+    juzZiyadahList,
+    passed1Juz,
+    passed5Juz,
+    pending1JuzList,
+    pending5JuzList,
+    pending5JuzForNext,
+    totalJuz,
+    canAddNewJuz,
+    statusCode,
+    nextRequired
+  };
+}
+
+function checkTasmiGolonganPutriForZiyadah(santri, targetJuz) {
+  const info = evaluateTasmiGolonganPutri(santri);
+  const juzNo = parseInt(targetJuz, 10);
+  if (!info.applies || isNaN(juzNo) || juzNo < 1 || juzNo > 30) {
+    return { allowed: true, info };
+  }
+  // Juz yang sedang dihafal (sudah ada di juzZiyadahList) boleh terus disetorkan Ziyadah
+  if (info.juzZiyadahList.includes(juzNo)) {
+    return { allowed: true, info, reason: 'Juz aktif yang sedang dihafal' };
+  }
+  // Akan menambah JUZ BARU -> wajib lulus Tasmi' Golongan 1 Juz dulu
+  if (info.pending1JuzList.length > 0) {
+    const jPending = info.pending1JuzList.join(', ');
+    return {
+      allowed: false,
+      type: '1 Juz',
+      target: info.pending1JuzList[0],
+      info,
+      shortMessage: `Wajib lulus Tasmi' Golongan 1 Juz (Juz ${jPending}) sebelum naik ke Juz ${juzNo}.`,
+      message: `Untuk Santri Putri, sebelum menambah Juz baru (Juz ${juzNo}), ananda wajib lulus Ujian Tasmi' Golongan 1 Juz untuk Juz ${jPending} terlebih dahulu.`
+    };
+  }
+  // Sudah mencapai kelipatan 5 Juz (5, 10, 15, 20, 25) -> wajib lulus Tasmi' Golongan 5 Juz dulu
+  if (info.pending5JuzForNext.length > 0) {
+    const m5 = info.pending5JuzForNext[0];
+    return {
+      allowed: false,
+      type: '5 Juz',
+      target: m5,
+      info,
+      shortMessage: `Wajib lulus Tasmi' Golongan 5 Juz (Tahap ${m5} Juz) sebelum lanjut ke Juz ${juzNo}.`,
+      message: `Ananda telah mencapai ${info.totalJuz} Juz. Untuk Santri Putri, wajib lulus Ujian Tasmi' Golongan 5 Juz (Tahap ${m5} Juz) terlebih dahulu sebelum lanjut menambah Juz ${juzNo}.`
+    };
+  }
+  return { allowed: true, info };
+}
+
+function updateAdminSetoranTasmiPutriBanner() {
+  const box = document.getElementById('adminSetoranTasmiPutriBox');
+  if (!box) return;
+  const santriId = document.getElementById('formSetoranSantri')?.value;
+  const jenis = document.getElementById('formSetoranJenis')?.value || '';
+  const juz = parseInt(document.getElementById('formSetoranJuz')?.value, 10);
+  const santri = (AppState.santri || []).find(s => s.id === santriId);
+  const info = evaluateTasmiGolonganPutri(santri);
+
+  if (!info.applies) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+
+  const gate = jenis === 'Ziyadah' ? checkTasmiGolonganPutriForZiyadah(santri, juz) : { allowed: true, info };
+  if (!gate.allowed) {
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#fff1f2; border:1.5px solid #fda4af; border-radius:10px; padding:10px 12px; font-size:12px; color:#9f1239; line-height:1.45;">
+        <div style="font-weight:800; margin-bottom:4px;">🔒 Belum Boleh Menambah Juz ${juz} (Tasmi' Golongan Putri)</div>
+        <div>${escapeHtml(gate.message)}</div>
+        <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-primary" style="background:#be185d; border-color:#be185d; font-size:11.5px; padding:4px 10px;" onclick="bukaTasmiGolonganDariSetoran('${santri.id}', '${gate.type}', ${gate.target})">
+            🎓 Catat Lulus Tasmi' ${gate.type === '5 Juz' ? 'Golongan 5 Juz (' + gate.target + 'J)' : '1 Juz (Juz ' + gate.target + ')'}
+          </button>
+        </div>
+      </div>
+    `;
+  } else if (info.nextRequired) {
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:10px; padding:9px 12px; font-size:12px; color:#831843; line-height:1.45;">
+        <strong>🧕 Info Tasmi' Golongan Putri:</strong> Total <strong>${info.totalJuz} Juz</strong> • Wajib <strong>${escapeHtml(info.nextRequired.label)}</strong> sebelum naik ke juz baru. (Setoran juz aktif &amp; Muraja'ah tetap diperbolehkan).
+      </div>
+    `;
+  } else {
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:8px 12px; font-size:12px; color:#065f46;">
+        ✅ <strong>Tasmi' Golongan Putri Tuntas</strong> (${info.passed1Juz.length} Juz lulus 1J${info.passed5Juz.length ? ' • Golongan 5J: ' + info.passed5Juz.map(m => m + 'J').join(', ') : ''}) — Boleh menambah juz baru.
+      </div>
+    `;
+  }
+}
+
+function bukaTasmiGolonganDariSetoran(santriId, golonganTipe, targetVal) {
+  closeModalSetoran();
+  openModalTasmiGolonganPutri(null, santriId, golonganTipe, targetVal);
+}
+
+function switchModeTasmiGolonganPutri(mode) {
+  currentModeTasmiGolonganPutri = mode === 'riwayat' ? 'riwayat' : 'status';
+  const pStatus = document.getElementById('panelGolonganPutriStatus');
+  const pRiwayat = document.getElementById('panelGolonganPutriRiwayat');
+  const bStatus = document.getElementById('btnModeGolonganStatus');
+  const bRiwayat = document.getElementById('btnModeGolonganRiwayat');
+  if (pStatus) pStatus.style.display = currentModeTasmiGolonganPutri === 'status' ? 'block' : 'none';
+  if (pRiwayat) pRiwayat.style.display = currentModeTasmiGolonganPutri === 'riwayat' ? 'block' : 'none';
+  if (bStatus) bStatus.className = 'btn btn-sm ' + (currentModeTasmiGolonganPutri === 'status' ? 'btn-primary' : 'btn-secondary');
+  if (bRiwayat) bRiwayat.className = 'btn btn-sm ' + (currentModeTasmiGolonganPutri === 'riwayat' ? 'btn-primary' : 'btn-secondary');
+  renderTasmiGolonganPutri();
+}
+
+function renderTasmiGolonganPutri() {
+  const putriTahfidz = (AppState.santri || []).filter(s => s.program === 'Tahfidz' && getSantriGender(s) === 'P');
+
+  // Hitung jumlah santri putri yang sedang menunggu Tasmi' Golongan 1 Juz / 5 Juz untuk badge tab
+  const pendingCount = putriTahfidz.filter(s => evaluateTasmiGolonganPutri(s).statusCode !== 'ready').length;
+  const badgePending = document.getElementById('badgeTasmiGolonganPending');
+  if (badgePending) badgePending.textContent = pendingCount;
+
+  // Populate dropdown Halaqah Putri
+  const selHal = document.getElementById('golonganPutriFilterHalaqah');
+  if (selHal) {
+    const prev = selHal.value;
+    const halSet = Array.from(new Set(putriTahfidz.map(s => s.halaqah || 'Belum Ada Halaqah'))).sort((a, b) => a.localeCompare(b, 'id'));
+    selHal.innerHTML = `<option value="">🏫 Semua Halaqah Putri (${putriTahfidz.length})</option>` +
+      halSet.map(h => `<option value="${escapeHtml(h)}">🏫 ${escapeHtml(h)}</option>`).join('');
+    if (prev && halSet.includes(prev)) selHal.value = prev;
+  }
+
+  // 1. Render Tabel Status Santri Putri
+  const tbodyStatus = document.getElementById('tableTasmiGolonganStatusBody');
+  if (tbodyStatus) {
+    const search = (document.getElementById('golonganPutriSearch')?.value || '').toLowerCase().trim();
+    const filterHal = document.getElementById('golonganPutriFilterHalaqah')?.value || '';
+    const filterStat = document.getElementById('golonganPutriFilterStatus')?.value || '';
+
+    const rows = putriTahfidz.map(s => ({ santri: s, info: evaluateTasmiGolonganPutri(s) }))
+      .filter(({ santri, info }) => {
+        if (filterHal && (santri.halaqah || 'Belum Ada Halaqah') !== filterHal) return false;
+        if (filterStat && info.statusCode !== filterStat) return false;
+        if (search) {
+          const hay = `${santri.nama || ''} ${santri.nis || ''} ${santri.halaqah || ''}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const rank = c => c === 'pending-5' ? 0 : (c === 'pending-1' ? 1 : 2);
+        const rDiff = rank(a.info.statusCode) - rank(b.info.statusCode);
+        if (rDiff !== 0) return rDiff;
+        return String(a.santri.nama || '').localeCompare(String(b.santri.nama || ''), 'id');
+      });
+
+    tbodyStatus.innerHTML = '';
+    if (rows.length === 0) {
+      tbodyStatus.innerHTML = `<tr><td colspan="8" class="empty-state">Tidak ada Santri Putri Tahfidz yang sesuai filter.</td></tr>`;
+    } else {
+      rows.forEach(({ santri, info }, idx) => {
+        const chips5 = [5, 10, 15, 20, 25, 30].map(m => {
+          const passed = info.passed5Juz.includes(m);
+          const pending = info.pending5JuzList.includes(m);
+          if (passed) return `<span class="badge" style="background:#dcfce7; color:#15803d; font-size:10.5px; padding:2px 6px;">✓ ${m}J</span>`;
+          if (pending) return `<span class="badge" style="background:#fef3c7; color:#b45309; font-size:10.5px; padding:2px 6px; border:1px solid #f59e0b;">⏳ ${m}J</span>`;
+          return `<span style="color:#cbd5e1; font-size:10.5px;">${m}J</span>`;
+        }).join(' ');
+
+        const pending1Text = info.pending1JuzList.length > 0
+          ? `<div style="font-size:11px; color:#be185d; font-weight:700; margin-top:2px;">Belum Tasmi' 1J: Juz ${info.pending1JuzList.join(', ')}</div>`
+          : `<div style="font-size:11px; color:#15803d;">Semua juz aktif sudah lulus 1J</div>`;
+
+        let statusHtml = '';
+        let actionHtml = '';
+        if (info.statusCode === 'pending-1') {
+          const tJuz = info.pending1JuzList[0];
+          statusHtml = `<span class="badge" style="background:#fff1f2; color:#be185d; font-weight:700; border:1px solid #fecdd3;">🔒 Wajib Tasmi' 1 Juz (Juz ${tJuz})</span>`;
+          actionHtml = `
+            <button type="button" class="btn btn-primary btn-sm" style="background:#be185d; border-color:#be185d; font-size:11.5px; padding:5px 9px;" onclick="openModalTasmiGolonganPutri(null, '${santri.id}', '1 Juz', ${tJuz})">
+              🎓 Uji 1 Juz (J${tJuz})
+            </button>
+          `;
+        } else if (info.statusCode === 'pending-5') {
+          const m5 = info.pending5JuzList[0];
+          statusHtml = `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700; border:1px solid #fcd34d;">🏆 Wajib Tasmi' 5 Juz (${m5} Juz)</span>`;
+          actionHtml = `
+            <button type="button" class="btn btn-gold btn-sm" style="font-size:11.5px; padding:5px 9px;" onclick="openModalTasmiGolonganPutri(null, '${santri.id}', '5 Juz', ${m5})">
+              🏆 Uji 5 Juz (${m5}J)
+            </button>
+          `;
+        } else {
+          statusHtml = `<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">✅ Boleh Tambah Juz Baru</span>`;
+          actionHtml = `
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size:11.5px; padding:5px 9px;" onclick="openModalTasmiGolonganPutri(null, '${santri.id}', '1 Juz')">
+              ➕ Catat Tasmi'
+            </button>
+          `;
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>
+            <strong>${escapeHtml(santri.nama)}</strong>
+            <div style="font-size:11px; color:#64748b;">NIS: ${escapeHtml(santri.nis || '-')}</div>
+          </td>
+          <td><span class="badge" style="background:#fdf2f8; color:#9d174d; font-size:11.5px;">${escapeHtml(santri.halaqah || '-')}</span></td>
+          <td style="text-align:center;"><strong style="color:#065f46; font-size:13.5px;">${info.totalJuz} / 30</strong></td>
+          <td>
+            <div style="font-size:12px; font-weight:700; color:#0f172a;">${info.passed1Juz.length} Juz Lulus</div>
+            ${pending1Text}
+          </td>
+          <td><div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">${chips5}</div></td>
+          <td>${statusHtml}</td>
+          <td style="text-align:center;">${actionHtml}</td>
+        `;
+        tbodyStatus.appendChild(tr);
+      });
+    }
+  }
+
+  // 2. Render Tabel Riwayat Ujian Tasmi' Golongan Putri
+  const tbodyRiwayat = document.getElementById('tableTasmiGolonganRiwayatBody');
+  if (tbodyRiwayat) {
+    const rSearch = (document.getElementById('golonganRiwayatSearch')?.value || '').toLowerCase().trim();
+    const rTipe = document.getElementById('golonganRiwayatFilterTipe')?.value || '';
+    const rStat = document.getElementById('golonganRiwayatFilterStatus')?.value || '';
+
+    const riwayat = (AppState.ujianSemester || [])
+      .filter(u => u && u.kategoriUjian === 'tasmi-golongan-putri')
+      .filter(u => {
+        if (rTipe && u.golonganTipe !== rTipe) return false;
+        if (rStat && (u.statusKelulusan || 'Lulus') !== rStat) return false;
+        if (rSearch) {
+          const hay = `${u.santriNama || ''} ${u.nis || ''} ${u.halaqah || ''} ${u.penguji || ''} ${u.juzDiuji || ''}`.toLowerCase();
+          if (!hay.includes(rSearch)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+
+    tbodyRiwayat.innerHTML = '';
+    if (riwayat.length === 0) {
+      tbodyRiwayat.innerHTML = `<tr><td colspan="10" class="empty-state">Belum ada riwayat Ujian Tasmi' Golongan Putri (1 Juz / 5 Juz).</td></tr>`;
+    } else {
+      riwayat.forEach((u, idx) => {
+        const is5 = u.golonganTipe === '5 Juz';
+        const isLulus = (u.statusKelulusan || 'Lulus') === 'Lulus';
+        const golBadge = is5
+          ? `<span class="badge" style="background:#fef3c7; color:#92400e; font-weight:700;">🏆 Golongan 5 Juz</span>`
+          : `<span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:700;">📘 Golongan 1 Juz</span>`;
+        const statBadge = isLulus
+          ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">✅ Lulus</span>`
+          : `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">⏳ Mengulang</span>`;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>${formatTanggalIndo(u.tanggal || '')}</td>
+          <td>
+            <strong>${escapeHtml(u.santriNama)}</strong>
+            <div style="font-size:11px; color:#64748b;">NIS: ${escapeHtml(u.nis || '-')}</div>
+          </td>
+          <td><span class="badge" style="background:#fdf2f8; color:#9d174d; font-size:11px;">${escapeHtml(u.halaqah || '-')}</span></td>
+          <td>${golBadge}</td>
+          <td><strong>${escapeHtml(u.juzDiuji || '-')}</strong></td>
+          <td style="text-align:center;">
+            <strong style="font-size:13.5px; color:#0f172a;">${Number(u.nilaiAkhir || 0).toFixed(1)}</strong>
+            <div style="font-size:10.5px; color:#64748b;">${escapeHtml(u.predikat || '-')}</div>
+          </td>
+          <td>${statBadge}</td>
+          <td style="font-size:12px; color:#475569;">
+            <div><strong>${escapeHtml(u.penguji || '-')}</strong></div>
+            <div style="font-size:11px; color:#64748b;">${escapeHtml(u.catatan || '-')}</div>
+          </td>
+          <td style="text-align:center;">
+            <div style="display:flex; gap:4px; justify-content:center;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openModalTasmiGolonganPutri('${u.id}')" title="Edit" style="padding:4px 7px;">✏️</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="cetakBuktiTasmiGolonganPutri('${u.id}')" title="Cetak Bukti Tasmi' Golongan" style="padding:4px 7px;">🖨️</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="hapusTasmiGolonganPutri('${u.id}')" title="Hapus" style="padding:4px 7px; color:var(--danger);">🗑️</button>
+            </div>
+          </td>
+        `;
+        tbodyRiwayat.appendChild(tr);
+      });
+    }
+  }
+}
+
+function openModalTasmiGolonganPutri(examId = null, preSantriId = null, preTipe = null, preTarget = null) {
+  const modal = document.getElementById('modalTasmiGolonganPutri');
+  if (!modal) return;
+
+  const selSantri = document.getElementById('formGolonganSantriId');
+  const putriList = (AppState.santri || [])
+    .filter(s => s.program === 'Tahfidz' && getSantriGender(s) === 'P')
+    .sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+
+  if (selSantri) {
+    if (putriList.length === 0) {
+      selSantri.innerHTML = `<option value="">-- Belum ada Santri Putri di Program Tahfidz --</option>`;
+    } else {
+      selSantri.innerHTML = putriList.map(s => {
+        const info = evaluateTasmiGolonganPutri(s);
+        const tag = info.nextRequired ? ` [Wajib ${info.nextRequired.label}]` : ` [${info.totalJuz} Juz]`;
+        return `<option value="${s.id}">${escapeHtml(s.nama)} (${escapeHtml(s.nis || '-')})${escapeHtml(tag)}</option>`;
+      }).join('');
+    }
+  }
+
+  // Isi opsi Juz 1..30
+  const selTarget1 = document.getElementById('formGolonganTarget1');
+  if (selTarget1) {
+    selTarget1.innerHTML = Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">Juz ${i + 1}</option>`).join('');
+  }
+
+  const form = document.getElementById('formTasmiGolonganPutri');
+  if (form) form.reset();
+
+  document.getElementById('formGolonganId').value = examId || '';
+  document.getElementById('formGolonganTanggal').value = getTodayDateStr();
+  document.getElementById('formGolonganKelancaran').value = 90;
+  document.getElementById('formGolonganTajwid').value = 88;
+  document.getElementById('formGolonganKetahanan').value = 88;
+  document.getElementById('formGolonganStatus').value = 'Lulus';
+
+  if (examId) {
+    const rec = (AppState.ujianSemester || []).find(u => u.id === examId);
+    if (rec) {
+      document.getElementById('modalTasmiGolonganTitle').textContent = `✏️ Edit Tasmi' Golongan (${rec.santriNama})`;
+      if (selSantri) selSantri.value = rec.santriId;
+      document.getElementById('formGolonganTipe').value = rec.golonganTipe === '5 Juz' ? '5 Juz' : '1 Juz';
+      onGolonganTipeChange();
+      if (rec.golonganTipe === '5 Juz') {
+        document.getElementById('formGolonganTarget5').value = String(rec.golonganTarget || 5);
+      } else {
+        document.getElementById('formGolonganTarget1').value = String(rec.golonganTarget || 1);
+      }
+      document.getElementById('formGolonganTanggal').value = rec.tanggal || getTodayDateStr();
+      document.getElementById('formGolonganPenguji').value = rec.penguji || '';
+      document.getElementById('formGolonganKelancaran').value = rec.nilaiKelancaran ?? 90;
+      document.getElementById('formGolonganTajwid').value = rec.nilaiTajwid ?? 88;
+      document.getElementById('formGolonganKetahanan').value = rec.nilaiKetahanan ?? 88;
+      document.getElementById('formGolonganStatus').value = rec.statusKelulusan || 'Lulus';
+      document.getElementById('formGolonganCatatan').value = rec.catatan || '';
+    }
+  } else {
+    document.getElementById('modalTasmiGolonganTitle').textContent = "🧕 Catat Ujian Tasmi' Golongan Putri";
+    if (preSantriId && selSantri) selSantri.value = preSantriId;
+    onGolonganSantriChange(preTipe, preTarget);
+  }
+
+  hitungPreviewNilaiGolongan();
+  modal.classList.add('active');
+}
+
+function closeModalTasmiGolonganPutri() {
+  const modal = document.getElementById('modalTasmiGolonganPutri');
+  if (modal) modal.classList.remove('active');
+}
+
+function onGolonganTipeChange() {
+  const tipe = document.getElementById('formGolonganTipe')?.value || '1 Juz';
+  const w1 = document.getElementById('wrapGolonganTarget1');
+  const w5 = document.getElementById('wrapGolonganTarget5');
+  if (w1) w1.style.display = tipe === '1 Juz' ? 'block' : 'none';
+  if (w5) w5.style.display = tipe === '5 Juz' ? 'block' : 'none';
+}
+
+function onGolonganSantriChange(forceTipe = null, forceTarget = null) {
+  const santriId = document.getElementById('formGolonganSantriId')?.value;
+  const hint = document.getElementById('formGolonganSantriHint');
+  const santri = (AppState.santri || []).find(s => s.id === santriId);
+  if (!santri) {
+    if (hint) hint.textContent = '';
+    return;
+  }
+  const info = evaluateTasmiGolonganPutri(santri);
+  if (hint) {
+    hint.innerHTML = `Total Hafalan: <strong>${info.totalJuz} Juz</strong> • Lulus 1 Juz: <strong>${info.passed1Juz.length} Juz</strong> • Lulus 5 Juz: <strong>${info.passed5Juz.length ? info.passed5Juz.map(m => m + 'J').join(', ') : 'Belum ada'}</strong>`;
+  }
+  const pengujiEl = document.getElementById('formGolonganPenguji');
+  if (pengujiEl && !pengujiEl.value && santri.halaqah) {
+    pengujiEl.value = santri.halaqah;
+  }
+
+  const tipeEl = document.getElementById('formGolonganTipe');
+  const nextTipe = forceTipe || (info.nextRequired ? info.nextRequired.golongan : '1 Juz');
+  if (tipeEl) tipeEl.value = nextTipe;
+  onGolonganTipeChange();
+
+  if (nextTipe === '5 Juz') {
+    const t5 = forceTarget || (info.pending5JuzList[0] || Math.min(30, Math.max(5, Math.ceil((info.totalJuz || 5) / 5) * 5)));
+    const el5 = document.getElementById('formGolonganTarget5');
+    if (el5) el5.value = String(t5);
+  } else {
+    const t1 = forceTarget || (info.pending1JuzList[0] || Math.min(30, (info.totalJuz || 0) + 1));
+    const el1 = document.getElementById('formGolonganTarget1');
+    if (el1) el1.value = String(t1);
+  }
+}
+
+function hitungPreviewNilaiGolongan() {
+  const k = parseFloat(document.getElementById('formGolonganKelancaran')?.value) || 0;
+  const t = parseFloat(document.getElementById('formGolonganTajwid')?.value) || 0;
+  const th = parseFloat(document.getElementById('formGolonganKetahanan')?.value) || 0;
+  const akhir = Number(((k * 0.40) + (t * 0.35) + (th * 0.25)).toFixed(1));
+  let pred = 'Perlu Ulang (D)';
+  let cls = 'nilai-ulang';
+  if (akhir >= 90) { pred = 'Mumtaz (A)'; cls = 'nilai-mumtaz'; }
+  else if (akhir >= 80) { pred = 'Jayyid Jiddan (B+)'; cls = 'nilai-jayyid-jiddan'; }
+  else if (akhir >= 70) { pred = 'Jayyid (B)'; cls = 'nilai-jayyid'; }
+  else if (akhir >= 60) { pred = 'Maqbul (C)'; cls = 'nilai-maqbul'; }
+
+  const elNilai = document.getElementById('previewGolonganNilai');
+  const elPred = document.getElementById('previewGolonganPredikat');
+  if (elNilai) elNilai.textContent = akhir.toFixed(1);
+  if (elPred) {
+    elPred.textContent = pred;
+    elPred.className = 'nilai-chip ' + cls;
+  }
+  return { akhir, pred };
+}
+
+function syncSantriTasmiGolonganArrays(santri) {
+  if (!santri) return;
+  if (!santri.tahfidzProgress) {
+    santri.tahfidzProgress = {
+      totalJuzHafal: 0,
+      juzMutqinList: [],
+      juzZiyadahList: [],
+      tasmiGolongan1Juz: [],
+      tasmiGolongan5Juz: [],
+      terakhirSetor: '',
+      targetJuz: 30
+    };
+  }
+  const tp = santri.tahfidzProgress;
+  if (!Array.isArray(tp.juzZiyadahList)) tp.juzZiyadahList = [];
+  if (!Array.isArray(tp.juzMutqinList)) tp.juzMutqinList = [];
+
+  const lulusRecs = (AppState.ujianSemester || []).filter(
+    u => u && u.kategoriUjian === 'tasmi-golongan-putri' && u.santriId === santri.id && (u.statusKelulusan || 'Lulus') === 'Lulus'
+  );
+
+  const set1 = new Set();
+  const set5 = new Set();
+  lulusRecs.forEach(u => {
+    const tgt = parseInt(u.golonganTarget, 10);
+    if (isNaN(tgt)) return;
+    if (u.golonganTipe === '5 Juz' && [5, 10, 15, 20, 25, 30].includes(tgt)) {
+      set5.add(tgt);
+    } else if (tgt >= 1 && tgt <= 30) {
+      set1.add(tgt);
+      if (!tp.juzZiyadahList.includes(tgt)) tp.juzZiyadahList.push(tgt);
+      if (!tp.juzMutqinList.includes(tgt)) tp.juzMutqinList.push(tgt);
+    }
+  });
+
+  tp.tasmiGolongan1Juz = Array.from(set1).sort((a, b) => a - b);
+  tp.tasmiGolongan5Juz = Array.from(set5).sort((a, b) => a - b);
+  tp.totalJuzHafal = Math.max(tp.totalJuzHafal || 0, tp.juzZiyadahList.length);
+}
+
+function simpanTasmiGolonganPutri(e) {
+  e.preventDefault();
+  const id = document.getElementById('formGolonganId').value;
+  const santriId = document.getElementById('formGolonganSantriId').value;
+  const santri = (AppState.santri || []).find(s => s.id === santriId);
+  if (!santri) {
+    alert("Pilih Santri Putri Tahfidz terlebih dahulu.");
+    return;
+  }
+
+  const golonganTipe = document.getElementById('formGolonganTipe').value === '5 Juz' ? '5 Juz' : '1 Juz';
+  const golonganTarget = golonganTipe === '5 Juz'
+    ? parseInt(document.getElementById('formGolonganTarget5').value, 10)
+    : parseInt(document.getElementById('formGolonganTarget1').value, 10);
+
+  const tanggal = document.getElementById('formGolonganTanggal').value || getTodayDateStr();
+  const penguji = document.getElementById('formGolonganPenguji').value.trim() || santri.halaqah || 'Ustadzah Penguji';
+  const nilaiKelancaran = parseFloat(document.getElementById('formGolonganKelancaran').value) || 0;
+  const nilaiTajwid = parseFloat(document.getElementById('formGolonganTajwid').value) || 0;
+  const nilaiKetahanan = parseFloat(document.getElementById('formGolonganKetahanan').value) || 0;
+  const { akhir, pred } = hitungPreviewNilaiGolongan();
+  const statusKelulusan = document.getElementById('formGolonganStatus').value || 'Lulus';
+  const catatan = document.getElementById('formGolonganCatatan').value.trim();
+  const materiLabel = golonganTipe === '5 Juz'
+    ? `Tasmi' Golongan 5 Juz (Tahap ${golonganTarget} Juz)`
+    : `Tasmi' Golongan 1 Juz (Juz ${golonganTarget})`;
+
+  AppState.ujianSemester = AppState.ujianSemester || [];
+  let obj = id ? AppState.ujianSemester.find(u => u.id === id) : null;
+  if (!obj) {
+    obj = {
+      id: 'TGP-' + Date.now(),
+      kategoriUjian: 'tasmi-golongan-putri',
+      program: 'Tahfidz',
+      santriId: santri.id,
+      santriNama: santri.nama,
+      nis: santri.nis,
+      halaqah: santri.halaqah || '-',
+      golonganTipe: golonganTipe,
+      golonganTarget: golonganTarget,
+      juzDiuji: materiLabel,
+      tanggal: tanggal,
+      nilaiKelancaran: nilaiKelancaran,
+      nilaiTajwid: nilaiTajwid,
+      nilaiKetahanan: nilaiKetahanan,
+      nilaiAkhir: akhir,
+      predikat: pred,
+      statusKelulusan: statusKelulusan,
+      penguji: penguji,
+      catatan: catatan
+    };
+    AppState.ujianSemester.unshift(obj);
+  } else {
+    const oldSantriId = obj.santriId;
+    obj.santriId = santri.id;
+    obj.santriNama = santri.nama;
+    obj.nis = santri.nis;
+    obj.halaqah = santri.halaqah || '-';
+    obj.golonganTipe = golonganTipe;
+    obj.golonganTarget = golonganTarget;
+    obj.juzDiuji = materiLabel;
+    obj.tanggal = tanggal;
+    obj.nilaiKelancaran = nilaiKelancaran;
+    obj.nilaiTajwid = nilaiTajwid;
+    obj.nilaiKetahanan = nilaiKetahanan;
+    obj.nilaiAkhir = akhir;
+    obj.predikat = pred;
+    obj.statusKelulusan = statusKelulusan;
+    obj.penguji = penguji;
+    obj.catatan = catatan;
+    if (oldSantriId && oldSantriId !== santri.id) {
+      const oldS = AppState.santri.find(s => s.id === oldSantriId);
+      if (oldS) syncSantriTasmiGolonganArrays(oldS);
+    }
+  }
+
+  syncSantriTasmiGolonganArrays(santri);
+  saveToStorage();
+  closeModalTasmiGolonganPutri();
+  renderAll();
+  showToast(
+    statusKelulusan === 'Lulus'
+      ? `✅ Alhamdulillah! ${santri.nama} LULUS ${materiLabel} — boleh melanjutkan juz berikutnya.`
+      : `⏳ Hasil ${materiLabel} ananda ${santri.nama} dicatat (Mengulang).`,
+    statusKelulusan === 'Lulus' ? 'success' : 'info'
+  );
+}
+
+function hapusTasmiGolonganPutri(examId) {
+  const rec = (AppState.ujianSemester || []).find(u => u.id === examId);
+  if (!rec) return;
+  if (!confirm(`Hapus catatan ${rec.juzDiuji} milik ${rec.santriNama}?`)) return;
+  AppState.ujianSemester = AppState.ujianSemester.filter(u => u.id !== examId);
+  const santri = (AppState.santri || []).find(s => s.id === rec.santriId);
+  if (santri) {
+    // Jika yang dihapus adalah golongan 1 juz, hapus dari mutqin juga jika sebelumnya ditambahkan oleh tasmi golongan
+    if (rec.golonganTipe === '1 Juz' && santri.tahfidzProgress?.juzMutqinList) {
+      const stillLulus = AppState.ujianSemester.some(u =>
+        u.kategoriUjian === 'tasmi-golongan-putri' &&
+        u.santriId === santri.id &&
+        u.golonganTipe === '1 Juz' &&
+        Number(u.golonganTarget) === Number(rec.golonganTarget) &&
+        (u.statusKelulusan || 'Lulus') === 'Lulus'
+      );
+      if (!stillLulus && ![28, 29, 30].includes(Number(rec.golonganTarget))) {
+        santri.tahfidzProgress.juzMutqinList = santri.tahfidzProgress.juzMutqinList.filter(j => Number(j) !== Number(rec.golonganTarget));
+      }
+    }
+    syncSantriTasmiGolonganArrays(santri);
+  }
+  saveToStorage();
+  renderAll();
+  showToast("Catatan Ujian Tasmi' Golongan Putri berhasil dihapus.", "info");
+}
+
+function cetakBuktiTasmiGolonganPutri(examId) {
+  const u = (AppState.ujianSemester || []).find(item => item.id === examId);
+  if (!u) return;
+  const pName = AppState.settings.namaPondok || DEFAULT_SETTINGS.namaPondok;
+  const pAlamat = AppState.settings.alamatPondok || DEFAULT_SETTINGS.alamatPondok;
+  const pengasuh = AppState.settings.pengasuhPondok || DEFAULT_SETTINGS.pengasuhPondok;
+  const isLulus = (u.statusKelulusan || 'Lulus') === 'Lulus';
+
+  const w = window.open('', '_blank');
+  w.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Bukti Ujian Tasmi' Golongan Putri - ${escapeHtml(u.santriNama)}</title>
+      <style>
+        body { font-family: 'Times New Roman', serif; margin: 36px; color: #111; line-height: 1.6; }
+        .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 22px; }
+        .kop h2 { margin: 0; font-size: 21px; text-transform: uppercase; }
+        .kop p { margin: 2px 0; font-size: 12px; }
+        .judul { text-align: center; margin-bottom: 18px; }
+        .judul h3 { margin: 0; text-decoration: underline; font-size: 16px; }
+        table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13.5px; }
+        .id-tbl td { border: none; padding: 4px 6px; }
+        .nilai-tbl th, .nilai-tbl td { border: 1px solid #333; padding: 7px 10px; text-align: center; }
+        .nilai-tbl th { background: #f3f4f6; }
+        .ttd { display: grid; grid-template-columns: 1fr 1fr; margin-top: 44px; text-align: center; font-size: 13.5px; }
+      </style>
+    </head>
+    <body>
+      <div class="kop">
+        <h2>${escapeHtml(pName)}</h2>
+        <p>BIDANG TAHFIDZ AL-QUR'AN PUTRI — UJIAN TASMI' GOLONGAN (1 JUZ &amp; 5 JUZ)</p>
+        <p>${escapeHtml(pAlamat)}</p>
+      </div>
+      <div class="judul">
+        <h3>SURAT KETERANGAN HASIL UJIAN TASMI' GOLONGAN PUTRI</h3>
+        <div style="font-size:12.5px; margin-top:4px;">${escapeHtml(u.juzDiuji || '')}</div>
+      </div>
+      <table class="id-tbl">
+        <tr><td style="width:170px;"><strong>Nama Santri</strong></td><td>: <strong>${escapeHtml(u.santriNama)}</strong></td></tr>
+        <tr><td><strong>NIS</strong></td><td>: ${escapeHtml(u.nis || '-')}</td></tr>
+        <tr><td><strong>Halaqah / Ustadzah</strong></td><td>: ${escapeHtml(u.halaqah || '-')}</td></tr>
+        <tr><td><strong>Tanggal Ujian</strong></td><td>: ${formatTanggalIndo(u.tanggal || '')}</td></tr>
+        <tr><td><strong>Jenis Golongan</strong></td><td>: <strong>Golongan ${escapeHtml(u.golonganTipe || '1 Juz')}</strong> (${escapeHtml(u.juzDiuji || '-')})</td></tr>
+      </table>
+      <table class="nilai-tbl">
+        <thead>
+          <tr><th>Kelancaran (40%)</th><th>Tajwid &amp; Makhraj (35%)</th><th>Ketahanan (25%)</th><th>Nilai Akhir</th><th>Predikat</th><th>Keputusan</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>${u.nilaiKelancaran ?? '-'}</td>
+            <td>${u.nilaiTajwid ?? '-'}</td>
+            <td>${u.nilaiKetahanan ?? '-'}</td>
+            <td><strong>${Number(u.nilaiAkhir || 0).toFixed(1)}</strong></td>
+            <td><strong>${escapeHtml(u.predikat || '-')}</strong></td>
+            <td><strong>${isLulus ? 'LULUS (BOLEH LANJUT JUZ)' : 'MENGULANG'}</strong></td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:13px;"><strong>Catatan Penguji:</strong> ${escapeHtml(u.catatan || 'Alhamdulillah lancar, istiqamahkan muraja\'ah.')}</p>
+      <div class="ttd">
+        <div>
+          <p>Ustadzah / Penguji,</p>
+          <div style="height:68px;"></div>
+          <strong>${escapeHtml(u.penguji || 'Ustadzah Penguji')}</strong>
+        </div>
+        <div>
+          <p>Pengasuh Pondok Pesantren,</p>
+          <div style="height:68px;"></div>
+          <strong>${escapeHtml(pengasuh)}</strong>
+        </div>
+      </div>
+      <script>window.onload = function() { window.print(); };</script>
+    </body>
+    </html>
+  `);
+  w.document.close();
 }
 
 // ================= FITUR MULTI-SELECT & AKSI MASSAL UJIAN SEMESTER =================
@@ -5742,6 +6512,7 @@ function hapusUjianSemester(examId) {
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderUjianBinnadzorTable();
   renderUjianTahfidzTable();
+  renderTasmiGolonganPutri();
   showToast(`Data nilai ujian semester ${nama} berhasil dihapus.`, "info");
 }
 
@@ -7498,10 +8269,22 @@ function renderMutabaahSantriDetail() {
     `;
   } else {
     const tp = santri.tahfidzProgress || {};
+    const evalPutri = evaluateTasmiGolonganPutri(santri);
+    const putriGolHtml = evalPutri.applies ? `
+      <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:#fdf2f8; border:1px solid #fbcfe8; font-size:12px; color:#831843;">
+        <strong>🧕 Tasmi' Golongan Putri (1 &amp; 5 Juz):</strong>
+        1 Juz lulus <strong>${evalPutri.passed1Juz.length} Juz</strong> •
+        5 Juz lulus: <strong>${evalPutri.passed5Juz.length ? evalPutri.passed5Juz.map(m => m + 'J').join(', ') : 'Belum ada'}</strong> •
+        ${evalPutri.nextRequired
+          ? `<span style="color:#be185d; font-weight:700;">🔒 Wajib ${escapeHtml(evalPutri.nextRequired.label)} sebelum naik juz</span>`
+          : `<span style="color:#15803d; font-weight:700;">✅ Boleh lanjut juz baru</span>`}
+      </div>
+    ` : '';
     programInfo = `
       <div style="font-size:12.5px; margin-top:8px; color:var(--dark-700);">
         <div>🕌 Capaian Tahfidz: <strong style="color:var(--tahfidz-color); font-size:14px;">${tp.totalJuzHafal || 3} / 30 Juz</strong> (${tp.juzMutqinList?.length || 0} Juz Mutqin)</div>
         <div style="margin-top:4px;">Terakhir Setor: <strong>${escapeHtml(tp.terakhirSetor || '-')}</strong></div>
+        ${putriGolHtml}
       </div>
     `;
   }

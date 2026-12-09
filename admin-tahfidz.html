@@ -1252,6 +1252,10 @@
               <button type="button" id="subTabBtnUjianTahfidz" class="btn btn-sm btn-secondary" onclick="switchSubTabUjian('tahfidz')" style="font-weight:700;">
                 📗 Ujian Tasmi' Tahfidz
               </button>
+              <button type="button" id="subTabBtnUjianGolonganPutri" class="btn btn-sm btn-secondary" onclick="switchSubTabUjian('golongan-putri')" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+                <span>🧕 Tasmi' Golongan Putri (1 &amp; 5 Juz)</span>
+                <span id="badgeTasmiGolonganPending" style="background:rgba(190,24,93,0.12); color:#be185d; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800;">0</span>
+              </button>
             </div>
 
             <!-- VIEW 1: UJIAN BINNADZOR & PEROMBAKAN KELAS -->
@@ -1358,6 +1362,104 @@
                     <!-- Dynamic -->
                   </tbody>
                 </table>
+              </div>
+            </div>
+
+            <!-- VIEW 3: UJIAN TASMI' GOLONGAN PUTRI (1 JUZ & 5 JUZ) -->
+            <div id="viewUjianTasmiGolonganPutri" style="display:none;">
+              <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="font-size:12.5px; color:#831843; line-height:1.5;">
+                  <strong>🧕 Ketentuan Tasmi' Golongan Khusus Santri Putri Tahfidz:</strong><br>
+                  Setiap naik juz baru wajib lulus <strong>Golongan 1 Juz</strong> terlebih dahulu, dan setiap mencapai kelipatan <strong>5 Juz (5, 10, 15, 20, 25, 30 Juz)</strong> wajib lulus <strong>Golongan 5 Juz</strong> sebelum boleh lanjut ke juz berikutnya.
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openModalTasmiGolonganPutri()" style="background:#be185d; border-color:#be185d; font-weight:700; white-space:nowrap;">
+                  ➕ Catat Tasmi' Golongan
+                </button>
+              </div>
+
+              <!-- Toggle Tampilan: Status Santri Putri vs Riwayat Ujian -->
+              <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+                <button type="button" id="btnModeGolonganStatus" class="btn btn-sm btn-primary" onclick="switchModeTasmiGolonganPutri('status')" style="font-weight:700;">
+                  🧕 Status Naik Juz Santri Putri
+                </button>
+                <button type="button" id="btnModeGolonganRiwayat" class="btn btn-sm btn-secondary" onclick="switchModeTasmiGolonganPutri('riwayat')" style="font-weight:700;">
+                  📜 Riwayat Ujian Golongan
+                </button>
+              </div>
+
+              <!-- Panel A: Status Santri Putri -->
+              <div id="panelGolonganPutriStatus">
+                <div class="filter-bar">
+                  <input type="text" id="golonganPutriSearch" class="search-input" placeholder="🔍 Cari nama santri putri, NIS, atau ustadzah..." oninput="renderTasmiGolonganPutri()">
+                  <select id="golonganPutriFilterHalaqah" onchange="renderTasmiGolonganPutri()">
+                    <option value="">🏫 Semua Halaqah Putri</option>
+                  </select>
+                  <select id="golonganPutriFilterStatus" onchange="renderTasmiGolonganPutri()">
+                    <option value="">Semua Status</option>
+                    <option value="pending-1">🔒 Wajib Tasmi' 1 Juz</option>
+                    <option value="pending-5">🏆 Wajib Tasmi' 5 Juz</option>
+                    <option value="ready">✅ Boleh Lanjut Juz Baru</option>
+                  </select>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table-modern">
+                    <thead>
+                      <tr>
+                        <th style="width:30px;">No</th>
+                        <th>Nama Santri Putri</th>
+                        <th>Halaqah / Ustadzah</th>
+                        <th style="text-align:center;">Total Juz</th>
+                        <th>Tasmi' 1 Juz</th>
+                        <th>Tasmi' 5 Juz</th>
+                        <th>Status Naik Juz</th>
+                        <th style="text-align:center;">Tindakan</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tableTasmiGolonganStatusBody">
+                      <!-- Dynamic -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Panel B: Riwayat Ujian Golongan Putri -->
+              <div id="panelGolonganPutriRiwayat" style="display:none;">
+                <div class="filter-bar">
+                  <input type="text" id="golonganRiwayatSearch" class="search-input" placeholder="🔍 Cari nama santri, NIS, penguji..." oninput="renderTasmiGolonganPutri()">
+                  <select id="golonganRiwayatFilterTipe" onchange="renderTasmiGolonganPutri()">
+                    <option value="">Semua Golongan (1 Juz &amp; 5 Juz)</option>
+                    <option value="1 Juz">📘 Golongan 1 Juz</option>
+                    <option value="5 Juz">🏆 Golongan 5 Juz</option>
+                  </select>
+                  <select id="golonganRiwayatFilterStatus" onchange="renderTasmiGolonganPutri()">
+                    <option value="">Semua Hasil</option>
+                    <option value="Lulus">✅ Lulus</option>
+                    <option value="Belum Lulus">⏳ Belum Lulus / Mengulang</option>
+                  </select>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table-modern">
+                    <thead>
+                      <tr>
+                        <th style="width:30px;">No</th>
+                        <th>Tanggal</th>
+                        <th>Nama Santri Putri</th>
+                        <th>Halaqah / Ustadzah</th>
+                        <th>Golongan</th>
+                        <th>Materi</th>
+                        <th style="text-align:center;">Nilai Akhir</th>
+                        <th>Status</th>
+                        <th>Penguji &amp; Catatan</th>
+                        <th style="text-align:center;">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tableTasmiGolonganRiwayatBody">
+                      <!-- Dynamic -->
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </div>
@@ -3744,6 +3846,9 @@
             </div>
           </div>
 
+          <!-- Peringatan / Status Tasmi' Golongan Khusus Santri Putri Tahfidz -->
+          <div id="adminSetoranTasmiPutriBox" style="display:none; margin-bottom:14px;"></div>
+
           <!-- Mode Jilid Khusus Kelas E (Jilid 1-6 + Halaman saja, tanpa ayat) -->
           <div id="formSetoranJilidFields" style="display:none; background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:12px; margin-bottom:14px;">
             <div style="font-size:12px; font-weight:700; color:#1e40af; margin-bottom:10px;">
@@ -4332,6 +4437,107 @@
           <div class="modal-footer" style="padding:10px 0 0 0; background:transparent;">
             <button type="button" class="btn btn-secondary" onclick="closeModalInputUjian()">Batal</button>
             <button type="submit" class="btn btn-primary">💾 Simpan Nilai Ujian</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ujian Tasmi' Golongan Khusus Santri Putri (1 Juz & 5 Juz) -->
+  <div class="modal-overlay" id="modalTasmiGolonganPutri">
+    <div class="modal-box" style="max-width: 600px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #be185d, #9d174d); color:#fff;">
+        <h3 class="modal-title" id="modalTasmiGolonganTitle" style="color:#fff;">🧕 Catat Ujian Tasmi' Golongan Putri</h3>
+        <button class="modal-close" onclick="closeModalTasmiGolonganPutri()" style="color:#fff;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="formTasmiGolonganPutri" onsubmit="simpanTasmiGolonganPutri(event)">
+          <input type="hidden" id="formGolonganId">
+
+          <div class="form-group">
+            <label class="form-label">Pilih Santri Putri Tahfidz <span style="color:red;">*</span></label>
+            <select id="formGolonganSantriId" class="form-control" required onchange="onGolonganSantriChange()">
+              <!-- Dynamic Santri Putri Tahfidz -->
+            </select>
+            <div id="formGolonganSantriHint" style="font-size:11.5px; color:#64748b; margin-top:4px;"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Jenis Golongan <span style="color:red;">*</span></label>
+              <select id="formGolonganTipe" class="form-control" required onchange="onGolonganTipeChange()">
+                <option value="1 Juz">📘 Golongan 1 Juz (Syarat Naik Juz)</option>
+                <option value="5 Juz">🏆 Golongan 5 Juz (Kelipatan 5 Juz)</option>
+              </select>
+            </div>
+            <div class="form-col form-group" id="wrapGolonganTarget1">
+              <label class="form-label">Juz yang Diuji (1 Juz) <span style="color:red;">*</span></label>
+              <select id="formGolonganTarget1" class="form-control">
+                <!-- 1..30 -->
+              </select>
+            </div>
+            <div class="form-col form-group" id="wrapGolonganTarget5" style="display:none;">
+              <label class="form-label">Tahap Golongan 5 Juz <span style="color:red;">*</span></label>
+              <select id="formGolonganTarget5" class="form-control">
+                <option value="5">🏆 Golongan 5 Juz (Tahap 5 Juz)</option>
+                <option value="10">🏆 Golongan 5 Juz (Tahap 10 Juz)</option>
+                <option value="15">🏆 Golongan 5 Juz (Tahap 15 Juz)</option>
+                <option value="20">🏆 Golongan 5 Juz (Tahap 20 Juz)</option>
+                <option value="25">🏆 Golongan 5 Juz (Tahap 25 Juz)</option>
+                <option value="30">👑 Golongan 5 Juz (Tahap 30 Juz)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Tanggal Ujian <span style="color:red;">*</span></label>
+              <input type="date" id="formGolonganTanggal" class="form-control" required>
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Ustadzah / Penguji</label>
+              <input type="text" id="formGolonganPenguji" class="form-control" placeholder="Nama Ustadzah Penguji">
+            </div>
+          </div>
+
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:14px;">
+            <div style="font-size:12px; font-weight:700; color:#334155; margin-bottom:8px;">Penilaian Tasmi' Golongan (0–100):</div>
+            <div class="form-row">
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Kelancaran (40%)</label>
+                <input type="number" id="formGolonganKelancaran" class="form-control" min="0" max="100" value="90" oninput="hitungPreviewNilaiGolongan()" required>
+              </div>
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Tajwid (35%)</label>
+                <input type="number" id="formGolonganTajwid" class="form-control" min="0" max="100" value="88" oninput="hitungPreviewNilaiGolongan()" required>
+              </div>
+              <div class="form-col form-group" style="margin-bottom:0;">
+                <label class="form-label">Ketahanan (25%)</label>
+                <input type="number" id="formGolonganKetahanan" class="form-control" min="0" max="100" value="88" oninput="hitungPreviewNilaiGolongan()" required>
+              </div>
+            </div>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
+              <span>Nilai Akhir: <strong id="previewGolonganNilai" style="color:#be185d;">88.8</strong></span>
+              <span id="previewGolonganPredikat" class="nilai-chip nilai-jayyid-jiddan">Jayyid Jiddan (B+)</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Status Kelulusan <span style="color:red;">*</span></label>
+            <select id="formGolonganStatus" class="form-control" required>
+              <option value="Lulus">✅ Lulus (Boleh Lanjut / Naik Juz Berikutnya)</option>
+              <option value="Belum Lulus">⏳ Belum Lulus (Wajib Mengulang Tasmi' Golongan)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Catatan Penguji</label>
+            <textarea id="formGolonganCatatan" class="form-control" rows="2" placeholder="Catatan kelancaran, makhraj, atau rekomendasi muraja'ah..."></textarea>
+          </div>
+
+          <div class="modal-footer" style="padding:10px 0 0 0; background:transparent;">
+            <button type="button" class="btn btn-secondary" onclick="closeModalTasmiGolonganPutri()">Batal</button>
+            <button type="submit" class="btn btn-primary" style="background:#be185d; border-color:#be185d;">💾 Simpan Hasil Tasmi' Golongan</button>
           </div>
         </form>
       </div>
@@ -5021,7 +5227,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261209-keamananimport"></script>
+  <script src="app.js?v=20261209-tasmigolongan"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

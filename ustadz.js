@@ -233,11 +233,151 @@ function initUstadzStorage() {
   }
 }
 
-function saveUstadzStorage() {
+function saveUstadzStorage(saveSantri = false) {
   localStorage.setItem(STORAGE_KEYS.ABSENSI, JSON.stringify(UstadzState.absensi));
   localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(UstadzState.setoran));
+  if (saveSantri) {
+    localStorage.setItem(STORAGE_KEYS.SANTRI, JSON.stringify(UstadzState.santri));
+  }
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud();
 }
+
+// ================= ATURAN TASMI' GOLONGAN KHUSUS SANTRI PUTRI (1 JUZ & 5 JUZ) =================
+function evaluateUstadzTasmiGolonganPutri(santri) {
+  const empty = {
+    applies: false,
+    juzZiyadahList: [],
+    passed1Juz: [],
+    passed5Juz: [],
+    pending1JuzList: [],
+    pending5JuzList: [],
+    pending5JuzForNext: [],
+    totalJuz: 0,
+    canAddNewJuz: true,
+    nextRequired: null
+  };
+  if (!santri || santri.program !== 'Tahfidz' || getUstadzSantriGender(santri) !== 'P') {
+    return empty;
+  }
+
+  const tp = santri.tahfidzProgress || {};
+  const toUniqueJuz = (arr) => Array.from(new Set(
+    (Array.isArray(arr) ? arr : [])
+      .map(n => parseInt(n, 10))
+      .filter(n => !isNaN(n) && n >= 1 && n <= 30)
+  )).sort((a, b) => a - b);
+
+  const juzZiyadahList = toUniqueJuz(tp.juzZiyadahList);
+  const passed1Juz = toUniqueJuz([...(tp.tasmiGolongan1Juz || []), ...(tp.juzMutqinList || [])]);
+  const passed5Juz = Array.from(new Set(
+    (Array.isArray(tp.tasmiGolongan5Juz) ? tp.tasmiGolongan5Juz : [])
+      .map(n => parseInt(n, 10))
+      .filter(n => [5, 10, 15, 20, 25, 30].includes(n))
+  )).sort((a, b) => a - b);
+
+  const passed1Set = new Set(passed1Juz);
+  const pending1JuzList = juzZiyadahList.filter(j => !passed1Set.has(j));
+
+  const totalJuz = Math.max(juzZiyadahList.length, parseInt(tp.totalJuzHafal, 10) || 0);
+  const pending5JuzList = [5, 10, 15, 20, 25, 30].filter(m => totalJuz >= m && !passed5Juz.includes(m));
+  const pending5JuzForNext = [5, 10, 15, 20, 25].filter(m => totalJuz >= m && !passed5Juz.includes(m));
+  const canAddNewJuz = pending1JuzList.length === 0 && pending5JuzForNext.length === 0;
+
+  let nextRequired = null;
+  if (pending1JuzList.length > 0) {
+    nextRequired = { golongan: '1 Juz', target: pending1JuzList[0], label: `Golongan 1 Juz (Juz ${pending1JuzList[0]})` };
+  } else if (pending5JuzList.length > 0) {
+    nextRequired = { golongan: '5 Juz', target: pending5JuzList[0], label: `Golongan 5 Juz (Tahap ${pending5JuzList[0]} Juz)` };
+  }
+
+  return {
+    applies: true,
+    juzZiyadahList,
+    passed1Juz,
+    passed5Juz,
+    pending1JuzList,
+    pending5JuzList,
+    pending5JuzForNext,
+    totalJuz,
+    canAddNewJuz,
+    nextRequired
+  };
+}
+
+function checkUstadzTasmiGolonganPutriForZiyadah(santri, targetJuz) {
+  const info = evaluateUstadzTasmiGolonganPutri(santri);
+  const juzNo = parseInt(targetJuz, 10);
+  if (!info.applies || isNaN(juzNo) || juzNo < 1 || juzNo > 30) {
+    return { allowed: true, info };
+  }
+  if (info.juzZiyadahList.includes(juzNo)) {
+    return { allowed: true, info };
+  }
+  if (info.pending1JuzList.length > 0) {
+    const jPending = info.pending1JuzList.join(', ');
+    return {
+      allowed: false,
+      type: '1 Juz',
+      target: info.pending1JuzList[0],
+      info,
+      message: `Untuk Santri Putri, sebelum menambah Juz baru (Juz ${juzNo}), ananda wajib lulus Ujian Tasmi' Golongan 1 Juz untuk Juz ${jPending} terlebih dahulu.`
+    };
+  }
+  if (info.pending5JuzForNext.length > 0) {
+    const m5 = info.pending5JuzForNext[0];
+    return {
+      allowed: false,
+      type: '5 Juz',
+      target: m5,
+      info,
+      message: `Ananda telah mencapai ${info.totalJuz} Juz. Untuk Santri Putri, wajib lulus Ujian Tasmi' Golongan 5 Juz (Tahap ${m5} Juz) terlebih dahulu sebelum lanjut menambah Juz ${juzNo}.`
+    };
+  }
+  return { allowed: true, info };
+}
+
+function updateUstadzSetoranTasmiPutriBanner() {
+  const box = document.getElementById('ustadzSetoranTasmiPutriBox');
+  if (!box) return;
+  const santriId = document.getElementById('formSetoranSantri')?.value;
+  const jenis = document.getElementById('formSetoranJenis')?.value || '';
+  const juz = parseInt(document.getElementById('formSetoranJuz')?.value, 10);
+  const santri = (UstadzState.santri || []).find(s => s.id === santriId);
+  const info = evaluateUstadzTasmiGolonganPutri(santri);
+
+  if (!info.applies) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+
+  const gate = jenis === 'Ziyadah' ? checkUstadzTasmiGolonganPutriForZiyadah(santri, juz) : { allowed: true, info };
+  if (!gate.allowed) {
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#fff1f2; border:1.5px solid #fda4af; border-radius:10px; padding:10px 12px; font-size:12px; color:#9f1239; line-height:1.45;">
+        <div style="font-weight:800; margin-bottom:3px;">🔒 Belum Boleh Tambah Juz ${juz} (Tasmi' Golongan Putri)</div>
+        <div>${escapeHtml(gate.message)}</div>
+        <div style="font-size:11px; color:#881337; margin-top:4px;">💡 Catat kelulusan di Panel Pengurus → Ujian → <strong>Tasmi' Golongan Putri</strong>, atau pilih Muraja'ah / lanjutkan juz aktif.</div>
+      </div>
+    `;
+  } else if (info.nextRequired) {
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:10px; padding:8px 11px; font-size:11.5px; color:#831843; line-height:1.45;">
+        <strong>🧕 Tasmi' Golongan Putri:</strong> Total <strong>${info.totalJuz} Juz</strong> • Wajib lulus <strong>${escapeHtml(info.nextRequired.label)}</strong> sebelum naik juz baru. (Setoran juz aktif &amp; Muraja'ah tetap bisa dicatat).
+      </div>
+    `;
+  } else {
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:10px; padding:8px 11px; font-size:11.5px; color:#065f46;">
+        ✅ <strong>Tasmi' Golongan Putri Tuntas</strong> (${info.passed1Juz.length} Juz lulus 1J${info.passed5Juz.length ? ' • 5J: ' + info.passed5Juz.map(m => m + 'J').join(', ') : ''}) — Boleh tambah juz baru.
+      </div>
+    `;
+  }
+}
+window.updateUstadzSetoranTasmiPutriBanner = updateUstadzSetoranTasmiPutriBanner;
 
 // ================= PIN PROTECTION =================
 function checkUstadzPinProtection() {
@@ -1903,6 +2043,7 @@ function syncModalSetoranMode(forceMode) {
   quranWrap.style.display = isJilidMode ? 'none' : 'block';
   if (jilidSelect) jilidSelect.required = isJilidMode;
   if (hlmJilid) hlmJilid.required = isJilidMode;
+  if (typeof updateUstadzSetoranTasmiPutriBanner === 'function') updateUstadzSetoranTasmiPutriBanner();
 }
 window.syncModalSetoranMode = syncModalSetoranMode;
 
@@ -2093,7 +2234,18 @@ function selectSetoranSantri(santriId, preserveNotes = false) {
       }
       syncModalSetoranMode(false);
     }
+
+    const evalPutri = evaluateUstadzTasmiGolonganPutri(s);
+    const juzEl = document.getElementById('formSetoranJuz');
+    if (evalPutri.applies && juzEl && juzEl.options.length > 0) {
+      if (evalPutri.pending1JuzList.length > 0) {
+        juzEl.value = String(evalPutri.pending1JuzList[evalPutri.pending1JuzList.length - 1]);
+      } else if (!evalPutri.canAddNewJuz && evalPutri.juzZiyadahList.length > 0) {
+        juzEl.value = String(evalPutri.juzZiyadahList[evalPutri.juzZiyadahList.length - 1]);
+      }
+    }
   }
+  updateUstadzSetoranTasmiPutriBanner();
 }
 window.selectSetoranSantri = selectSetoranSantri;
 
@@ -2162,6 +2314,20 @@ function openModalSetoran(preselectedSantriId = null, isKelasLain = false) {
   populateSurahDropdown();
   populateJuzDropdown();
 
+  if (preselectedSantriId) {
+    const sPre = (UstadzState.santri || []).find(x => x.id === preselectedSantriId);
+    const evalPutri = evaluateUstadzTasmiGolonganPutri(sPre);
+    if (evalPutri.applies) {
+      const juzEl = document.getElementById('formSetoranJuz');
+      if (juzEl && evalPutri.pending1JuzList.length > 0) {
+        juzEl.value = String(evalPutri.pending1JuzList[evalPutri.pending1JuzList.length - 1]);
+      } else if (juzEl && !evalPutri.canAddNewJuz && evalPutri.juzZiyadahList.length > 0) {
+        juzEl.value = String(evalPutri.juzZiyadahList[evalPutri.juzZiyadahList.length - 1]);
+      }
+    }
+  }
+  updateUstadzSetoranTasmiPutriBanner();
+
   const modal = document.getElementById('modalSetoran');
   if (modal) {
     modal.classList.add('active');
@@ -2219,6 +2385,7 @@ function onSuratChange() {
     document.getElementById('formSetoranJuz').value = surat.juz;
     document.getElementById('formSetoranAyatAwal').value = 1;
     document.getElementById('formSetoranAyatAkhir').value = Math.min(surat.ayat, 20);
+    updateUstadzSetoranTasmiPutriBanner();
   }
 }
 
@@ -2264,6 +2431,18 @@ function simpanSetoran(e) {
     };
     absKetLabel = `Telah setor ${jilidVal} Hlm ${halamanJilid}`;
   } else {
+    const juzVal = parseInt(document.getElementById('formSetoranJuz').value, 10);
+    // Cek aturan Ujian Tasmi' Golongan Khusus Santri Putri (1 Juz & 5 Juz) saat menambah Ziyadah juz baru
+    if (!id && jenisSetoran === 'Ziyadah') {
+      const gate = checkUstadzTasmiGolonganPutriForZiyadah(santri, juzVal);
+      if (!gate.allowed) {
+        updateUstadzSetoranTasmiPutriBanner();
+        alert(`🔒 Belum Boleh Menambah Juz Baru (${santri.nama})\n\n${gate.message}\n\nSilakan selesaikan & catat Ujian Tasmi' Golongan di Panel Pengurus (menu Ujian → Tasmi' Golongan Putri) terlebih dahulu, atau pilih Muraja'ah / lanjutkan juz aktif saat ini.`);
+        showToast(gate.message, "warning");
+        return;
+      }
+    }
+
     const suratNo = parseInt(document.getElementById('formSetoranSurat').value, 10);
     let suratNama = "";
     if (typeof QURAN_SURAHS !== 'undefined') {
@@ -2281,7 +2460,7 @@ function simpanSetoran(e) {
       sesi: document.getElementById('formSetoranSesi').value,
       jenisSetoran: jenisSetoran,
       jilid: '',
-      juz: parseInt(document.getElementById('formSetoranJuz').value, 10),
+      juz: juzVal,
       suratNo: suratNo,
       suratNama: suratNama,
       ayatAwal: parseInt(document.getElementById('formSetoranAyatAwal').value, 10) || 1,
@@ -2322,12 +2501,34 @@ function simpanSetoran(e) {
     });
   }
 
+  // Sinkronkan progres juz santri Tahfidz agar status Tasmi' Golongan & Peta Hafalan selalu update
+  let santriProgressChanged = false;
+  if (santri.program === 'Tahfidz' && !isJilidMode && setoranData.juz) {
+    if (!santri.tahfidzProgress) {
+      santri.tahfidzProgress = {
+        totalJuzHafal: 0,
+        juzMutqinList: [],
+        juzZiyadahList: [],
+        terakhirSetor: '',
+        targetJuz: 30
+      };
+    }
+    if (!Array.isArray(santri.tahfidzProgress.juzZiyadahList)) santri.tahfidzProgress.juzZiyadahList = [];
+    if (!Array.isArray(santri.tahfidzProgress.juzMutqinList)) santri.tahfidzProgress.juzMutqinList = [];
+    santri.tahfidzProgress.terakhirSetor = `Juz ${setoranData.juz}, QS. ${setoranData.suratNama} ayat ${setoranData.ayatAkhir}`;
+    if (setoranData.jenisSetoran === 'Ziyadah' && !santri.tahfidzProgress.juzZiyadahList.includes(setoranData.juz)) {
+      santri.tahfidzProgress.juzZiyadahList.push(setoranData.juz);
+      santri.tahfidzProgress.totalJuzHafal = Math.max(santri.tahfidzProgress.totalJuzHafal || 0, santri.tahfidzProgress.juzZiyadahList.length);
+    }
+    santriProgressChanged = true;
+  }
+
   delete ustadzAbsensiDraftMap[`${tgl}|${sesi}|${santri.id}`];
   if (UstadzState.expandedMobileSantriId === santri.id) {
     UstadzState.expandedMobileSantriId = '';
   }
 
-  saveUstadzStorage();
+  saveUstadzStorage(santriProgressChanged);
   closeModalSetoran();
   renderSetoranTable();
   renderPresensiTable();

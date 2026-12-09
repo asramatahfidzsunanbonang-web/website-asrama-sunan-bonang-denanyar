@@ -176,10 +176,13 @@
           <span id="headerRoleIcon">👑</span>
           <span id="headerRoleName">Administrator Utama</span>
         </div>
+        <button type="button" id="btnHeaderTulisArtikel" class="btn btn-primary btn-sm" onclick="openModalAdminAddArticle()" style="display:none; background:#7c3aed; border-color:#7c3aed; font-weight:700;" title="Tulis Artikel Baru ke Website">
+          <span>✍️</span> Tulis Artikel
+        </button>
         <a href="index.html" class="btn btn-secondary btn-sm btn-back-web-admin" style="text-decoration:none; background:#ffffff; color:#065f46; border-color:#a7f3d0; font-weight:800;" title="Kembali ke Halaman Website Utama Pondok">
           <span>🏠</span> ← Kembali ke Web
         </a>
-        <a href="panel-ustadz.html" class="btn btn-secondary btn-sm" style="text-decoration:none;">
+        <a href="panel-ustadz.html" id="linkHeaderPanelUstadz" class="btn btn-secondary btn-sm" style="text-decoration:none;">
           <span>👳‍♂️</span> Panel Ustadz
         </a>
         <button type="button" class="btn btn-secondary btn-sm" onclick="handleLogoutRole()" style="background:#fee2e2; color:#b91c1c; border-color:#fca5a5; font-weight:700;" title="Keluar atau pindah ke akun pengurus divisi lain">
@@ -207,6 +210,13 @@
       <button class="nav-tab-btn active" data-category="all" onclick="switchTab('dashboard')" style="font-weight:800;">
         <span class="nav-tab-icon">📊</span>
         <span>Dashboard Utama</span>
+      </button>
+
+      <!-- 1B. TULIS ARTIKEL (KHUSUS ADMIN UTAMA & PENULIS ARTIKEL) -->
+      <button class="nav-tab-btn" id="navBtnTulisArtikel" data-category="artikel" onclick="switchTab('artikel')" style="display:none; font-weight:800; color:#6d28d9;">
+        <span class="nav-tab-icon">✍️</span>
+        <span>Tulis Artikel</span>
+        <span class="nav-tab-pill" id="pillTotalArtikel" style="background:#f5f3ff; color:#6d28d9; font-weight:800;">0</span>
       </button>
 
       <!-- 2. DATABASE (SANTRI & PSB) -->
@@ -2995,6 +3005,58 @@
         </div>
       </section>
 
+      <!-- ================= 8B. TAB TULIS & KELOLA ARTIKEL (KHUSUS ADMIN UTAMA & PENULIS ARTIKEL) ================= -->
+      <section id="pane-artikel" class="tab-pane">
+        <div class="panel-box">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title"><span>✍️</span> Tulis &amp; Kelola Artikel Website</h3>
+              <p style="font-size:12px; color:var(--dark-500); margin-top:2px;">
+                Khusus <strong>Administrator Utama</strong> &amp; <strong>Penulis Artikel</strong>. Artikel yang diterbitkan otomatis tayang di halaman Berita &amp; Artikel website.
+              </p>
+            </div>
+            <div class="panel-actions" style="width:auto;">
+              <a href="index.html#artikel" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none;">
+                🌐 Lihat di Web
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openModalAdminAddArticle()" style="background:#7c3aed; border-color:#7c3aed; font-weight:700;">
+                <span>✍️</span> + Tulis Artikel Baru
+              </button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="filter-bar">
+              <input type="text" id="artikelDedicatedSearch" class="search-input" placeholder="🔍 Cari judul artikel, penulis, atau ringkasan..." oninput="renderWebArticlesTable()">
+              <select id="artikelDedicatedFilterCat" onchange="renderWebArticlesTable()">
+                <option value="">Semua Kategori</option>
+                <option value="Berita Pondok">Berita Pondok</option>
+                <option value="Tausiyah & Hikmah">Tausiyah &amp; Hikmah</option>
+                <option value="Pengumuman">Pengumuman</option>
+                <option value="Kegiatan Tahfidz">Kegiatan Tahfidz</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:70px;">Cover</th>
+                    <th>Judul Artikel</th>
+                    <th>Kategori</th>
+                    <th>Penulis</th>
+                    <th>Tanggal Terbit</th>
+                    <th>Ringkasan</th>
+                    <th style="text-align:center; width:130px;">Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="tableArtikelDedicatedBody">
+                  <!-- Dynamic -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= 9. TAB KELOLA WEBSITE & BERITA ================= -->
       <section id="pane-website" class="tab-pane">
         <!-- 1. MANAJEMEN BERITA & ARTIKEL -->
@@ -5014,15 +5076,16 @@
     </div>
   </div>
 
-  <!-- Modal Tulis Artikel Website (Khusus Admin) -->
-  <div class="modal-overlay" id="modalAdminAddArticle">
+  <!-- Modal Tulis / Edit Artikel Website (Khusus Admin Utama & Penulis Artikel) -->
+  <div class="modal-overlay" id="modalAdminAddArticle" onclick="if(event.target===this) closeModalAdminAddArticle()">
     <div class="modal-box modal-lg">
       <div class="modal-header">
-        <h3 class="modal-title">✍️ Publikasikan Artikel / Berita Baru ke Website</h3>
-        <button class="modal-close" onclick="closeModalAdminAddArticle()">&times;</button>
+        <h3 class="modal-title" id="modalAdminArticleTitle">✍️ Publikasikan Artikel / Berita Baru ke Website</h3>
+        <button type="button" class="modal-close" onclick="closeModalAdminAddArticle()">&times;</button>
       </div>
-      <div class="modal-body">
-        <form id="formAdminAddArticle" onsubmit="submitAdminNewArticle(event)">
+      <form id="formAdminAddArticle" onsubmit="submitAdminNewArticle(event)">
+        <div class="modal-body">
+          <input type="hidden" id="adminArticleId" value="">
           <div class="form-group">
             <label class="form-label">Judul Artikel / Berita <span style="color:red;">*</span></label>
             <input type="text" id="adminArticleTitle" class="form-control" required placeholder="Contoh: Kegiatan Khotmil Qur'an Santri...">
@@ -5033,7 +5096,7 @@
               <label class="form-label">Kategori <span style="color:red;">*</span></label>
               <select id="adminArticleCategory" class="form-control" required>
                 <option value="Berita Pondok">Berita Pondok</option>
-                <option value="Tausiyah & Hikmah">Tausiyah & Hikmah</option>
+                <option value="Tausiyah & Hikmah">Tausiyah &amp; Hikmah</option>
                 <option value="Pengumuman">Pengumuman</option>
                 <option value="Kegiatan Tahfidz">Kegiatan Tahfidz</option>
               </select>
@@ -5060,17 +5123,16 @@
             <textarea id="adminArticleSnippet" class="form-control" rows="2" placeholder="Satu atau dua kalimat ringkasan artikel..." required></textarea>
           </div>
 
-          <div class="form-group">
+          <div class="form-group" style="margin-bottom:0;">
             <label class="form-label">Isi Lengkap Artikel <span style="color:red;">*</span></label>
             <textarea id="adminArticleContent" class="form-control" rows="6" placeholder="Tuliskan isi artikel secara lengkap di sini..." required></textarea>
           </div>
-
-          <div class="modal-footer" style="padding:14px 0 0 0; background:transparent;">
-            <button type="button" class="btn btn-secondary" onclick="closeModalAdminAddArticle()">Batal</button>
-            <button type="submit" class="btn btn-primary">🚀 Publikasikan ke Website</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModalAdminAddArticle()">Batal</button>
+          <button type="submit" id="btnSubmitAdminArticle" class="btn btn-primary" style="background:#7c3aed; border-color:#7c3aed;">🚀 Publikasikan ke Website</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -5178,6 +5240,7 @@
               <option value="PENDIDIKAN">📚 Divisi Pendidikan &amp; Tahfidz (Maks. 4 Akun)</option>
               <option value="KEAMANAN">🛡️ Divisi Keamanan &amp; Ketertiban (Maks. 4 Akun)</option>
               <option value="UBUDIYAH">🕌 Divisi Ubudiyah &amp; Ibadah (Maks. 4 Akun)</option>
+              <option value="PENULIS">✍️ Penulis Artikel &amp; Media (Maks. 6 Akun)</option>
             </select>
             <small id="formPengurusQuotaHint" style="color:#0369a1; font-size:11px; display:block; margin-top:4px;"></small>
           </div>
@@ -5247,7 +5310,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261209-schools"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261209-schools"></script>
+  <script src="app.js?v=20261209-penulis"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

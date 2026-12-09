@@ -186,6 +186,7 @@
     <a href="#alumni" class="mobile-chip" onclick="navigateToView('alumni'); return false;">🎓 Data Alumni</a>
     <a href="#psb" class="mobile-chip" onclick="navigateToView('psb'); return false;">📝 PSB Online</a>
     <a href="#artikel" class="mobile-chip" onclick="navigateToView('artikel'); return false;">📰 Berita</a>
+    <a href="admin-tahfidz.html#tulis-artikel" id="mobileChipTulisArtikel" class="mobile-chip web-writer-only-el" style="display:none; background:#f5f3ff; color:#6d28d9; border-color:#c4b5fd; font-weight:800;">✍️ Tulis Artikel</a>
     <a href="#galeri" class="mobile-chip" onclick="navigateToView('galeri'); return false;">📸 Galeri</a>
     <a href="#kontak" class="mobile-chip" onclick="navigateToView('kontak'); return false;">📞 Kontak</a>
   </div>
@@ -360,6 +361,13 @@
                 <small class="launcher-sub">Warta Kegiatan</small>
               </div>
             </button>
+            <a href="admin-tahfidz.html#tulis-artikel" id="launcherTulisArtikel" class="launcher-pill web-writer-only-el" style="display:none; text-decoration:none; background:linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%); border:1.5px solid #c4b5fd;">
+              <span class="launcher-icon">✍️</span>
+              <div class="launcher-info">
+                <span class="launcher-text" style="color:#6d28d9;">Tulis Artikel</span>
+                <small class="launcher-sub" style="color:#7c3aed;">Admin &amp; Penulis</small>
+              </div>
+            </a>
             <button type="button" class="launcher-pill" onclick="navigateToView('galeri')">
               <span class="launcher-icon">📸</span>
               <div class="launcher-info">
@@ -1763,7 +1771,7 @@
         <p class="section-desc">Dokumentasi kegiatan, tausiyah asatidz, dan informasi terkini dari Pondok Pesantren.</p>
       </div>
 
-      <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+      <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px;">
         <!-- Category Filter -->
         <div class="articles-filter-bar reveal-on-scroll reveal-up" id="articleFilters" style="margin-bottom:0;">
           <button class="filter-btn active" onclick="filterArticles('Semua', this)">Semua Kategori</button>
@@ -1771,6 +1779,9 @@
           <button class="filter-btn" onclick="filterArticles('Tausiyah & Hikmah', this)">Tausiyah & Hikmah</button>
           <button class="filter-btn" onclick="filterArticles('Pengumuman', this)">Pengumuman</button>
         </div>
+        <a href="admin-tahfidz.html#tulis-artikel" id="btnWebTulisArtikel" class="btn btn-primary btn-sm web-writer-only-el" style="display:none; text-decoration:none; background:#7c3aed; border-color:#7c3aed; font-weight:800; border-radius:999px; padding:8px 16px; box-shadow:0 4px 12px rgba(124,58,237,0.25);">
+          <span>✍️</span> + Tulis Artikel Baru
+        </a>
       </div>
 
       <!-- Articles Grid -->
@@ -2645,7 +2656,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261209-schools"></script>
   <script src="image-cropper.js"></script>
-  <script src="website.js?v=20261209-schools"></script>
+  <script src="website.js?v=20261209-penulis"></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->
   <div class="modal-overlay" id="modalAlumniDetail" onclick="closeModalAlumniDetail(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:680px; width:92%; background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 25px 60px -15px rgba(0,0,0,0.4); display:flex; flex-direction:column; max-height:92vh;">

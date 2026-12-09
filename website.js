@@ -395,6 +395,7 @@ document.addEventListener('DOMContentLoaded', () => {
   checkAlumniAdminStatus();
   renderWebsitePembayaran();
   renderArticles();
+  if (typeof updateWebsiteWriterControls === 'function') updateWebsiteWriterControls();
   renderWebsitePhotoSlider();
   renderGallery();
   initPortalViewRouting();
@@ -3967,8 +3968,40 @@ function isUserSuperAdmin() {
   }
 }
 
+function isUserArticleAuthorOrAdmin() {
+  try {
+    const ssUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
+    const ssRole = (sessionStorage.getItem('sitahfidz_active_role') || '').toUpperCase();
+    if (ssUnlocked && (ssRole === 'ADMIN' || ssRole === 'PENULIS')) {
+      return true;
+    }
+
+    const raw = localStorage.getItem('sitahfidz_persistent_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const pRole = (parsed && parsed.role ? String(parsed.role) : '').toUpperCase();
+      if (parsed && parsed.unlocked && (pRole === 'ADMIN' || pRole === 'PENULIS')) {
+        return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+
+function updateWebsiteWriterControls() {
+  const canWrite = isUserArticleAuthorOrAdmin();
+  document.querySelectorAll('.web-writer-only-el').forEach(el => {
+    if (el.id === 'launcherTulisArtikel') {
+      el.style.display = canWrite ? 'flex' : 'none';
+    } else {
+      el.style.display = canWrite ? 'inline-flex' : 'none';
+    }
+  });
+}
+
 function checkAdminQuickControls() {
   try {
+    updateWebsiteWriterControls();
     const isSuperAdmin = isUserSuperAdmin();
     const btn = document.getElementById('btnToggleHeroLogoPos');
     if (btn) {

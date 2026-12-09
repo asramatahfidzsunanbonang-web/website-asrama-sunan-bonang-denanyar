@@ -674,7 +674,7 @@ function autoSelectInitialSesi() {
 // ================= TAB NAVIGATION & ROLE PERMISSIONS =================
 const DEFAULT_ROLE_PERMISSIONS = {
   ADMIN: [
-    'dashboard', 'santri', 'absensi', 'setoran', 'absensi-ustadz', 'ujian', 'wisuda',
+    'dashboard', 'artikel', 'santri', 'absensi', 'setoran', 'absensi-ustadz', 'ujian', 'wisuda',
     'mutabaah', 'laporan', 'keamanan-pelanggaran', 'keamanan-perizinan', 'keamanan-rekap',
     'ubudiyah-jamaah', 'ubudiyah-ekskul', 'ubudiyah-rekap', 'pengaturan', 'website', 'psb'
   ],
@@ -686,16 +686,23 @@ const DEFAULT_ROLE_PERMISSIONS = {
   ],
   UBUDIYAH: [
     'ubudiyah-jamaah', 'ubudiyah-ekskul', 'ubudiyah-rekap'
+  ],
+  PENULIS: [
+    'artikel'
   ]
 };
 
 function getRolePermissions() {
   if (AppState.settings && AppState.settings.rolePermissions && typeof AppState.settings.rolePermissions === 'object') {
+    const cleanNonWriter = (arr, def) => (Array.isArray(arr) ? arr : def).filter(t => t !== 'artikel' && t !== 'psb');
     return {
       ADMIN: DEFAULT_ROLE_PERMISSIONS.ADMIN,
-      PENDIDIKAN: Array.isArray(AppState.settings.rolePermissions.PENDIDIKAN) ? AppState.settings.rolePermissions.PENDIDIKAN : DEFAULT_ROLE_PERMISSIONS.PENDIDIKAN,
-      KEAMANAN: Array.isArray(AppState.settings.rolePermissions.KEAMANAN) ? AppState.settings.rolePermissions.KEAMANAN : DEFAULT_ROLE_PERMISSIONS.KEAMANAN,
-      UBUDIYAH: Array.isArray(AppState.settings.rolePermissions.UBUDIYAH) ? AppState.settings.rolePermissions.UBUDIYAH : DEFAULT_ROLE_PERMISSIONS.UBUDIYAH
+      PENDIDIKAN: cleanNonWriter(AppState.settings.rolePermissions.PENDIDIKAN, DEFAULT_ROLE_PERMISSIONS.PENDIDIKAN),
+      KEAMANAN: cleanNonWriter(AppState.settings.rolePermissions.KEAMANAN, DEFAULT_ROLE_PERMISSIONS.KEAMANAN),
+      UBUDIYAH: cleanNonWriter(AppState.settings.rolePermissions.UBUDIYAH, DEFAULT_ROLE_PERMISSIONS.UBUDIYAH),
+      PENULIS: Array.isArray(AppState.settings.rolePermissions.PENULIS) && AppState.settings.rolePermissions.PENULIS.length > 0
+        ? AppState.settings.rolePermissions.PENULIS
+        : DEFAULT_ROLE_PERMISSIONS.PENULIS
     };
   }
   return DEFAULT_ROLE_PERMISSIONS;
@@ -705,13 +712,20 @@ function switchTab(tabId) {
   const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
   const ROLE_PERMISSIONS = getRolePermissions();
 
+  // Khusus fitur Tulis Artikel hanya untuk Admin Utama & Penulis Artikel
+  if (tabId === 'artikel' && role !== 'ADMIN' && role !== 'PENULIS') {
+    showToast("⚠️ Akses Ditolak: Menu Tulis Artikel khusus untuk Administrator Utama dan Penulis Artikel.", "warning");
+    return;
+  }
+
   const allowed = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.ADMIN;
   if (!allowed.includes(tabId)) {
     const roleNames = {
       ADMIN: 'Administrator Utama',
       PENDIDIKAN: 'Pengurus Pendidikan',
       KEAMANAN: 'Pengurus Keamanan',
-      UBUDIYAH: 'Pengurus Ubudiyah'
+      UBUDIYAH: 'Pengurus Ubudiyah',
+      PENULIS: 'Penulis Artikel'
     };
     showToast(`⚠️ Akses Dibatasi: Peran ${roleNames[role] || role} tidak memiliki izin untuk membuka fitur ini.`, "warning");
     return;
@@ -807,6 +821,7 @@ function switchTab(tabId) {
   if (tabId === 'ubudiyah-ekskul') renderEkskulTable();
   if (tabId === 'ubudiyah-rekap') renderRekapUbudiyah();
   if (tabId === 'pengaturan') renderPengaturanTab();
+  if (tabId === 'artikel') renderWebArticlesTable();
   if (tabId === 'website') renderWebManager();
   if (tabId === 'psb') renderPsbTable();
 
@@ -949,6 +964,7 @@ function renderAll() {
   renderRekapUbudiyah();
   renderWisudaTables();
   renderMutabaahTab();
+  renderWebArticlesTable();
   updateNavPills();
   initInteractiveCardClicks();
 }
@@ -9773,7 +9789,8 @@ const ROLE_MAX_ACCOUNTS = {
   ADMIN: 2,
   PENDIDIKAN: 4,
   KEAMANAN: 4,
-  UBUDIYAH: 4
+  UBUDIYAH: 4,
+  PENULIS: 6
 };
 
 function migratePengurusAccountsV2(settingsObj) {
@@ -10000,6 +10017,7 @@ function getRoleTitleName(role) {
   if (role === 'PENDIDIKAN') return 'Pengurus Divisi Pendidikan & Tahfidz';
   if (role === 'KEAMANAN') return 'Pengurus Divisi Keamanan & Ketertiban';
   if (role === 'UBUDIYAH') return 'Pengurus Divisi Ubudiyah & Ibadah';
+  if (role === 'PENULIS') return 'Penulis Artikel & Media Pesantren';
   return role;
 }
 
@@ -10026,7 +10044,8 @@ function renderPengurusAccountsTable() {
       { role: 'ADMIN', icon: '👑', label: 'Admin Utama', bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
       { role: 'PENDIDIKAN', icon: '📚', label: 'Pendidikan', bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' },
       { role: 'KEAMANAN', icon: '🛡️', label: 'Keamanan', bg: '#fef2f2', border: '#fecaca', color: '#991b1b' },
-      { role: 'UBUDIYAH', icon: '🕌', label: 'Ubudiyah', bg: '#f0f9ff', border: '#bae6fd', color: '#075985' }
+      { role: 'UBUDIYAH', icon: '🕌', label: 'Ubudiyah', bg: '#f0f9ff', border: '#bae6fd', color: '#075985' },
+      { role: 'PENULIS', icon: '✍️', label: 'Penulis Artikel', bg: '#f5f3ff', border: '#ddd6fe', color: '#6d28d9' }
     ];
     quotaEl.innerHTML = quotaDefs.map(q => {
       const count = list.filter(a => a.role === q.role).length;
@@ -10057,6 +10076,8 @@ function renderPengurusAccountsTable() {
       roleBadge = `<span class="badge" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">🛡️ Keamanan</span>`;
     } else if (acc.role === 'UBUDIYAH') {
       roleBadge = `<span class="badge" style="background:#f0f9ff; color:#075985; border:1px solid #bae6fd;">🕌 Ubudiyah</span>`;
+    } else if (acc.role === 'PENULIS') {
+      roleBadge = `<span class="badge" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;">✍️ Penulis Artikel</span>`;
     }
 
     const isAktif = acc.status === 'Aktif';
@@ -10103,7 +10124,8 @@ function openModalAkunPengurus(accId = null) {
       { value: 'ADMIN', label: '👑 Administrator Utama (Akses Penuh)' },
       { value: 'PENDIDIKAN', label: '📚 Divisi Pendidikan & Tahfidz' },
       { value: 'KEAMANAN', label: '🛡️ Divisi Keamanan & Ketertiban' },
-      { value: 'UBUDIYAH', label: '🕌 Divisi Ubudiyah & Ibadah' }
+      { value: 'UBUDIYAH', label: '🕌 Divisi Ubudiyah & Ibadah' },
+      { value: 'PENULIS', label: '✍️ Penulis Artikel & Media' }
     ];
     roleSelect.innerHTML = roleMeta.map(rm => {
       const used = list.filter(a => a.role === rm.value && a.id !== accId).length;
@@ -10130,7 +10152,7 @@ function openModalAkunPengurus(accId = null) {
     document.getElementById('formPengurusNama').value = '';
     document.getElementById('formPengurusEmail').value = '';
     document.getElementById('formPengurusPassword').value = '';
-    const firstAvailableRole = ['ADMIN', 'PENDIDIKAN', 'KEAMANAN', 'UBUDIYAH'].find(r =>
+    const firstAvailableRole = ['ADMIN', 'PENDIDIKAN', 'KEAMANAN', 'UBUDIYAH', 'PENULIS'].find(r =>
       list.filter(a => a.role === r).length < (ROLE_MAX_ACCOUNTS[r] || 2)
     ) || 'PENDIDIKAN';
     document.getElementById('formPengurusRole').value = firstAvailableRole;
@@ -10425,8 +10447,25 @@ function applyRolePermissions() {
       roleBadge.style.borderColor = '#bae6fd';
       if (roleIcon) roleIcon.textContent = '🕌';
       titleStr = 'Pengurus Ubudiyah & Ibadah';
+    } else if (role === 'PENULIS') {
+      roleBadge.style.background = '#f5f3ff';
+      roleBadge.style.color = '#6d28d9';
+      roleBadge.style.borderColor = '#ddd6fe';
+      if (roleIcon) roleIcon.textContent = '✍️';
+      titleStr = 'Penulis Artikel & Media';
     }
     roleName.textContent = activeName ? `${activeName} (${titleStr})` : titleStr;
+  }
+
+  // Tombol cepat Tulis Artikel di header & menu Tulis Artikel KHUSUS ADMIN & PENULIS
+  const canWriteArticle = (role === 'ADMIN' || role === 'PENULIS');
+  const btnTulisArtikelHeader = document.getElementById('btnHeaderTulisArtikel');
+  if (btnTulisArtikelHeader) {
+    btnTulisArtikelHeader.style.display = canWriteArticle ? 'inline-flex' : 'none';
+  }
+  const linkPanelUstadz = document.getElementById('linkHeaderPanelUstadz');
+  if (linkPanelUstadz) {
+    linkPanelUstadz.style.display = role === 'PENULIS' ? 'none' : '';
   }
 
   // 2. Update Header Quick Action Buttons
@@ -10478,9 +10517,16 @@ function applyRolePermissions() {
     const match = onclickAttr.match(/switchTab\('([^']+)'\)/);
     if (match && match[1]) {
       const tabId = match[1];
-      const isAllowed = role === 'ADMIN'
-        ? true
-        : (tabId !== 'psb' && allowed.includes(tabId));
+      let isAllowed = false;
+      if (role === 'ADMIN') {
+        isAllowed = true;
+      } else if (tabId === 'psb') {
+        isAllowed = false;
+      } else if (tabId === 'artikel') {
+        isAllowed = (role === 'PENULIS');
+      } else {
+        isAllowed = allowed.includes(tabId);
+      }
       btn.style.display = isAllowed ? '' : 'none';
     }
   });
@@ -10492,10 +10538,22 @@ function applyRolePermissions() {
     grp.classList.remove('is-open');
   });
 
-  // 4. Ensure current active tab is allowed for current role, otherwise redirect to first allowed
+  // 4. Deep-link #tulis-artikel dari halaman depan (khusus ADMIN & PENULIS)
+  if (window.location.hash === '#tulis-artikel' && (role === 'ADMIN' || role === 'PENULIS')) {
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    switchTab('artikel');
+    setTimeout(() => {
+      if (typeof openModalAdminAddArticle === 'function') openModalAdminAddArticle();
+    }, 120);
+    return;
+  }
+
+  // 5. Ensure current active tab is allowed for current role, otherwise redirect to first allowed
   if (!allowed.includes(AppState.currentTab)) {
-    const firstAllowed = allowed[0] || 'dashboard';
+    const firstAllowed = allowed[0] || (role === 'PENULIS' ? 'artikel' : 'dashboard');
     switchTab(firstAllowed);
+  } else if (AppState.currentTab === 'artikel') {
+    renderWebArticlesTable();
   }
 }
 
@@ -13667,46 +13725,112 @@ function saveStoredArticles(articles) {
 }
 
 function renderWebArticlesTable() {
-  const tbody = document.getElementById('tableWebArticlesAdmin');
-  if (!tbody) return;
-
   const articles = getStoredArticles();
-  if (articles.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Belum ada artikel yang dipublikasikan.</td></tr>`;
+  const pillEl = document.getElementById('pillTotalArtikel');
+  if (pillEl) pillEl.textContent = String(articles.length);
+
+  const renderRows = (list) => {
+    if (list.length === 0) {
+      return `<tr><td colspan="7" style="text-align:center; padding:30px; color:#64748b;">Belum ada artikel yang sesuai atau dipublikasikan.</td></tr>`;
+    }
+    return list.map(art => `
+      <tr>
+        <td>
+          <img src="${art.image || 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80'}" alt="Cover" style="width:50px; height:40px; object-fit:cover; border-radius:6px;">
+        </td>
+        <td><strong>${escapeHtml(art.title)}</strong></td>
+        <td><span class="badge" style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:12px; font-size:11px;">${escapeHtml(art.category)}</span></td>
+        <td>${escapeHtml(art.author || 'Admin')}</td>
+        <td>${formatTanggalIndo(art.date)}</td>
+        <td style="max-width:240px; font-size:12px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(art.snippet || '')}</td>
+        <td style="text-align:center;">
+          <div style="display:flex; gap:4px; justify-content:center;">
+            <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openModalAdminAddArticle('${art.id}')" title="Edit Artikel">
+              ✏️ Edit
+            </button>
+            <button class="btn btn-secondary btn-sm" style="color:#dc2626; padding:4px 8px; font-size:11px;" onclick="hapusArtikelAdmin('${art.id}')" title="Hapus Artikel">
+              🗑️
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  };
+
+  const tbody = document.getElementById('tableWebArticlesAdmin');
+  if (tbody) tbody.innerHTML = renderRows(articles);
+
+  const tbodyDedicated = document.getElementById('tableArtikelDedicatedBody');
+  if (tbodyDedicated) {
+    const q = (document.getElementById('artikelDedicatedSearch')?.value || '').trim().toLowerCase();
+    const cat = document.getElementById('artikelDedicatedFilterCat')?.value || '';
+    const filtered = articles.filter(a => {
+      if (cat && a.category !== cat) return false;
+      if (q) {
+        const hay = `${a.title || ''} ${a.author || ''} ${a.snippet || ''} ${a.category || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    tbodyDedicated.innerHTML = renderRows(filtered);
+  }
+}
+
+function openModalAdminAddArticle(editId = null) {
+  const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
+  if (role !== 'ADMIN' && role !== 'PENULIS') {
+    showToast("⚠️ Hanya Administrator Utama dan Penulis Artikel yang dapat menulis/mengedit artikel.", "warning");
     return;
   }
 
-  tbody.innerHTML = articles.map(art => `
-    <tr>
-      <td>
-        <img src="${art.image || 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80'}" alt="Cover" style="width:50px; height:40px; object-fit:cover; border-radius:6px;">
-      </td>
-      <td><strong>${escapeHtml(art.title)}</strong></td>
-      <td><span class="badge" style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:12px; font-size:11px;">${escapeHtml(art.category)}</span></td>
-      <td>${escapeHtml(art.author || 'Admin')}</td>
-      <td>${formatTanggalIndo(art.date)}</td>
-      <td style="max-width:240px; font-size:12px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(art.snippet || '')}</td>
-      <td style="text-align:center;">
-        <button class="btn btn-secondary btn-sm" style="color:#dc2626; padding:4px 8px; font-size:11px;" onclick="hapusArtikelAdmin('${art.id}')" title="Hapus Artikel">
-          🗑️ Hapus
-        </button>
-      </td>
-    </tr>
-  `).join('');
-}
-
-function openModalAdminAddArticle() {
   const form = document.getElementById('formAdminAddArticle');
   if (form) form.reset();
+
+  const idEl = document.getElementById('adminArticleId');
+  const titleHead = document.getElementById('modalAdminArticleTitle');
+  const btnSubmit = document.getElementById('btnSubmitAdminArticle');
   const dateEl = document.getElementById('adminArticleDate');
-  if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  const authorEl = document.getElementById('adminArticleAuthor');
   const prev = document.getElementById('adminArticleImgPreview');
-  if (prev) { prev.style.display = 'none'; prev.src = ''; }
   const b64 = document.getElementById('adminArticleImgBase64');
+
+  if (idEl) idEl.value = '';
+  if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  if (prev) { prev.style.display = 'none'; prev.src = ''; }
   if (b64) b64.value = '';
 
+  const activeName = sessionStorage.getItem('sitahfidz_active_name') || '';
+  if (authorEl && activeName) authorEl.value = activeName;
+
+  if (editId) {
+    const art = getStoredArticles().find(a => a.id === editId);
+    if (art) {
+      if (idEl) idEl.value = art.id;
+      if (titleHead) titleHead.textContent = '✏️ Edit Artikel Website';
+      if (btnSubmit) btnSubmit.textContent = '💾 Simpan Perubahan Artikel';
+      const setV = (i, v) => { const el = document.getElementById(i); if (el) el.value = v || ''; };
+      setV('adminArticleTitle', art.title);
+      setV('adminArticleCategory', art.category || 'Berita Pondok');
+      setV('adminArticleAuthor', art.author || activeName);
+      setV('adminArticleDate', art.date || new Date().toISOString().split('T')[0]);
+      setV('adminArticleSnippet', art.snippet);
+      setV('adminArticleContent', art.content);
+      if (art.image) {
+        if (b64) b64.value = art.image;
+        if (prev) { prev.src = art.image; prev.style.display = 'block'; }
+      }
+    }
+  } else {
+    if (titleHead) titleHead.textContent = '✍️ Publikasikan Artikel / Berita Baru ke Website';
+    if (btnSubmit) btnSubmit.textContent = '🚀 Publikasikan ke Website';
+  }
+
   const modal = document.getElementById('modalAdminAddArticle');
-  if (modal) modal.classList.add('active');
+  if (modal) {
+    modal.classList.add('active');
+    const body = modal.querySelector('.modal-body');
+    if (body) body.scrollTop = 0;
+  }
 }
 
 function closeModalAdminAddArticle() {
@@ -13752,10 +13876,17 @@ function previewAdminArticleImage(event) {
 
 function submitAdminNewArticle(e) {
   e.preventDefault();
+  const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
+  if (role !== 'ADMIN' && role !== 'PENULIS') {
+    showToast("⚠️ Akses ditolak: khusus Administrator Utama & Penulis Artikel.", "warning");
+    return;
+  }
 
+  const editId = (document.getElementById('adminArticleId')?.value || '').trim();
   const title = (document.getElementById('adminArticleTitle')?.value || '').trim();
   const category = document.getElementById('adminArticleCategory')?.value || 'Berita Pondok';
-  const author = (document.getElementById('adminArticleAuthor')?.value || '').trim() || 'Admin Pondok';
+  const defaultAuthor = sessionStorage.getItem('sitahfidz_active_name') || 'Admin Pondok';
+  const author = (document.getElementById('adminArticleAuthor')?.value || '').trim() || defaultAuthor;
   const date = document.getElementById('adminArticleDate')?.value || new Date().toISOString().split('T')[0];
   const snippet = (document.getElementById('adminArticleSnippet')?.value || '').trim();
   const content = (document.getElementById('adminArticleContent')?.value || '').trim();
@@ -13764,6 +13895,28 @@ function submitAdminNewArticle(e) {
   if (!title) {
     showToast("Judul artikel wajib diisi!", "error");
     return;
+  }
+
+  const articles = getStoredArticles();
+  if (editId) {
+    const idx = articles.findIndex(a => a.id === editId);
+    if (idx !== -1) {
+      articles[idx] = {
+        ...articles[idx],
+        title,
+        category,
+        author,
+        date,
+        snippet,
+        content,
+        image: image || articles[idx].image
+      };
+      saveStoredArticles(articles);
+      closeModalAdminAddArticle();
+      renderWebArticlesTable();
+      showToast("✅ Perubahan artikel berhasil disimpan ke website!", "success");
+      return;
+    }
   }
 
   const newArt = {
@@ -13777,13 +13930,12 @@ function submitAdminNewArticle(e) {
     image: image
   };
 
-  const articles = getStoredArticles();
   articles.unshift(newArt);
   saveStoredArticles(articles);
 
   closeModalAdminAddArticle();
   renderWebArticlesTable();
-  showToast("Artikel berhasil dipublikasikan ke website!", "success");
+  showToast("🚀 Artikel berhasil dipublikasikan ke website!", "success");
 }
 
 function hapusArtikelAdmin(id) {

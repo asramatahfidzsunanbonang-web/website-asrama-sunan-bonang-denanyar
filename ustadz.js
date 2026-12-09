@@ -382,7 +382,17 @@ window.updateUstadzSetoranTasmiPutriBanner = updateUstadzSetoranTasmiPutriBanner
 // ================= PIN PROTECTION =================
 function checkUstadzPinProtection() {
   const isProtected = UstadzState.settings.isPinProtected !== false;
-  const isUnlocked = (sessionStorage.getItem('sitahfidz_ustadz_unlocked') === 'true') || (sessionStorage.getItem('sitahfidz_unlocked') === 'true');
+  let hasPersistentPengurus = false;
+  try {
+    const raw = localStorage.getItem('sitahfidz_persistent_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      hasPersistentPengurus = Boolean(parsed && parsed.unlocked && parsed.email);
+    }
+  } catch (e) {}
+  const isUnlocked = (sessionStorage.getItem('sitahfidz_ustadz_unlocked') === 'true') ||
+    (sessionStorage.getItem('sitahfidz_unlocked') === 'true') ||
+    hasPersistentPengurus;
   const overlay = document.getElementById('pinLockOverlay');
 
   if (overlay) {

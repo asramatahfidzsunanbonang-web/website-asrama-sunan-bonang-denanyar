@@ -9814,18 +9814,82 @@ function migratePengurusAccountsV2(settingsObj) {
 }
 window.migratePengurusAccountsV2 = migratePengurusAccountsV2;
 
+const PERSISTENT_AUTH_KEY = 'sitahfidz_persistent_session';
+
+function clearSavedPengurusSession() {
+  sessionStorage.removeItem('sitahfidz_unlocked');
+  sessionStorage.removeItem('sitahfidz_active_role');
+  sessionStorage.removeItem('sitahfidz_active_email');
+  sessionStorage.removeItem('sitahfidz_active_name');
+  try {
+    localStorage.removeItem(PERSISTENT_AUTH_KEY);
+  } catch (e) {}
+}
+
+function getPersistentPengurusSession() {
+  try {
+    const raw = localStorage.getItem(PERSISTENT_AUTH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.unlocked || !parsed.email) return null;
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
 function checkPinProtection() {
   const isProtected = AppState.settings.isPinProtected !== false;
-  let isUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
-  const activeEmail = (sessionStorage.getItem('sitahfidz_active_email') || '').toLowerCase().trim();
 
-  // Paksa logout sesi akun simulasi lama (@sunanbonang.id) setelah pembaruan keamanan
-  if (isUnlocked && activeEmail.endsWith('@sunanbonang.id')) {
-    sessionStorage.removeItem('sitahfidz_unlocked');
-    sessionStorage.removeItem('sitahfidz_active_role');
-    sessionStorage.removeItem('sitahfidz_active_email');
-    sessionStorage.removeItem('sitahfidz_active_name');
-    isUnlocked = false;
+  if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
+    AppState.settings.pengurusAccounts = [];
+  }
+  migratePengurusAccountsV2(AppState.settings);
+
+  let isUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
+  let activeEmail = (sessionStorage.getItem('sitahfidz_active_email') || '').toLowerCase().trim();
+
+  // Jika belum ada di sessionStorage (misal baru buka browser lagi), coba pulihkan auto-login dari localStorage
+  if (!isUnlocked) {
+    const saved = getPersistentPengurusSession();
+    if (saved && saved.email) {
+      const savedEmail = String(saved.email).toLowerCase().trim();
+      if (savedEmail && !savedEmail.endsWith('@sunanbonang.id')) {
+        const liveAcc = AppState.settings.pengurusAccounts.find(
+          acc => acc && acc.email && acc.email.toLowerCase().trim() === savedEmail
+        );
+        if (liveAcc && liveAcc.status === 'Aktif') {
+          sessionStorage.setItem('sitahfidz_unlocked', 'true');
+          sessionStorage.setItem('sitahfidz_active_role', liveAcc.role);
+          sessionStorage.setItem('sitahfidz_active_email', liveAcc.email);
+          sessionStorage.setItem('sitahfidz_active_name', liveAcc.nama);
+          isUnlocked = true;
+          activeEmail = liveAcc.email.toLowerCase().trim();
+        } else {
+          // Akun sudah dihapus atau dinonaktifkan oleh Administrator -> hapus auto-login
+          clearSavedPengurusSession();
+        }
+      } else {
+        clearSavedPengurusSession();
+      }
+    }
+  } else if (activeEmail) {
+    // Validasi sesi aktif terhadap status akun terbaru
+    if (activeEmail.endsWith('@sunanbonang.id')) {
+      clearSavedPengurusSession();
+      isUnlocked = false;
+    } else {
+      const liveAcc = AppState.settings.pengurusAccounts.find(
+        acc => acc && acc.email && acc.email.toLowerCase().trim() === activeEmail
+      );
+      if (liveAcc && liveAcc.status !== 'Aktif') {
+        clearSavedPengurusSession();
+        isUnlocked = false;
+      } else if (liveAcc) {
+        sessionStorage.setItem('sitahfidz_active_role', liveAcc.role);
+        sessionStorage.setItem('sitahfidz_active_name', liveAcc.nama);
+      }
+    }
   }
 
   const overlay = document.getElementById('pinLockOverlay');
@@ -9897,6 +9961,24 @@ function handleLoginPengurus(e) {
   sessionStorage.setItem('sitahfidz_active_role', detectedRole);
   sessionStorage.setItem('sitahfidz_active_email', activeEmail);
   sessionStorage.setItem('sitahfidz_active_name', activeName);
+
+  // Simpan auto-login permanen di perangkat ini jika dicentang (default aktif)
+  const rememberEl = document.getElementById('loginRememberDevice');
+  const shouldRemember = rememberEl ? rememberEl.checked : true;
+  try {
+    if (shouldRemember) {
+      localStorage.setItem(PERSISTENT_AUTH_KEY, JSON.stringify({
+        unlocked: true,
+        email: activeEmail,
+        role: detectedRole,
+        nama: activeName,
+        accountId: foundAcc.id || '',
+        savedAt: Date.now()
+      }));
+    } else {
+      localStorage.removeItem(PERSISTENT_AUTH_KEY);
+    }
+  } catch (err) {}
 
   const overlay = document.getElementById('pinLockOverlay');
   if (overlay) {
@@ -10433,24 +10515,24 @@ window.resetHakAksesDivisiStandar = resetHakAksesDivisiStandar;
 window.updateQuickLoginAccountsList = updateQuickLoginAccountsList;
 
 function handleLogoutRole() {
-  if (confirm("Kunci dan keluar dari sesi pengurus saat ini?")) {
-    sessionStorage.removeItem('sitahfidz_unlocked');
-    sessionStorage.removeItem('sitahfidz_active_role');
-    sessionStorage.removeItem('sitahfidz_active_email');
-    sessionStorage.removeItem('sitahfidz_active_name');
+  const activeName = sessionStorage.getItem('sitahfidz_active_name') || 'pengurus saat ini';
+  if (confirm(`Keluar dari akun ${activeName} untuk pindah ke akun pengurus lain?`)) {
+    clearSavedPengurusSession();
     const overlay = document.getElementById('pinLockOverlay');
     if (overlay) {
       overlay.style.display = 'flex';
       overlay.classList.add('active');
       const emailInput = document.getElementById('loginAdminEmail') || document.getElementById('inputAccessPin');
       const passInput = document.getElementById('loginAdminPassword');
+      const rememberEl = document.getElementById('loginRememberDevice');
       if (emailInput) {
         emailInput.value = '';
         emailInput.focus();
       }
       if (passInput) passInput.value = '';
+      if (rememberEl) rememberEl.checked = true;
     }
-    showToast("Sesi berhasil dikunci. Silakan login kembali untuk melanjutkan.", "info");
+    showToast("Berhasil keluar. Silakan login dengan akun pengurus yang diinginkan.", "info");
   }
 }
 

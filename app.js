@@ -752,8 +752,8 @@ function switchTab(tabId) {
     }
   });
 
-  // Update mode subpage & tombol Kembali ke Menu
-  const isSubpage = tabId !== 'dashboard';
+  // Update mode subpage & tombol Kembali ke Menu (hanya jika peran memang memiliki menu dashboard)
+  const isSubpage = (tabId !== 'dashboard') && allowed.includes('dashboard');
   document.body.classList.toggle('admin-in-subpage', isSubpage);
   const subTitleEl = document.getElementById('adminSubpageTitle');
   if (subTitleEl) subTitleEl.textContent = activeTitle;
@@ -787,7 +787,7 @@ function switchTab(tabId) {
   // Toggle global Putra/Putri bar visibility (only shown on student-related tabs)
   const genderBar = document.getElementById('globalGenderModeBar');
   if (genderBar) {
-    const hideOnTabs = ['pengaturan', 'website', 'absensi-ustadz', 'psb'];
+    const hideOnTabs = ['pengaturan', 'website', 'absensi-ustadz', 'psb', 'artikel'];
     genderBar.style.display = hideOnTabs.includes(tabId) ? 'none' : 'flex';
   }
 
@@ -851,7 +851,9 @@ function switchLaporanSubpage(page) {
 window.switchLaporanSubpage = switchLaporanSubpage;
 
 function kembaliKeMenuAdmin() {
-  switchTab('dashboard');
+  const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
+  const allowed = (getRolePermissions()[role]) || ['dashboard'];
+  switchTab(allowed.includes('dashboard') ? 'dashboard' : (allowed[0] || 'dashboard'));
 }
 window.kembaliKeMenuAdmin = kembaliKeMenuAdmin;
 
@@ -9922,17 +9924,34 @@ function checkPinProtection() {
   }
 }
 
-function handleLoginPengurus(e) {
+function refreshSettingsFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        AppState.settings = { ...(AppState.settings || {}), ...parsed };
+      }
+    }
+  } catch (e) {}
+  if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
+    AppState.settings.pengurusAccounts = [];
+  }
+  migratePengurusAccountsV2(AppState.settings);
+}
+
+async function handleLoginPengurus(e) {
   if (e) e.preventDefault();
   const emailInput = document.getElementById('loginAdminEmail');
   const passInput = document.getElementById('loginAdminPassword');
   const inputEmail = emailInput ? emailInput.value.trim().toLowerCase() : '';
   const inputPass = passInput ? passInput.value : '';
+  const inputPassTrim = inputPass.trim();
 
   const errorMsg = document.getElementById('pinErrorMsg');
   if (errorMsg) errorMsg.style.display = 'none';
 
-  if (!inputEmail || !inputEmail.includes('@') || !inputPass) {
+  if (!inputEmail || !inputEmail.includes('@') || !inputPassTrim) {
     if (errorMsg) {
       errorMsg.style.display = 'block';
       errorMsg.innerHTML = '⚠️ <strong>Mohon lengkapi Email dan Kata Sandi</strong> dengan benar.';
@@ -9940,22 +9959,51 @@ function handleLoginPengurus(e) {
     return;
   }
 
-  // Pastikan akun pengurus terinisialisasi & termigrasi aman
-  if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
-    AppState.settings.pengurusAccounts = [];
-  }
-  migratePengurusAccountsV2(AppState.settings);
+  // Muat ulang akun terbaru dari localStorage (jika Cloud Sync baru saja memperbarui daftar akun saat layar login terbuka)
+  refreshSettingsFromLocalStorage();
 
-  // Cocokkan email & password secara persis dengan daftar akun terdaftar (tanpa backdoor/PIN)
-  const foundAcc = AppState.settings.pengurusAccounts.find(acc => {
+  const matchAccount = (list) => (Array.isArray(list) ? list : []).find(acc => {
     const accEmail = (acc && acc.email ? acc.email : '').toLowerCase().trim();
-    return accEmail === inputEmail && acc.password === inputPass;
+    const accPass = acc && acc.password !== undefined ? String(acc.password) : '';
+    return accEmail === inputEmail && (accPass === inputPass || accPass.trim() === inputPassTrim);
   });
+
+  let foundAcc = matchAccount(AppState.settings.pengurusAccounts);
+
+  // Jika belum ketemu di cache lokal HP, tarik daftar akun terbaru langsung dari Firebase Cloud Firestore
+  if (!foundAcc && typeof cloudDb !== 'undefined' && cloudDb && typeof CLOUD_COLLECTION !== 'undefined' && typeof CLOUD_DOC_ID !== 'undefined') {
+    const submitBtn = document.querySelector('#pinLockOverlay button[type="submit"]');
+    const oldBtnText = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '⏳ Memeriksa akun di Cloud...';
+    }
+    try {
+      const snap = await cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).get();
+      if (snap && snap.exists) {
+        const cloudData = snap.data();
+        if (cloudData && cloudData.settings && Array.isArray(cloudData.settings.pengurusAccounts)) {
+          AppState.settings = { ...(AppState.settings || {}), ...cloudData.settings };
+          try {
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(AppState.settings));
+          } catch (err) {}
+          foundAcc = matchAccount(AppState.settings.pengurusAccounts);
+        }
+      }
+    } catch (err) {
+      console.warn('Cloud account check notice:', err);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = oldBtnText;
+      }
+    }
+  }
 
   if (!foundAcc) {
     if (errorMsg) {
       errorMsg.style.display = 'block';
-      errorMsg.innerHTML = `⚠️ <strong>Akses Ditolak:</strong><br>Email atau kata sandi salah, atau akun belum didaftarkan oleh Administrator Utama.`;
+      errorMsg.innerHTML = `⚠️ <strong>Akses Ditolak:</strong><br>Email atau kata sandi salah, atau akun belum tersinkron dari perangkat Admin Utama.`;
     }
     return;
   }

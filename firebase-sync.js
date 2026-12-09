@@ -490,14 +490,25 @@ function applyCloudDataToLocal(cloudData) {
     }
 
     if (hasChanges) {
-      // Cek apakah admin/ustadz sedang mengetik, membuka modal form, atau memiliki draft absensi yang belum disimpan
-      const isUserTyping = document.activeElement && 
+      // Selalu sinkronkan AppState.settings (termasuk daftar akun pengurus / penulis baru) meski layar login (#pinLockOverlay) sedang terbuka
+      if (typeof AppState !== 'undefined' && cloudData.settings) {
+        try {
+          const latestSetRaw = localStorage.getItem('sitahfidz_settings');
+          if (latestSetRaw) {
+            const latestSet = JSON.parse(latestSetRaw);
+            AppState.settings = { ...(AppState.settings || {}), ...latestSet };
+          }
+        } catch (e) {}
+      }
+
+      // Cek apakah admin/ustadz sedang mengetik, membuka modal form (selain layar login), atau memiliki draft absensi
+      const isUserTyping = document.activeElement &&
         (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
-      const hasOpenModal = Boolean(document.querySelector('.modal-overlay.active'));
+      const hasOpenModal = Array.from(document.querySelectorAll('.modal-overlay.active')).some(el => el.id !== 'pinLockOverlay');
       const hasPendingDraft = (typeof window.hasPendingAbsensiDraft === 'function') && window.hasPendingAbsensiDraft();
       const prevScrollY = window.scrollY;
 
-      // 1. Update Admin Panel jika sedang terbuka (jangan ganggu jika sedang mengetik / buka modal / mengisi draft absensi)
+      // 1. Update Admin Panel jika sedang terbuka (jangan ganggu jika sedang mengetik / buka modal form / mengisi draft absensi)
       if (typeof initStorage === 'function' && typeof renderAll === 'function' && !isUserTyping && !hasOpenModal && !hasPendingDraft) {
         initStorage();
         renderAll();

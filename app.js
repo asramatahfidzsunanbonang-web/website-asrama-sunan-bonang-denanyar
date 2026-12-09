@@ -13980,6 +13980,14 @@ function simpanKontenWebsiteAdmin() {
     biayaBulanan: biayaList[4]?.nominal || 'Rp 750.000'
   };
 
+  try {
+    const prevRaw = localStorage.getItem('sitahfidz_website_content');
+    const prevObj = prevRaw ? JSON.parse(prevRaw) : null;
+    if (prevObj && prevObj.psbFormConfig) {
+      newContent.psbFormConfig = prevObj.psbFormConfig;
+    }
+  } catch (e) {}
+
   localStorage.setItem('sitahfidz_website_content', JSON.stringify(newContent));
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   showToast("✓ Seluruh konten website, info profil & foto berhasil disimpan!", "success");
@@ -16529,6 +16537,9 @@ function filterPsbTable() {
             <button type="button" class="btn btn-primary btn-sm" onclick="openModalDetailPsb(${realIdx})" style="width:100%; font-size:11px; padding:5px 8px; font-weight:700; border-radius:6px;" title="Lihat detail pendaftaran & berkas">
               🔍 Detail
             </button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openModalEditPsb(${realIdx})" style="width:100%; font-size:11px; padding:4px 8px; font-weight:700; border-radius:6px;" title="Edit data formulir pendaftar">
+              ✏️ Edit
+            </button>
             <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusPsb(${realIdx})" style="width:100%; font-size:11px; padding:4px 8px; border-radius:6px; color:#dc2626; border-color:#fca5a5; background:#fff;" title="Hapus data pendaftaran">
               🗑️ Hapus
             </button>
@@ -16657,6 +16668,19 @@ function openModalDetailPsb(idx) {
           ${docCardsHtml}
         </div>
       </div>
+      ${p.customAnswers && typeof p.customAnswers === 'object' && Object.keys(p.customAnswers).length > 0 ? `
+        <div style="margin-top:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px;">
+          <h4 style="font-size:13px; font-weight:800; color:#065f46; margin:0 0 8px 0;">📌 Jawaban Pertanyaan Tambahan Formulir</h4>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; font-size:12.5px;">
+            ${Object.entries(p.customAnswers).map(([k, v]) => `
+              <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px;">
+                <div style="font-size:11px; color:#64748b; font-weight:700;">${escapeHtml(k)}</div>
+                <div style="font-weight:700; color:#0f172a; margin-top:2px;">${escapeHtml(v || '-')}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
     `;
   }
 
@@ -16670,6 +16694,9 @@ function openModalDetailPsb(idx) {
         <option value="Diterima" ${curStatus === 'Diterima' ? 'selected' : ''}>✓ Diterima Menjadi Santri</option>
         <option value="Tidak Lolos" ${curStatus === 'Tidak Lolos' ? 'selected' : ''}>✕ Tidak Lolos</option>
       </select>
+      <button type="button" class="btn btn-gold btn-sm" onclick="closeModalDetailPsb(); openModalEditPsb(${idx});" style="font-weight:700; padding:6px 12px;">
+        ✏️ Edit Data Pendaftar
+      </button>
       <a href="https://api.whatsapp.com/send?phone=${cleanWa}&text=${encodeURIComponent(pesanWa)}" target="_blank" class="btn btn-whatsapp btn-sm" style="display:inline-flex; align-items:center; gap:6px; text-decoration:none; padding:6px 12px; font-weight:700;">
         <span>📲</span> Hubungi Wali via WhatsApp
       </a>
@@ -16803,10 +16830,134 @@ function hapusPsb(idx) {
   }
 }
 
+function populateManualPsbSekolahOptions(currentVal = '') {
+  const sel = document.getElementById('manualPsbSekolahTujuan');
+  if (!sel) return;
+  let schools = [];
+  try {
+    const raw = localStorage.getItem('sitahfidz_sekolah_formal');
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      schools = parsed.map(s => s.nama || s.name).filter(Boolean);
+    }
+  } catch (e) {}
+  if (schools.length === 0) {
+    schools = [
+      'MTsN 4 Denanyar',
+      "MTs Mamba'ul Ma'arif",
+      "SMP Mamba'ul Ma'arif",
+      'MAN 4 Denanyar',
+      "MA Mamba'ul Ma'arif",
+      'SMK Bisri Syansuri'
+    ];
+  }
+  if (currentVal && !schools.includes(currentVal)) {
+    schools.unshift(currentVal);
+  }
+  sel.innerHTML = schools.map(sc => `<option value="${escapeHtml(sc)}">${escapeHtml(sc)}</option>`).join('');
+  if (currentVal) sel.value = currentVal;
+}
+
+function renderManualPsbCustomAnswersFields(existingAnswers = {}) {
+  const wrap = document.getElementById('manualPsbCustomAnswersWrap');
+  if (!wrap) return;
+  const cfg = getPsbFormConfig();
+  const fields = Array.isArray(cfg.customFields) ? cfg.customFields : [];
+  const extraKeys = Object.keys(existingAnswers || {}).filter(k => !fields.some(f => f.label === k));
+  if (fields.length === 0 && extraKeys.length === 0) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.style.display = 'block';
+  let html = `<h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin: 12px 0 10px 0;">4. Jawaban Pertanyaan Tambahan</h4>`;
+  fields.forEach((f, i) => {
+    const val = (existingAnswers && existingAnswers[f.label]) || '';
+    html += `
+      <div class="form-group">
+        <label class="form-label">${escapeHtml(f.label)}</label>
+        <input type="text" class="form-control manual-psb-custom-input" data-label="${escapeHtml(f.label)}" value="${escapeHtml(val)}" placeholder="Jawaban...">
+      </div>
+    `;
+  });
+  extraKeys.forEach(k => {
+    html += `
+      <div class="form-group">
+        <label class="form-label">${escapeHtml(k)}</label>
+        <input type="text" class="form-control manual-psb-custom-input" data-label="${escapeHtml(k)}" value="${escapeHtml(existingAnswers[k] || '')}" placeholder="Jawaban...">
+      </div>
+    `;
+  });
+  wrap.innerHTML = html;
+}
+
 function openModalTambahPsbManual() {
   const modal = document.getElementById('modalTambahPsbManual');
   const form = document.getElementById('formTambahPsbManual');
   if (form) form.reset();
+  const editIdxEl = document.getElementById('manualPsbEditIndex');
+  const noRegEl = document.getElementById('manualPsbNoReg');
+  const titleEl = document.getElementById('modalPsbManualTitle');
+  const btnSubmit = document.getElementById('btnSubmitPsbManual');
+  if (editIdxEl) editIdxEl.value = '';
+  if (noRegEl) noRegEl.value = '';
+  if (titleEl) titleEl.innerHTML = '<span>➕</span> Input Data Calon Santri Baru (Pendaftaran Offline / Kantor)';
+  if (btnSubmit) btnSubmit.textContent = '💾 Simpan Data Pendaftar';
+  populateManualPsbSekolahOptions();
+  renderManualPsbCustomAnswersFields({});
+  if (modal) {
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+  }
+}
+
+function openModalEditPsb(idx) {
+  const p = (AppState.psbPendaftar || [])[idx];
+  if (!p) {
+    showToast("Data pendaftar tidak ditemukan.", "error");
+    return;
+  }
+  const modal = document.getElementById('modalTambahPsbManual');
+  const form = document.getElementById('formTambahPsbManual');
+  if (form) form.reset();
+
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v ?? '';
+  };
+
+  setVal('manualPsbEditIndex', String(idx));
+  setVal('manualPsbNoReg', p.noRegistrasi || '');
+  setVal('manualPsbNama', p.nama || '');
+  setVal('manualPsbNamaPanggilan', p.namaPanggilan || '');
+  setVal('manualPsbNoKk', p.noKk || '');
+  setVal('manualPsbNik', p.nik || '');
+  setVal('manualPsbNisn', p.nisn || '');
+  setVal('manualPsbJK', p.jenisKelamin || 'L');
+  setVal('manualPsbTempatLahir', p.tempatLahir || '');
+  setVal('manualPsbTanggalLahir', p.tanggalLahir || '');
+  setVal('manualPsbAnakKe', p.anakKe || '');
+  setVal('manualPsbJumlahSaudara', p.jumlahSaudara || '');
+  setVal('manualPsbRiwayatPenyakit', p.riwayatPenyakit || '');
+  setVal('manualPsbAsalSekolah', p.asalSekolah || '');
+  populateManualPsbSekolahOptions(p.sekolahTujuan || p.programPilihan || '');
+  setVal('manualPsbStatusSekolah', p.statusDaftarSekolah || 'Belum Mendaftar');
+  setVal('manualPsbRiwayatHafalan', p.riwayatHafalan || '');
+  setVal('manualPsbNamaAyah', p.namaAyah || '');
+  setVal('manualPsbPekerjaanAyah', p.pekerjaanAyah || '');
+  setVal('manualPsbNamaIbu', p.namaIbu || '');
+  setVal('manualPsbPekerjaanIbu', p.pekerjaanIbu || '');
+  setVal('manualPsbNoWa', p.noWaWali || '');
+  setVal('manualPsbPenghasilan', p.penghasilan || '');
+  setVal('manualPsbStatusSeleksi', p.status || 'Menunggu Seleksi');
+  setVal('manualPsbAlamat', p.alamat || '');
+  renderManualPsbCustomAnswersFields(p.customAnswers || {});
+
+  const titleEl = document.getElementById('modalPsbManualTitle');
+  const btnSubmit = document.getElementById('btnSubmitPsbManual');
+  if (titleEl) titleEl.innerHTML = `<span>✏️</span> Edit Data Pendaftar: ${escapeHtml(p.nama || '-')} (${escapeHtml(p.noRegistrasi || '-')})`;
+  if (btnSubmit) btnSubmit.textContent = '💾 Simpan Perubahan Data';
+
   if (modal) {
     modal.classList.add('active');
     modal.style.display = 'flex';
@@ -16827,6 +16978,10 @@ function closeModalTambahPsbManual(e) {
 function handleSimpanPsbManual(e) {
   if (e) e.preventDefault();
 
+  const editIdxRaw = document.getElementById('manualPsbEditIndex')?.value ?? '';
+  const isEdit = editIdxRaw !== '' && !isNaN(parseInt(editIdxRaw, 10));
+  const editIdx = isEdit ? parseInt(editIdxRaw, 10) : -1;
+
   const nama = document.getElementById('manualPsbNama')?.value.trim();
   const namaPanggilan = document.getElementById('manualPsbNamaPanggilan')?.value.trim() || '';
   const noKk = document.getElementById('manualPsbNoKk')?.value.trim() || '';
@@ -16835,6 +16990,9 @@ function handleSimpanPsbManual(e) {
   const jk = document.getElementById('manualPsbJK')?.value || '';
   const tempatLahir = document.getElementById('manualPsbTempatLahir')?.value.trim() || '';
   const tanggalLahir = document.getElementById('manualPsbTanggalLahir')?.value || '';
+  const anakKe = document.getElementById('manualPsbAnakKe')?.value.trim() || '';
+  const jumlahSaudara = document.getElementById('manualPsbJumlahSaudara')?.value.trim() || '';
+  const riwayatPenyakit = document.getElementById('manualPsbRiwayatPenyakit')?.value.trim() || '';
   const asalSekolah = document.getElementById('manualPsbAsalSekolah')?.value.trim() || '';
   const sekolahTujuan = document.getElementById('manualPsbSekolahTujuan')?.value || 'MTsN 4 Denanyar';
   const statusSekolah = document.getElementById('manualPsbStatusSekolah')?.value || 'Belum Mendaftar';
@@ -16844,8 +17002,15 @@ function handleSimpanPsbManual(e) {
   const namaIbu = document.getElementById('manualPsbNamaIbu')?.value.trim() || '';
   const pekerjaanIbu = document.getElementById('manualPsbPekerjaanIbu')?.value.trim() || '';
   const noWa = document.getElementById('manualPsbNoWa')?.value.trim() || '';
+  const penghasilan = document.getElementById('manualPsbPenghasilan')?.value.trim() || '';
   const statusSeleksi = document.getElementById('manualPsbStatusSeleksi')?.value || 'Menunggu Seleksi';
   const alamat = document.getElementById('manualPsbAlamat')?.value.trim() || '';
+
+  const customAnswers = {};
+  document.querySelectorAll('.manual-psb-custom-input').forEach(inp => {
+    const lbl = inp.getAttribute('data-label');
+    if (lbl) customAnswers[lbl] = inp.value.trim();
+  });
 
   if (!nama) {
     showToast("Nama lengkap santri wajib diisi!", "warning");
@@ -16868,7 +17033,59 @@ function handleSimpanPsbManual(e) {
     return;
   }
 
-  const regNo = "PSB-2025-" + String(Math.floor(Math.random() * 9000) + 1000);
+  if (!Array.isArray(AppState.psbPendaftar)) {
+    AppState.psbPendaftar = [];
+  }
+
+  if (isEdit && AppState.psbPendaftar[editIdx]) {
+    const existing = AppState.psbPendaftar[editIdx];
+    const updatedObj = {
+      ...existing,
+      nama,
+      namaPanggilan,
+      noKk,
+      nik,
+      nisn,
+      tempatLahir,
+      tanggalLahir,
+      jenisKelamin: jk,
+      anakKe,
+      jumlahSaudara,
+      riwayatPenyakit,
+      asalSekolah,
+      sekolahTujuan,
+      statusDaftarSekolah: statusSekolah,
+      programPilihan: sekolahTujuan,
+      riwayatHafalan,
+      namaAyah,
+      pekerjaanAyah,
+      namaIbu,
+      pekerjaanIbu,
+      namaWali: namaAyah || namaIbu || existing.namaWali || 'Orang Tua / Wali',
+      noWaWali: noWa,
+      penghasilan,
+      alamat,
+      status: statusSeleksi,
+      customAnswers: Object.keys(customAnswers).length > 0 ? customAnswers : (existing.customAnswers || {})
+    };
+    AppState.psbPendaftar[editIdx] = updatedObj;
+    saveToStorage();
+
+    try {
+      if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length && updatedObj.noRegistrasi) {
+        const db = firebase.firestore();
+        db.collection('psb_submissions').doc(updatedObj.noRegistrasi).set(updatedObj, { merge: true }).catch(() => {});
+      }
+    } catch (err) {}
+
+    closeModalTambahPsbManual();
+    renderPsbTable();
+    showToast(`✅ Data pendaftar ${nama} (${updatedObj.noRegistrasi || '-'}) berhasil diperbarui!`, "success");
+    return;
+  }
+
+  const yrNow = new Date().getFullYear();
+  const regNo = `PSB-${yrNow}-` + String(Math.floor(Math.random() * 9000) + 1000);
   const tglDaftar = new Date().toISOString().split('T')[0];
 
   const pendaftarBaru = {
@@ -16881,6 +17098,9 @@ function handleSimpanPsbManual(e) {
     tempatLahir: tempatLahir,
     tanggalLahir: tanggalLahir,
     jenisKelamin: jk,
+    anakKe: anakKe,
+    jumlahSaudara: jumlahSaudara,
+    riwayatPenyakit: riwayatPenyakit,
     asalSekolah: asalSekolah,
     sekolahTujuan: sekolahTujuan,
     statusDaftarSekolah: statusSekolah,
@@ -16892,19 +17112,17 @@ function handleSimpanPsbManual(e) {
     pekerjaanIbu: pekerjaanIbu,
     namaWali: namaAyah || namaIbu || 'Orang Tua / Wali',
     noWaWali: noWa,
+    penghasilan: penghasilan,
     alamat: alamat,
     tanggalDaftar: tglDaftar,
     status: statusSeleksi,
+    customAnswers: customAnswers,
     adaBerkas: false,
     fotoSantri: '',
     fotoKK: '',
     fotoKTP: '',
     fotoAkta: ''
   };
-
-  if (!Array.isArray(AppState.psbPendaftar)) {
-    AppState.psbPendaftar = [];
-  }
 
   AppState.psbPendaftar.unshift(pendaftarBaru);
   saveToStorage();
@@ -16915,11 +17133,244 @@ function handleSimpanPsbManual(e) {
       const db = firebase.firestore();
       db.collection('psb_submissions').doc(regNo).set(pendaftarBaru, { merge: true }).catch(() => {});
     }
-  } catch (e) {}
+  } catch (err) {}
 
   closeModalTambahPsbManual();
   renderPsbTable();
   showToast(`Alhamdulillah! Calon santri ${nama} (${regNo}) berhasil didaftarkan.`, "success");
+}
+
+// ================= EDITOR FORMULIR PENDAFTARAN ONLINE (WEBSITE PSB - KHUSUS ADMIN UTAMA) =================
+const DEFAULT_PSB_FORM_CONFIG = {
+  isOpen: true,
+  closedMessage: 'Mohon maaf, pendaftaran santri baru untuk gelombang saat ini telah ditutup sementara. Silakan hubungi panitia PSB melalui WhatsApp untuk informasi jadwal gelombang berikutnya.',
+  tag: 'PSB Online 2025/2026',
+  title: 'Penerimaan Santri Baru Telah Dibuka',
+  desc: "Mari bergabung bersama keluarga besar penghafal Al-Qur'an. Daftarkan putra-putri Anda melalui formulir online di bawah ini.",
+  formTitle: '📝 Formulir Pendaftaran Online',
+  formSubtitle: 'Mohon isi data dengan benar dan teliti.',
+  submitText: '🚀 Kirim Pendaftaran Online Sekarang',
+  wajibNisn: true,
+  wajibFotoSantri: true,
+  wajibFotoKK: true,
+  wajibFotoKTP: true,
+  wajibFotoAkta: true,
+  syaratList: [
+    'Lulus SD/MI atau SMP/MTs (Usia 12 - 18 tahun).',
+    'Memiliki niat tulus dan kesiapan tinggal di asrama pondok.',
+    'Fotokopi Akta Kelahiran, Kartu Keluarga, dan Ijazah terakhir.'
+  ],
+  alurList: [
+    { judul: 'Isi Formulir Online', desc: 'Lengkapi data calon santri dan orang tua pada formulir pendaftaran.' },
+    { judul: 'Konfirmasi via WhatsApp Panitia', desc: 'Setelah mengisi form, nomor registrasi akan keluar dan langsung terhubung ke WhatsApp panitia.' },
+    { judul: 'Daftar Ulang', desc: 'Selama kuota memenuhi, santri yang telah mendaftar otomatis diterima, dan langsung bisa melakukan pembayaran daftar ulang.' },
+    { judul: "Tes Bacaan Qur'an", desc: "Tes bacaan Qur'an dilakukan ketika santri telah resmi masuk pondok, guna membagi kelas sesuai kemampuan." }
+  ],
+  customFields: []
+};
+
+let adminDraftPsbCustomFields = [];
+
+function getPsbFormConfig() {
+  try {
+    const raw = localStorage.getItem('sitahfidz_website_content');
+    const content = raw ? JSON.parse(raw) : {};
+    if (content && content.psbFormConfig && typeof content.psbFormConfig === 'object') {
+      return {
+        ...DEFAULT_PSB_FORM_CONFIG,
+        ...content.psbFormConfig,
+        syaratList: Array.isArray(content.psbFormConfig.syaratList) ? content.psbFormConfig.syaratList : DEFAULT_PSB_FORM_CONFIG.syaratList,
+        alurList: Array.isArray(content.psbFormConfig.alurList) ? content.psbFormConfig.alurList : DEFAULT_PSB_FORM_CONFIG.alurList,
+        customFields: Array.isArray(content.psbFormConfig.customFields) ? content.psbFormConfig.customFields : []
+      };
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_PSB_FORM_CONFIG));
+}
+
+function toggleCfgPsbClosedNote() {
+  const sel = document.getElementById('cfgPsbIsOpen');
+  const wrap = document.getElementById('wrapCfgPsbClosedMsg');
+  if (wrap && sel) wrap.style.display = sel.value === 'false' ? 'block' : 'none';
+}
+
+function renderAdminPsbCustomFieldsEditor() {
+  const container = document.getElementById('cfgPsbCustomFieldsList');
+  if (!container) return;
+  if (!adminDraftPsbCustomFields || adminDraftPsbCustomFields.length === 0) {
+    container.innerHTML = `<div style="font-size:12px; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:10px 12px; text-align:center;">Belum ada pertanyaan tambahan. Klik <strong>➕ Tambah Pertanyaan</strong> jika ingin menambah kolom baru di formulir pendaftaran website (misal: Ukuran Seragam, Sumber Info, dll.).</div>`;
+    return;
+  }
+  container.innerHTML = adminDraftPsbCustomFields.map((f, idx) => `
+    <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+        <input type="text" class="form-control" style="flex:2 1 200px; font-size:12.5px;" value="${escapeHtml(f.label || '')}" placeholder="Judul Pertanyaan (misal: Ukuran Seragam)" oninput="updateCustomFieldPsb(${idx}, 'label', this.value)">
+        <select class="form-control" style="flex:1 1 130px; font-size:12.5px;" onchange="updateCustomFieldPsb(${idx}, 'type', this.value)">
+          <option value="text" ${f.type === 'text' ? 'selected' : ''}>Teks Singkat</option>
+          <option value="textarea" ${f.type === 'textarea' ? 'selected' : ''}>Paragraf</option>
+          <option value="select" ${f.type === 'select' ? 'selected' : ''}>Pilihan Dropdown</option>
+        </select>
+        <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:#334155; cursor:pointer;">
+          <input type="checkbox" ${f.required ? 'checked' : ''} onchange="updateCustomFieldPsb(${idx}, 'required', this.checked)"> Wajib
+        </label>
+        <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusCustomFieldPsb(${idx})" style="padding:4px 8px; font-size:11.5px; color:#dc2626; border-color:#fca5a5;">🗑️</button>
+      </div>
+      ${f.type === 'select' ? `
+        <div>
+          <input type="text" class="form-control" style="font-size:12px;" value="${escapeHtml(f.options || '')}" placeholder="Daftar pilihan pisahkan koma, contoh: S, M, L, XL, XXL" oninput="updateCustomFieldPsb(${idx}, 'options', this.value)">
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+function tambahCustomFieldPsb() {
+  adminDraftPsbCustomFields.push({
+    id: 'cf_' + Date.now(),
+    label: '',
+    type: 'text',
+    options: '',
+    required: false
+  });
+  renderAdminPsbCustomFieldsEditor();
+}
+
+function updateCustomFieldPsb(idx, key, val) {
+  if (!adminDraftPsbCustomFields[idx]) return;
+  adminDraftPsbCustomFields[idx][key] = val;
+  if (key === 'type') renderAdminPsbCustomFieldsEditor();
+}
+
+function hapusCustomFieldPsb(idx) {
+  adminDraftPsbCustomFields.splice(idx, 1);
+  renderAdminPsbCustomFieldsEditor();
+}
+
+function openModalEditFormulirPsb() {
+  const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
+  if (role !== 'ADMIN') {
+    showToast("Editor Formulir Pendaftaran hanya dapat diakses oleh Administrator Utama.", "warning");
+    return;
+  }
+  const cfg = getPsbFormConfig();
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+  setVal('cfgPsbIsOpen', cfg.isOpen === false ? 'false' : 'true');
+  setVal('cfgPsbTag', cfg.tag || '');
+  setVal('cfgPsbClosedMsg', cfg.closedMessage || '');
+  setVal('cfgPsbTitle', cfg.title || '');
+  setVal('cfgPsbFormTitle', cfg.formTitle || '');
+  setVal('cfgPsbDesc', cfg.desc || '');
+  setVal('cfgPsbFormSubtitle', cfg.formSubtitle || '');
+  setVal('cfgPsbSubmitText', cfg.submitText || '');
+
+  setChk('cfgPsbWajibNisn', cfg.wajibNisn !== false);
+  setChk('cfgPsbWajibFotoSantri', cfg.wajibFotoSantri !== false);
+  setChk('cfgPsbWajibFotoKK', cfg.wajibFotoKK !== false);
+  setChk('cfgPsbWajibFotoKTP', cfg.wajibFotoKTP !== false);
+  setChk('cfgPsbWajibFotoAkta', cfg.wajibFotoAkta !== false);
+
+  setVal('cfgPsbSyarat', (cfg.syaratList || []).join('\n'));
+  setVal('cfgPsbAlur', (cfg.alurList || []).map(a => `${a.judul || ''} | ${a.desc || ''}`).join('\n'));
+
+  adminDraftPsbCustomFields = JSON.parse(JSON.stringify(cfg.customFields || []));
+  renderAdminPsbCustomFieldsEditor();
+  toggleCfgPsbClosedNote();
+
+  const modal = document.getElementById('modalEditFormulirPsb');
+  if (modal) {
+    modal.classList.add('active');
+    modal.style.display = 'flex';
+  }
+}
+
+function closeModalEditFormulirPsb(e) {
+  if (e && e.target && e.target.id !== 'modalEditFormulirPsb' && !e.target.classList.contains('btn-close-modal') && !e.target.classList.contains('btn-secondary')) {
+    return;
+  }
+  const modal = document.getElementById('modalEditFormulirPsb');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = 'none';
+  }
+}
+
+function simpanFormulirPsbConfig(e) {
+  if (e) e.preventDefault();
+
+  const syaratList = (document.getElementById('cfgPsbSyarat')?.value || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean);
+
+  const alurList = (document.getElementById('cfgPsbAlur')?.value || '')
+    .split(/\r?\n/)
+    .map(l => l.trim())
+    .filter(Boolean)
+    .map(line => {
+      const parts = line.split('|');
+      return {
+        judul: (parts[0] || '').trim(),
+        desc: (parts.slice(1).join('|') || '').trim()
+      };
+    })
+    .filter(item => item.judul);
+
+  const cleanCustomFields = (adminDraftPsbCustomFields || [])
+    .map(f => ({
+      id: f.id || ('cf_' + Date.now()),
+      label: String(f.label || '').trim(),
+      type: f.type || 'text',
+      options: String(f.options || '').trim(),
+      required: Boolean(f.required)
+    }))
+    .filter(f => f.label);
+
+  const newConfig = {
+    isOpen: document.getElementById('cfgPsbIsOpen')?.value !== 'false',
+    closedMessage: document.getElementById('cfgPsbClosedMsg')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.closedMessage,
+    tag: document.getElementById('cfgPsbTag')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.tag,
+    title: document.getElementById('cfgPsbTitle')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.title,
+    desc: document.getElementById('cfgPsbDesc')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.desc,
+    formTitle: document.getElementById('cfgPsbFormTitle')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.formTitle,
+    formSubtitle: document.getElementById('cfgPsbFormSubtitle')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.formSubtitle,
+    submitText: document.getElementById('cfgPsbSubmitText')?.value.trim() || DEFAULT_PSB_FORM_CONFIG.submitText,
+    wajibNisn: Boolean(document.getElementById('cfgPsbWajibNisn')?.checked),
+    wajibFotoSantri: Boolean(document.getElementById('cfgPsbWajibFotoSantri')?.checked),
+    wajibFotoKK: Boolean(document.getElementById('cfgPsbWajibFotoKK')?.checked),
+    wajibFotoKTP: Boolean(document.getElementById('cfgPsbWajibFotoKTP')?.checked),
+    wajibFotoAkta: Boolean(document.getElementById('cfgPsbWajibFotoAkta')?.checked),
+    syaratList: syaratList.length > 0 ? syaratList : DEFAULT_PSB_FORM_CONFIG.syaratList,
+    alurList: alurList.length > 0 ? alurList : DEFAULT_PSB_FORM_CONFIG.alurList,
+    customFields: cleanCustomFields
+  };
+
+  let webContent = {};
+  try {
+    const raw = localStorage.getItem('sitahfidz_website_content');
+    if (raw) webContent = JSON.parse(raw) || {};
+  } catch (err) {}
+  webContent.psbFormConfig = newConfig;
+  localStorage.setItem('sitahfidz_website_content', JSON.stringify(webContent));
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud();
+
+  closeModalEditFormulirPsb();
+  showToast("✅ Pengaturan & isi Formulir Pendaftaran Online berhasil disimpan ke Website & Cloud!", "success");
+}
+
+function resetFormulirPsbConfig() {
+  if (!confirm("Kembalikan seluruh pengaturan Formulir Pendaftaran Online ke standar awal?")) return;
+  let webContent = {};
+  try {
+    const raw = localStorage.getItem('sitahfidz_website_content');
+    if (raw) webContent = JSON.parse(raw) || {};
+  } catch (err) {}
+  webContent.psbFormConfig = JSON.parse(JSON.stringify(DEFAULT_PSB_FORM_CONFIG));
+  localStorage.setItem('sitahfidz_website_content', JSON.stringify(webContent));
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud();
+  openModalEditFormulirPsb();
+  showToast("Pengaturan Formulir Pendaftaran dikembalikan ke standar.", "info");
 }
 
 function eksporPsbExcel() {
@@ -16943,6 +17394,16 @@ function eksporPsbExcel() {
     showToast(`Tidak ada pendaftar ${filterJk === 'P' ? 'Putri' : 'Putra'} untuk diekspor.`, "warning");
     return;
   }
+
+  const customKeysSet = new Set();
+  const cfgCustom = getPsbFormConfig();
+  (cfgCustom.customFields || []).forEach(f => { if (f && f.label) customKeysSet.add(f.label); });
+  exportList.forEach(p => {
+    if (p && p.customAnswers && typeof p.customAnswers === 'object') {
+      Object.keys(p.customAnswers).forEach(k => customKeysSet.add(k));
+    }
+  });
+  const customKeys = Array.from(customKeysSet);
 
   const headers = [
     'No',
@@ -16976,7 +17437,8 @@ function eksporPsbExcel() {
     'Pas Foto Santri (3x4)',
     'Foto Kartu Keluarga (KK)',
     'Foto KTP Orang Tua / Wali',
-    'Foto Akta Kelahiran'
+    'Foto Akta Kelahiran',
+    ...customKeys
   ];
 
   const mapRows = (arr) => arr.map((p, idx) => [
@@ -17011,7 +17473,8 @@ function eksporPsbExcel() {
     p.fotoSantri ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
     p.fotoKK ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
     p.fotoKTP ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
-    p.fotoAkta ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah'
+    p.fotoAkta ? 'Ada (Sudah Diunggah)' : 'Belum Diunggah',
+    ...customKeys.map(k => (p.customAnswers && p.customAnswers[k]) ? String(p.customAnswers[k]) : '')
   ]);
 
   const colWidths = [
@@ -17253,8 +17716,17 @@ window.unduhDokumenPreview = unduhDokumenPreview;
 window.updateStatusPsb = updateStatusPsb;
 window.hapusPsb = hapusPsb;
 window.openModalTambahPsbManual = openModalTambahPsbManual;
+window.openModalEditPsb = openModalEditPsb;
 window.closeModalTambahPsbManual = closeModalTambahPsbManual;
 window.handleSimpanPsbManual = handleSimpanPsbManual;
+window.openModalEditFormulirPsb = openModalEditFormulirPsb;
+window.closeModalEditFormulirPsb = closeModalEditFormulirPsb;
+window.simpanFormulirPsbConfig = simpanFormulirPsbConfig;
+window.resetFormulirPsbConfig = resetFormulirPsbConfig;
+window.toggleCfgPsbClosedNote = toggleCfgPsbClosedNote;
+window.tambahCustomFieldPsb = tambahCustomFieldPsb;
+window.updateCustomFieldPsb = updateCustomFieldPsb;
+window.hapusCustomFieldPsb = hapusCustomFieldPsb;
 window.eksporPsbExcel = eksporPsbExcel;
 window.refreshPsbData = refreshPsbData;
 window.unduhSemuaBerkasZip = unduhSemuaBerkasZip;

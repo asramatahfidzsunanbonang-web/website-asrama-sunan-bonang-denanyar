@@ -3089,7 +3089,10 @@
                 Ubah narasi teks profil, sambutan pengasuh, visi misi, dan penjelasan 4 program tahfidz di website depan tanpa perlu mengedit kode.
               </p>
             </div>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-gold btn-sm" onclick="openModalEditFormulirPsb()" style="font-weight:700;">
+                ⚙️ Edit Formulir Pendaftaran
+              </button>
               <button class="btn btn-secondary btn-sm" onclick="resetKontenWebsiteAdmin()">
                 🔄 Kembalikan ke Standar
               </button>
@@ -3657,6 +3660,9 @@
               </p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn btn-sm" onclick="openModalEditFormulirPsb()" style="font-weight: 800; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #065f46; border: 1px solid #a7f3d0; box-shadow: 0 4px 12px rgba(0,0,0,0.12);">
+                <span>⚙️</span> Edit Formulir Pendaftaran
+              </button>
               <button type="button" class="btn btn-sm btn-gold" onclick="eksporPsbExcel()" style="font-weight: 800; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);">
                 <span>📊</span> Unduh Excel (.xlsx)
               </button>
@@ -5234,7 +5240,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261209-autologin"></script>
+  <script src="app.js?v=20261209-editpsb"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">
@@ -5492,16 +5498,18 @@
     </div>
   </div>
 
-  <!-- ================= MODAL TAMBAH PENDAFTAR OFFLINE / MANUAL ================= -->
+  <!-- ================= MODAL TAMBAH / EDIT DATA PENDAFTAR PSB ================= -->
   <div class="modal-overlay" id="modalTambahPsbManual" onclick="closeModalTambahPsbManual(event)">
     <div class="modal-box modal-lg" onclick="event.stopPropagation()" style="max-width: 780px; width: 94%; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="background: #065f46; color: #fff; padding: 14px 20px;">
-        <h3 class="modal-title" style="color: #fff; font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
+        <h3 class="modal-title" id="modalPsbManualTitle" style="color: #fff; font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
           <span>➕</span> Input Data Calon Santri Baru (Pendaftaran Offline / Kantor)
         </h3>
         <button type="button" class="btn-close-modal" onclick="closeModalTambahPsbManual()" style="color: #fff;">✕</button>
       </div>
       <form id="formTambahPsbManual" onsubmit="handleSimpanPsbManual(event)" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+        <input type="hidden" id="manualPsbEditIndex" value="">
+        <input type="hidden" id="manualPsbNoReg" value="">
         <div class="modal-body" style="padding: 20px; overflow-y: auto; flex: 1;">
           <!-- 1. Calon Santri -->
           <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin-bottom: 12px;">
@@ -5547,6 +5555,20 @@
             <div class="form-col form-group">
               <label class="form-label">Tanggal Lahir</label>
               <input type="date" id="manualPsbTanggalLahir" class="form-control">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Anak Ke-</label>
+              <input type="number" id="manualPsbAnakKe" class="form-control" min="1" placeholder="1">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Jumlah Saudara</label>
+              <input type="number" id="manualPsbJumlahSaudara" class="form-control" min="1" placeholder="3">
+            </div>
+            <div class="form-col form-group" style="flex: 2;">
+              <label class="form-label">Riwayat Penyakit / Alergi</label>
+              <input type="text" id="manualPsbRiwayatPenyakit" class="form-control" placeholder="Jika tidak ada, kosongkan...">
             </div>
           </div>
 
@@ -5613,11 +5635,16 @@
               <input type="text" id="manualPsbNoWa" class="form-control" required placeholder="Contoh: 08123456789">
             </div>
             <div class="form-col form-group">
-              <label class="form-label">Status Seleksi Awal</label>
+              <label class="form-label">Penghasilan Orang Tua</label>
+              <input type="text" id="manualPsbPenghasilan" class="form-control" placeholder="Opsional...">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Status Seleksi</label>
               <select id="manualPsbStatusSeleksi" class="form-control">
                 <option value="Menunggu Seleksi">Menunggu Seleksi</option>
                 <option value="Lolos Seleksi">Lolos Seleksi</option>
                 <option value="Diterima">Diterima</option>
+                <option value="Tidak Lolos">Tidak Lolos</option>
               </select>
             </div>
           </div>
@@ -5625,10 +5652,127 @@
             <label class="form-label">Alamat Lengkap</label>
             <textarea id="manualPsbAlamat" class="form-control" rows="2" placeholder="Desa, Kecamatan, Kabupaten/Kota, Provinsi..."></textarea>
           </div>
+          <div id="manualPsbCustomAnswersWrap" style="display:none; margin-top:12px;"></div>
         </div>
         <div class="modal-footer" style="padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 8px;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalTambahPsbManual()">Batal</button>
-          <button type="submit" class="btn btn-primary btn-sm" style="font-weight: 700; background: #059669; border-color: #047857;">💾 Simpan Data Pendaftar</button>
+          <button type="submit" id="btnSubmitPsbManual" class="btn btn-primary btn-sm" style="font-weight: 700; background: #059669; border-color: #047857;">💾 Simpan Data Pendaftar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL EDITOR PENGATURAN & ISI FORMULIR PENDAFTARAN WEBSITE (KHUSUS ADMIN UTAMA) ================= -->
+  <div class="modal-overlay" id="modalEditFormulirPsb" onclick="closeModalEditFormulirPsb(event)">
+    <div class="modal-box modal-lg" onclick="event.stopPropagation()" style="max-width: 820px; width: 95%; max-height: 92vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="background: linear-gradient(135deg, #065f46, #047857); color: #fff; padding: 14px 20px;">
+        <h3 class="modal-title" style="color: #fff; font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px;">
+          <span>⚙️</span> Editor Formulir Pendaftaran Online (Website PSB)
+        </h3>
+        <button type="button" class="btn-close-modal" onclick="closeModalEditFormulirPsb()" style="color: #fff;">✕</button>
+      </div>
+      <form id="formEditFormulirPsb" onsubmit="simpanFormulirPsbConfig(event)" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+        <div class="modal-body" style="padding: 20px; overflow-y: auto; flex: 1;">
+          <!-- 1. Status & Teks Utama Formulir -->
+          <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin: 0 0 12px 0;">
+            1. Status &amp; Judul Formulir Pendaftaran Website
+          </h4>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Status Pendaftaran Online</label>
+              <select id="cfgPsbIsOpen" class="form-control" onchange="toggleCfgPsbClosedNote()">
+                <option value="true">🟢 Dibuka (Formulir Bisa Diisi)</option>
+                <option value="false">🔴 Ditutup Sementara (Tampilkan Pengumuman)</option>
+              </select>
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Badge Tahun Ajaran / Gelombang</label>
+              <input type="text" id="cfgPsbTag" class="form-control" placeholder="Contoh: PSB Online 2026/2027">
+            </div>
+          </div>
+          <div class="form-group" id="wrapCfgPsbClosedMsg" style="display:none;">
+            <label class="form-label">Pesan Saat Pendaftaran Ditutup</label>
+            <textarea id="cfgPsbClosedMsg" class="form-control" rows="2" placeholder="Mohon maaf, pendaftaran santri baru untuk gelombang ini telah ditutup..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Judul Utama Halaman PSB</label>
+              <input type="text" id="cfgPsbTitle" class="form-control" placeholder="Penerimaan Santri Baru Telah Dibuka">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Judul Kartu Formulir</label>
+              <input type="text" id="cfgPsbFormTitle" class="form-control" placeholder="📝 Formulir Pendaftaran Online">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Deskripsi Utama PSB</label>
+            <textarea id="cfgPsbDesc" class="form-control" rows="2" placeholder="Mari bergabung bersama keluarga besar penghafal Al-Qur'an..."></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Catatan / Instruksi di Atas Formulir</label>
+              <input type="text" id="cfgPsbFormSubtitle" class="form-control" placeholder="Mohon isi data dengan benar dan teliti.">
+            </div>
+            <div class="form-col form-group">
+              <label class="form-label">Teks Tombol Kirim Formulir</label>
+              <input type="text" id="cfgPsbSubmitText" class="form-control" placeholder="🚀 Kirim Pendaftaran Online Sekarang">
+            </div>
+          </div>
+
+          <!-- 2. Kewajiban Pengisian & Berkas -->
+          <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin: 16px 0 10px 0;">
+            2. Pengaturan Wajib / Opsional Kolom &amp; Berkas Upload
+          </h4>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:14px;">
+            <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">
+              <input type="checkbox" id="cfgPsbWajibNisn" checked> Wajib Isi NISN (10 digit)
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">
+              <input type="checkbox" id="cfgPsbWajibFotoSantri" checked> Wajib Upload Pas Foto 3x4
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">
+              <input type="checkbox" id="cfgPsbWajibFotoKK" checked> Wajib Upload Kartu Keluarga
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">
+              <input type="checkbox" id="cfgPsbWajibFotoKTP" checked> Wajib Upload KTP Wali
+            </label>
+            <label style="display:flex; align-items:center; gap:7px; font-size:12.5px; cursor:pointer;">
+              <input type="checkbox" id="cfgPsbWajibFotoAkta" checked> Wajib Upload Akta Kelahiran
+            </label>
+          </div>
+
+          <!-- 3. Pertanyaan Tambahan Kustom -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin:16px 0 10px 0;">
+            <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; margin: 0;">
+              3. Pertanyaan / Kolom Tambahan di Formulir Online
+            </h4>
+            <button type="button" class="btn btn-gold btn-sm" onclick="tambahCustomFieldPsb()" style="font-weight:700; font-size:12px;">
+              ➕ Tambah Pertanyaan
+            </button>
+          </div>
+          <div id="cfgPsbCustomFieldsList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+            <!-- Dynamic -->
+          </div>
+
+          <!-- 4. Alur & Syarat Pendaftaran -->
+          <h4 style="font-size: 13.5px; font-weight: 800; color: #065f46; border-bottom: 1.5px solid #d1fae5; padding-bottom: 4px; margin: 16px 0 10px 0;">
+            4. Alur &amp; Syarat Pendaftaran (Tab Info PSB)
+          </h4>
+          <div class="form-group">
+            <label class="form-label">Daftar Syarat Pendaftaran <span style="font-size:11px; color:#64748b;">(tulis 1 syarat per baris)</span></label>
+            <textarea id="cfgPsbSyarat" class="form-control" rows="4" placeholder="Lulus SD/MI atau SMP/MTs (Usia 12 - 18 tahun).&#10;Memiliki niat tulus dan kesiapan tinggal di asrama pondok."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Alur Pendaftaran <span style="font-size:11px; color:#64748b;">(format per baris: <code>Judul Langkah | Penjelasan singkat</code>)</span></label>
+            <textarea id="cfgPsbAlur" class="form-control" rows="4" placeholder="Isi Formulir Online | Lengkapi data calon santri dan orang tua pada formulir pendaftaran."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer" style="padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="resetFormulirPsbConfig()">🔄 Reset Default</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalEditFormulirPsb()">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm" style="font-weight: 800; background: #059669; border-color: #047857;">💾 Simpan Perubahan ke Website</button>
+          </div>
         </div>
       </form>
     </div>

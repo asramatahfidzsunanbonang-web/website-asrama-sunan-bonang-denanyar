@@ -1492,6 +1492,7 @@ function renderDynamicWebContent() {
   renderDynamicFacilities();
   // Selalu muat rincian komponen biaya & rekening bank dinamis
   renderWebsitePembayaran();
+  if (typeof applyWebsitePsbFormConfig === 'function') applyWebsitePsbFormConfig();
 
   const raw = localStorage.getItem(STORAGE_KEYS.CONTENT);
   if (!raw) return;
@@ -2466,8 +2467,141 @@ function selectPsbGender(val) {
 window.selectPsbGender = selectPsbGender;
 
 // ================= PSB (PENDAFTARAN SANTRI BARU) =================
+function getWebsitePsbFormConfig() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CONTENT || 'sitahfidz_website_content');
+    if (raw) {
+      const c = JSON.parse(raw);
+      if (c && c.psbFormConfig && typeof c.psbFormConfig === 'object') {
+        return c.psbFormConfig;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function applyWebsitePsbFormConfig() {
+  const cfg = getWebsitePsbFormConfig();
+  if (!cfg) return;
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val !== undefined && val !== '') el.textContent = val;
+  };
+  setText('webPsbTag', cfg.tag);
+  setText('webPsbTitle', cfg.title);
+  setText('webPsbDesc', cfg.desc);
+  setText('webPsbFormTitle', cfg.formTitle);
+  setText('webPsbFormSubtitle', cfg.formSubtitle);
+  if (cfg.submitText) {
+    const btn = document.getElementById('btnSubmitPSB');
+    if (btn) btn.textContent = cfg.submitText;
+  }
+
+  // Status Buka / Tutup Pendaftaran
+  const formEl = document.getElementById('formPSB');
+  const closedBox = document.getElementById('webPsbClosedNotice');
+  const closedText = document.getElementById('webPsbClosedMsgText');
+  if (cfg.isOpen === false) {
+    if (formEl) formEl.style.display = 'none';
+    if (closedBox) closedBox.style.display = 'block';
+    if (closedText) closedText.textContent = cfg.closedMessage || 'Pendaftaran online sedang ditutup sementara.';
+  } else {
+    if (formEl) formEl.style.display = 'block';
+    if (closedBox) closedBox.style.display = 'none';
+  }
+
+  // Wajib / Opsional NISN & 4 Berkas Upload
+  const setReq = (inputId, markId, isReq, hintId, optHint, reqHint) => {
+    const inp = document.getElementById(inputId);
+    const mark = document.getElementById(markId);
+    if (inp) {
+      inp.required = Boolean(isReq);
+      if (inputId === 'psbNisn') {
+        if (isReq) {
+          inp.setAttribute('minlength', '10');
+          inp.setAttribute('pattern', '[0-9]{10}');
+        } else {
+          inp.removeAttribute('minlength');
+          inp.removeAttribute('pattern');
+        }
+      }
+    }
+    if (mark) mark.style.display = isReq ? 'inline' : 'none';
+    if (hintId) {
+      const h = document.getElementById(hintId);
+      if (h) h.textContent = isReq ? reqHint : optHint;
+    }
+  };
+
+  setReq('psbNisn', 'reqMarkPsbNisn', cfg.wajibNisn !== false, 'hintPsbNisn', 'ℹ️ Opsional — boleh dikosongkan jika belum memiliki NISN.', 'ℹ️ Wajib 10 digit NISN dari sekolah/madrasah asal.');
+  setReq('psbFotoSantri', 'reqMarkPsbFotoSantri', cfg.wajibFotoSantri !== false);
+  setReq('psbFotoKK', 'reqMarkPsbFotoKK', cfg.wajibFotoKK !== false);
+  setReq('psbFotoKTP', 'reqMarkPsbFotoKTP', cfg.wajibFotoKTP !== false);
+  setReq('psbFotoAkta', 'reqMarkPsbFotoAkta', cfg.wajibFotoAkta !== false);
+
+  // Render Pertanyaan Tambahan Kustom
+  const customWrap = document.getElementById('psbCustomFieldsContainer');
+  if (customWrap) {
+    const fields = Array.isArray(cfg.customFields) ? cfg.customFields.filter(f => f && f.label) : [];
+    if (fields.length === 0) {
+      customWrap.style.display = 'none';
+      customWrap.innerHTML = '';
+    } else {
+      customWrap.style.display = 'block';
+      customWrap.innerHTML = `
+        <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
+          <span>📌</span> 5. Informasi Tambahan
+        </h4>
+        ${fields.map((f, idx) => {
+          const reqAttr = f.required ? 'required' : '';
+          const reqStar = f.required ? ' <span style="color:red;">*</span>' : '';
+          const inputId = 'psbCustomField_' + idx;
+          let ctrl = '';
+          if (f.type === 'textarea') {
+            ctrl = `<textarea id="${inputId}" class="form-control psb-custom-field-input" data-label="${escapeHtml(f.label)}" data-required="${f.required ? '1' : '0'}" rows="2" placeholder="Tuliskan jawaban..." ${reqAttr}></textarea>`;
+          } else if (f.type === 'select') {
+            const opts = String(f.options || '').split(',').map(o => o.trim()).filter(Boolean);
+            ctrl = `<select id="${inputId}" class="form-control psb-custom-field-input" data-label="${escapeHtml(f.label)}" data-required="${f.required ? '1' : '0'}" ${reqAttr}><option value="">-- Pilih --</option>${opts.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select>`;
+          } else {
+            ctrl = `<input type="text" id="${inputId}" class="form-control psb-custom-field-input" data-label="${escapeHtml(f.label)}" data-required="${f.required ? '1' : '0'}" placeholder="Tuliskan jawaban..." ${reqAttr}>`;
+          }
+          return `<div class="form-group"><label class="form-label">${escapeHtml(f.label)}${reqStar}</label>${ctrl}</div>`;
+        }).join('')}
+      `;
+    }
+  }
+
+  // Render Alur Pendaftaran Dinamis
+  const alurWrap = document.getElementById('webPsbAlurContainer');
+  if (alurWrap && Array.isArray(cfg.alurList) && cfg.alurList.length > 0) {
+    alurWrap.innerHTML = cfg.alurList.map((a, i) => `
+      <div class="psb-step-item">
+        <div class="psb-step-no">${i + 1}</div>
+        <div>
+          <h4 style="font-size:14px; font-weight:700;">${escapeHtml(a.judul || '')}</h4>
+          <p style="font-size:12.5px; color:var(--dark-600);">${escapeHtml(a.desc || '')}</p>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Render Syarat Pendaftaran Dinamis
+  const syaratWrap = document.getElementById('webPsbSyaratList');
+  if (syaratWrap && Array.isArray(cfg.syaratList) && cfg.syaratList.length > 0) {
+    syaratWrap.innerHTML = cfg.syaratList.map(s => `<li>${escapeHtml(s)}</li>`).join('');
+  }
+}
+
 function handleFormPSB(e) {
   e.preventDefault();
+  const psbCfg = getWebsitePsbFormConfig() || {};
+  if (psbCfg.isOpen === false) {
+    if (typeof showToast === 'function') {
+      showToast(psbCfg.closedMessage || "Pendaftaran online sedang ditutup sementara.", "warning");
+    }
+    return;
+  }
 
   // 1. Data Calon Santri
   const nama = document.getElementById('psbNama').value.trim();
@@ -2532,8 +2666,8 @@ function handleFormPSB(e) {
     return;
   }
 
-  // Validasi Wajib NISN (10 digit)
-  if (!nisn || nisn.length < 10) {
+  // Validasi Wajib NISN (sesuai pengaturan Admin)
+  if (psbCfg.wajibNisn !== false && (!nisn || nisn.length < 10)) {
     if (typeof showToast === 'function') {
       showToast("Mohon isi 10 digit NISN santri dari sekolah asal!", "warning");
     }
@@ -2542,8 +2676,8 @@ function handleFormPSB(e) {
     return;
   }
 
-  // Validasi Wajib 4 Berkas Unggahan Dokumen
-  if (!fotoSantri) {
+  // Validasi Wajib 4 Berkas Unggahan Dokumen (sesuai pengaturan Admin)
+  if (psbCfg.wajibFotoSantri !== false && !fotoSantri) {
     if (typeof showToast === 'function') {
       showToast("Wajib mengunggah Pas Foto Calon Santri (3x4)!", "warning");
     }
@@ -2552,7 +2686,7 @@ function handleFormPSB(e) {
     return;
   }
 
-  if (!fotoKK) {
+  if (psbCfg.wajibFotoKK !== false && !fotoKK) {
     if (typeof showToast === 'function') {
       showToast("Wajib mengunggah Foto Kartu Keluarga (KK)!", "warning");
     }
@@ -2561,7 +2695,7 @@ function handleFormPSB(e) {
     return;
   }
 
-  if (!fotoKTP) {
+  if (psbCfg.wajibFotoKTP !== false && !fotoKTP) {
     if (typeof showToast === 'function') {
       showToast("Wajib mengunggah Foto KTP Orang Tua / Wali!", "warning");
     }
@@ -2570,7 +2704,7 @@ function handleFormPSB(e) {
     return;
   }
 
-  if (!fotoAkta) {
+  if (psbCfg.wajibFotoAkta !== false && !fotoAkta) {
     if (typeof showToast === 'function') {
       showToast("Wajib mengunggah Foto Akta Kelahiran Santri!", "warning");
     }
@@ -2579,7 +2713,24 @@ function handleFormPSB(e) {
     return;
   }
 
-  const regNo = "PSB-2025-" + String(Math.floor(Math.random() * 9000) + 1000);
+  // Kumpulkan jawaban pertanyaan tambahan kustom
+  const customAnswers = {};
+  const customInputs = document.querySelectorAll('.psb-custom-field-input');
+  for (let i = 0; i < customInputs.length; i++) {
+    const inp = customInputs[i];
+    const lbl = inp.getAttribute('data-label') || `Pertanyaan ${i + 1}`;
+    const isReq = inp.getAttribute('data-required') === '1';
+    const val = (inp.value || '').trim();
+    if (isReq && !val) {
+      if (typeof showToast === 'function') showToast(`Mohon lengkapi isian "${lbl}"!`, "warning");
+      inp.focus();
+      return;
+    }
+    customAnswers[lbl] = val;
+  }
+
+  const yrReg = new Date().getFullYear();
+  const regNo = `PSB-${yrReg}-` + String(Math.floor(Math.random() * 9000) + 1000);
   const tglDaftar = new Date().toISOString().split('T')[0];
 
   const pendaftar = {
@@ -2610,6 +2761,7 @@ function handleFormPSB(e) {
     alamat: alamat,
     tanggalDaftar: tglDaftar,
     status: "Menunggu Seleksi",
+    customAnswers: customAnswers,
     adaBerkas: Boolean(fotoKK || fotoKTP || fotoSantri || fotoAkta),
     fotoSantri: fotoSantri,
     fotoKK: fotoKK,

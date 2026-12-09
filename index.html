@@ -1152,9 +1152,9 @@
       </div>
 
       <div class="section-header reveal-on-scroll reveal-up">
-        <span class="section-tag tag-gold">PSB Online 2025/2026</span>
-        <h2 class="section-title">Penerimaan Santri Baru Telah Dibuka</h2>
-        <p class="section-desc">Mari bergabung bersama keluarga besar penghafal Al-Qur'an. Daftarkan putra-putri Anda melalui formulir online di bawah ini.</p>
+        <span id="webPsbTag" class="section-tag tag-gold">PSB Online 2025/2026</span>
+        <h2 id="webPsbTitle" class="section-title">Penerimaan Santri Baru Telah Dibuka</h2>
+        <p id="webPsbDesc" class="section-desc">Mari bergabung bersama keluarga besar penghafal Al-Qur'an. Daftarkan putra-putri Anda melalui formulir online di bawah ini.</p>
       </div>
 
             <!-- PSB 2-Panel Switcher Segmented Tabs -->
@@ -1181,12 +1181,19 @@
 
         <!-- 3. FORMULIR PENDAFTARAN ONLINE (Mobile: Ketiga, PC: Kolom Kanan) -->
         <div class="psb-form-card reveal-on-scroll reveal-right">
-          <h3 style="font-size:20px; font-weight:800; color:var(--primary-900); margin-bottom:4px;">
+          <h3 id="webPsbFormTitle" style="font-size:20px; font-weight:800; color:var(--primary-900); margin-bottom:4px;">
             📝 Formulir Pendaftaran Online
           </h3>
-          <p style="font-size:12.5px; color:var(--dark-500); margin-bottom:14px;">
+          <p id="webPsbFormSubtitle" style="font-size:12.5px; color:var(--dark-500); margin-bottom:14px;">
             Mohon isi data dengan benar dan teliti.
           </p>
+
+          <!-- Banner Saat Pendaftaran Ditutup Sementara oleh Admin -->
+          <div id="webPsbClosedNotice" style="display:none; background:#fff1f2; border:1.5px solid #fda4af; border-radius:12px; padding:18px; margin-bottom:18px; text-align:center;">
+            <div style="font-size:32px; margin-bottom:6px;">🔒</div>
+            <div style="font-size:15px; font-weight:800; color:#9f1239; margin-bottom:6px;">Pendaftaran Online Sedang Ditutup Sementara</div>
+            <p id="webPsbClosedMsgText" style="font-size:13px; color:#881337; margin:0; line-height:1.55;"></p>
+          </div>
 
           <!-- Quick Help / CP WhatsApp Notice Bar di atas Form -->
           <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:11px 16px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; box-shadow:0 2px 8px rgba(16,185,129,0.08);">
@@ -1241,9 +1248,9 @@
 
               <div class="form-row">
                 <div class="form-col form-group" style="flex:1;">
-                  <label class="form-label">NISN (Nomor Induk Siswa Nasional) <span style="color:red;">*</span></label>
+                  <label class="form-label">NISN (Nomor Induk Siswa Nasional) <span id="reqMarkPsbNisn" style="color:red;">*</span></label>
                   <input type="text" id="psbNisn" class="form-control" maxlength="10" minlength="10" pattern="[0-9]{10}" placeholder="10 digit NISN..." required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Wajib 10 digit NISN dari sekolah/madrasah asal.</small>
+                  <small id="hintPsbNisn" style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Wajib 10 digit NISN dari sekolah/madrasah asal.</small>
                 </div>
               </div>
 
@@ -1414,13 +1421,13 @@
 
               <div class="form-row">
                 <div class="form-col form-group" style="margin-bottom:10px;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Pas Foto Calon Santri (3x4) <span style="color:red;">*</span></label>
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Pas Foto Calon Santri (3x4) <span id="reqMarkPsbFotoSantri" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoSantri" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoSantri', 'base64FotoSantri')" required>
                   <input type="hidden" id="base64FotoSantri">
                   <div id="previewFotoSantri" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ Foto siap</div>
                 </div>
                 <div class="form-col form-group" style="margin-bottom:10px;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto Kartu Keluarga (KK) <span style="color:red;">*</span></label>
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto Kartu Keluarga (KK) <span id="reqMarkPsbFotoKK" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoKK" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoKK', 'base64FotoKK')" required>
                   <input type="hidden" id="base64FotoKK">
                   <div id="previewFotoKK" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ KK siap</div>
@@ -1429,19 +1436,22 @@
 
               <div class="form-row">
                 <div class="form-col form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto KTP Ayah / Ibu / Wali <span style="color:red;">*</span></label>
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto KTP Ayah / Ibu / Wali <span id="reqMarkPsbFotoKTP" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoKTP" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoKTP', 'base64FotoKTP')" required>
                   <input type="hidden" id="base64FotoKTP">
                   <div id="previewFotoKTP" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ KTP siap</div>
                 </div>
                 <div class="form-col form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto Akta Kelahiran <span style="color:red;">*</span></label>
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto Akta Kelahiran <span id="reqMarkPsbFotoAkta" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoAkta" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoAkta', 'base64FotoAkta')" required>
                   <input type="hidden" id="base64FotoAkta">
                   <div id="previewFotoAkta" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ Akta siap</div>
                 </div>
               </div>
             </div>
+
+            <!-- 5. PERTANYAAN TAMBAHAN KUSTOM (DIATUR DARI PANEL ADMIN) -->
+            <div id="psbCustomFieldsContainer" style="display:none; margin-bottom:18px;"></div>
 
             <button type="submit" id="btnSubmitPSB" class="btn btn-gold btn-lg" style="width:100%; margin-top:4px;">
               <span>🚀</span> Kirim Pendaftaran Online Sekarang
@@ -1489,6 +1499,7 @@
             <span>📋</span> Alur &amp; Ketentuan Pendaftaran
           </h3>
 
+          <div id="webPsbAlurContainer">
           <div class="psb-step-item">
             <div class="psb-step-no">1</div>
             <div>
@@ -1520,13 +1531,14 @@
               <p style="font-size:12.5px; color:var(--dark-600);">Tes bacaan Qur'an dilakukan ketika santri telah resmi masuk pondok, guna membagi kelas sesuai kemampuan.</p>
             </div>
           </div>
+          </div>
 
           <hr style="border:none; border-top:1px solid var(--light-200); margin:18px 0;">
 
           <h4 style="font-size:13.5px; font-weight:700; color:var(--dark-800); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
             <span>📌</span> Syarat Pendaftaran:
           </h4>
-          <ul style="font-size:12.5px; color:var(--dark-600); margin-left:18px; line-height:1.7;">
+          <ul id="webPsbSyaratList" style="font-size:12.5px; color:var(--dark-600); margin-left:18px; line-height:1.7;">
             <li>Lulus SD/MI atau SMP/MTs (Usia 12 - 18 tahun).</li>
             <li>Memiliki niat tulus dan kesiapan tinggal di asrama pondok.</li>
             <li>Fotokopi Akta Kelahiran, Kartu Keluarga, dan Ijazah terakhir.</li>
@@ -2632,7 +2644,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261126-v12"></script>
   <script src="image-cropper.js"></script>
-  <script src="website.js?v=20261126-v12"></script>
+  <script src="website.js?v=20261209-editpsb"></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->
   <div class="modal-overlay" id="modalAlumniDetail" onclick="closeModalAlumniDetail(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:680px; width:92%; background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 25px 60px -15px rgba(0,0,0,0.4); display:flex; flex-direction:column; max-height:92vh;">

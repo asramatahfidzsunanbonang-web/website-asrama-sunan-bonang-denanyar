@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SiTahfidz - Sistem Presensi & Hasil Setoran Hafalan Santri</title>
-  <link rel="stylesheet" href="styles.css?v=20261208-ustadzclean">
+  <link rel="stylesheet" href="styles.css?v=20261209-modalpicker">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -4551,30 +4551,34 @@
   </div>
 
   <!-- Modal Input Pelanggaran Santri -->
-  <div class="modal-overlay" id="modalInputPelanggaran">
+  <div class="modal-overlay" id="modalInputPelanggaran" onclick="if(event.target===this) closeModalInputPelanggaran()">
     <div class="modal-box" style="max-width: 620px;">
       <div class="modal-header">
         <h3 class="modal-title" id="modalInputPelanggaranTitle">⚠️ Catat Pelanggaran Santri</h3>
-        <button class="modal-close" onclick="closeModalInputPelanggaran()">&times;</button>
+        <button type="button" class="modal-close" onclick="closeModalInputPelanggaran()">&times;</button>
       </div>
-      <div class="modal-body">
-        <form id="formInputPelanggaran" onsubmit="simpanPelanggaran(event)">
+      <form id="formInputPelanggaran" onsubmit="simpanPelanggaran(event)">
+        <div class="modal-body">
           <input type="hidden" id="formPelanggaranId">
+          <input type="hidden" id="formPelanggaranSantriId">
 
-          <div class="form-row">
-            <div class="form-col form-group">
-              <label class="form-label">Pilih Santri <span style="color:red;">*</span></label>
-              <select id="formPelanggaranSantriId" class="form-control" required>
-                <!-- Dynamic santri list -->
-              </select>
+          <div class="form-group">
+            <label class="form-label">Pilih Santri <span style="color:red;">*</span></label>
+            <div id="pelanggaranSelectedSantriCard" class="santri-picker-selected" style="display:none;">
+              <div id="pelanggaranSelectedSantriInfo" style="min-width:0; flex:1;"></div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="bukaPickerSantriKeamanan('pelanggaran')" style="font-size:11.5px; padding:4px 10px; white-space:nowrap;">🔄 Ganti</button>
             </div>
-            <div class="form-col form-group">
-              <label class="form-label">Tanggal Pelanggaran <span style="color:red;">*</span></label>
-              <input type="date" id="formPelanggaranTanggal" class="form-control" required>
+            <div id="pelanggaranSantriPicker">
+              <input type="text" id="pelanggaranSantriSearch" class="form-control" placeholder="🔍 Ketik nama santri, NIS, atau halaqah..." oninput="renderPickerSantriKeamanan('pelanggaran')" autocomplete="off">
+              <div id="pelanggaranSantriList" class="santri-picker-list"></div>
             </div>
           </div>
 
           <div class="form-row">
+            <div class="form-col form-group">
+              <label class="form-label">Tanggal Pelanggaran <span style="color:red;">*</span></label>
+              <input type="date" id="formPelanggaranTanggal" class="form-control" required>
+            </div>
             <div class="form-col form-group">
               <label class="form-label">Kategori Pelanggaran <span style="color:red;">*</span></label>
               <select id="formPelanggaranKategori" class="form-control" onchange="onPelanggaranKategoriChange()" required>
@@ -4583,8 +4587,8 @@
                 <option value="Berat">Berat (35 Poin)</option>
               </select>
             </div>
-            <div class="form-col form-group">
-              <label class="form-label">Bobot Poin <span style="color:red;">*</span></label>
+            <div class="form-col form-group" style="max-width:120px;">
+              <label class="form-label">Poin <span style="color:red;">*</span></label>
               <input type="number" id="formPelanggaranPoin" class="form-control" value="5" min="1" max="100" required>
             </div>
           </div>
@@ -4600,7 +4604,7 @@
           </div>
 
           <div class="form-row">
-            <div class="form-col form-group">
+            <div class="form-col form-group" style="margin-bottom:0;">
               <label class="form-label">Status Takziran <span style="color:red;">*</span></label>
               <select id="formPelanggaranStatus" class="form-control" required>
                 <option value="Belum Selesai">Belum Selesai</option>
@@ -4608,46 +4612,49 @@
                 <option value="Selesai">Takziran Selesai / Tuntas</option>
               </select>
             </div>
-            <div class="form-col form-group">
+            <div class="form-col form-group" style="margin-bottom:0;">
               <label class="form-label">Petugas Keamanan</label>
               <input type="text" id="formPelanggaranPetugas" class="form-control" placeholder="Ust. Zainal Abidin (Keamanan)">
             </div>
           </div>
-
-          <div class="modal-footer" style="padding:10px 0 0 0; background:transparent;">
-            <button type="button" class="btn btn-secondary" onclick="closeModalInputPelanggaran()">Batal</button>
-            <button type="submit" class="btn btn-primary" style="background:#dc2626; border-color:#dc2626;">💾 Simpan Data Pelanggaran</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModalInputPelanggaran()">Batal</button>
+          <button type="submit" class="btn btn-primary" style="background:#dc2626; border-color:#dc2626;">💾 Simpan Data Pelanggaran</button>
+        </div>
+      </form>
     </div>
   </div>
 
   <!-- Modal Input Perizinan Pulang Santri -->
-  <div class="modal-overlay" id="modalInputPerizinan">
+  <div class="modal-overlay" id="modalInputPerizinan" onclick="if(event.target===this) closeModalInputPerizinan()">
     <div class="modal-box" style="max-width: 640px;">
       <div class="modal-header">
         <h3 class="modal-title" id="modalInputPerizinanTitle">🎫 Terbitkan Surat Izin Pulang Santri</h3>
-        <button class="modal-close" onclick="closeModalInputPerizinan()">&times;</button>
+        <button type="button" class="modal-close" onclick="closeModalInputPerizinan()">&times;</button>
       </div>
-      <div class="modal-body">
-        <form id="formInputPerizinan" onsubmit="simpanPerizinan(event)">
+      <form id="formInputPerizinan" onsubmit="simpanPerizinan(event)">
+        <div class="modal-body">
           <input type="hidden" id="formPerizinanId">
+          <input type="hidden" id="formPerizinanSantriId">
+
+          <div class="form-group">
+            <label class="form-label">Pilih Santri <span style="color:red;">*</span></label>
+            <div id="perizinanSelectedSantriCard" class="santri-picker-selected" style="display:none;">
+              <div id="perizinanSelectedSantriInfo" style="min-width:0; flex:1;"></div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="bukaPickerSantriKeamanan('perizinan')" style="font-size:11.5px; padding:4px 10px; white-space:nowrap;">🔄 Ganti</button>
+            </div>
+            <div id="perizinanSantriPicker">
+              <input type="text" id="perizinanSantriSearch" class="form-control" placeholder="🔍 Ketik nama santri, NIS, atau kamar..." oninput="renderPickerSantriKeamanan('perizinan')" autocomplete="off">
+              <div id="perizinanSantriList" class="santri-picker-list"></div>
+            </div>
+          </div>
 
           <div class="form-row">
             <div class="form-col form-group">
               <label class="form-label">Nomor Surat Izin</label>
               <input type="text" id="formPerizinanNoSurat" class="form-control" readonly style="background:#f1f5f9; font-weight:700;">
             </div>
-            <div class="form-col form-group">
-              <label class="form-label">Pilih Santri <span style="color:red;">*</span></label>
-              <select id="formPerizinanSantriId" class="form-control" required>
-                <!-- Dynamic santri list -->
-              </select>
-            </div>
-          </div>
-
-          <div class="form-row">
             <div class="form-col form-group">
               <label class="form-label">Jenis Izin <span style="color:red;">*</span></label>
               <select id="formPerizinanJenis" class="form-control" required>
@@ -4656,10 +4663,11 @@
                 <option value="Izin Keluar Lingkungan">Izin Keluar Lingkungan</option>
               </select>
             </div>
-            <div class="form-col form-group">
-              <label class="form-label">Penjemput / Wali Santri <span style="color:red;">*</span></label>
-              <input type="text" id="formPerizinanPenjemput" class="form-control" placeholder="Nama wali / penjemput & hubungan" required>
-            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Penjemput / Wali Santri <span style="color:red;">*</span></label>
+            <input type="text" id="formPerizinanPenjemput" class="form-control" placeholder="Nama wali / penjemput & hubungan" required>
           </div>
 
           <div class="form-row">
@@ -4690,11 +4698,11 @@
           </div>
 
           <div class="form-row">
-            <div class="form-col form-group">
+            <div class="form-col form-group" style="margin-bottom:0;">
               <label class="form-label">Petugas Pemberi Izin</label>
               <input type="text" id="formPerizinanPetugas" class="form-control" placeholder="Ust. Zainal Abidin (Keamanan)">
             </div>
-            <div class="form-col form-group">
+            <div class="form-col form-group" style="margin-bottom:0;">
               <label class="form-label">Status Izin</label>
               <select id="formPerizinanStatus" class="form-control">
                 <option value="Sedang di Luar">Sedang di Luar Pondok</option>
@@ -4703,13 +4711,12 @@
               </select>
             </div>
           </div>
-
-          <div class="modal-footer" style="padding:10px 0 0 0; background:transparent;">
-            <button type="button" class="btn btn-secondary" onclick="closeModalInputPerizinan()">Batal</button>
-            <button type="submit" class="btn btn-primary" style="background:#0284c7; border-color:#0284c7;">💾 Simpan & Terbitkan Izin</button>
-          </div>
-        </form>
-      </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModalInputPerizinan()">Batal</button>
+          <button type="submit" class="btn btn-primary" style="background:#0284c7; border-color:#0284c7;">💾 Simpan &amp; Terbitkan Izin</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -5240,7 +5247,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261209-editpsb"></script>
+  <script src="app.js?v=20261209-modalpicker"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

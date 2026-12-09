@@ -10791,6 +10791,129 @@ function renderPelanggaranTable() {
   });
 }
 
+function getKeamananPickerIds(prefix) {
+  const isIzin = prefix === 'perizinan';
+  return {
+    hiddenId: isIzin ? 'formPerizinanSantriId' : 'formPelanggaranSantriId',
+    cardId: isIzin ? 'perizinanSelectedSantriCard' : 'pelanggaranSelectedSantriCard',
+    infoId: isIzin ? 'perizinanSelectedSantriInfo' : 'pelanggaranSelectedSantriInfo',
+    pickerId: isIzin ? 'perizinanSantriPicker' : 'pelanggaranSantriPicker',
+    searchId: isIzin ? 'perizinanSantriSearch' : 'pelanggaranSantriSearch',
+    listId: isIzin ? 'perizinanSantriList' : 'pelanggaranSantriList',
+    genderFilterId: isIzin ? 'perizinanFilterGender' : 'pelanggaranFilterGender'
+  };
+}
+
+function renderPickerSantriKeamanan(prefix) {
+  const ids = getKeamananPickerIds(prefix);
+  const listEl = document.getElementById(ids.listId);
+  if (!listEl) return;
+
+  const query = (document.getElementById(ids.searchId)?.value || '').trim().toLowerCase();
+  const selectedId = document.getElementById(ids.hiddenId)?.value || '';
+  const activeG = getActiveTabGenderFilter(ids.genderFilterId);
+
+  let candidates = (AppState.santri || []).filter(s => {
+    if (activeG && getSantriGender(s) !== activeG) return false;
+    if (query) {
+      const hay = `${s.nama || ''} ${s.nis || ''} ${s.halaqah || ''} ${s.asrama || ''} ${s.program || ''}`.toLowerCase();
+      return hay.includes(query);
+    }
+    return true;
+  });
+
+  candidates.sort((a, b) => String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+
+  if (candidates.length === 0) {
+    listEl.innerHTML = `<div style="padding:12px; text-align:center; font-size:12px; color:#64748b;">🔍 Santri tidak ditemukan. Coba ketik nama atau NIS lain.</div>`;
+    return;
+  }
+
+  const maxShow = 40;
+  const shown = candidates.slice(0, maxShow);
+  let html = shown.map(s => {
+    const isPicked = s.id === selectedId;
+    const jkBadge = getGenderBadgeHtml(getSantriGender(s));
+    const subInfo = prefix === 'perizinan'
+      ? `NIS: ${escapeHtml(s.nis || '-')} • Kamar: ${escapeHtml(s.asrama || '-')} • ${escapeHtml(s.halaqah || '-')}`
+      : `NIS: ${escapeHtml(s.nis || '-')} • ${escapeHtml(s.halaqah || '-')} • Kamar: ${escapeHtml(s.asrama || '-')}`;
+    return `
+      <button type="button" class="santri-picker-item" style="${isPicked ? 'background:#ecfdf5;' : ''}" onclick="pilihSantriKeamanan('${prefix}', '${escapeHtml(s.id)}')">
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:13px; color:#0f172a;">${escapeHtml(s.nama)}</strong>
+            ${jkBadge}
+          </div>
+          <div style="font-size:11px; color:#64748b; margin-top:2px;">${subInfo}</div>
+        </div>
+        <span style="font-size:11px; font-weight:700; color:#047857; white-space:nowrap;">${isPicked ? '✓ Dipilih' : 'Pilih'}</span>
+      </button>
+    `;
+  }).join('');
+
+  if (candidates.length > maxShow) {
+    html += `<div style="padding:7px 10px; text-align:center; font-size:11px; color:#64748b; background:#f8fafc;">Menampilkan ${maxShow} dari ${candidates.length} santri — ketik nama untuk menyaring.</div>`;
+  }
+  listEl.innerHTML = html;
+}
+
+function pilihSantriKeamanan(prefix, santriId, isEditInit = false) {
+  const ids = getKeamananPickerIds(prefix);
+  const hiddenEl = document.getElementById(ids.hiddenId);
+  const cardEl = document.getElementById(ids.cardId);
+  const infoEl = document.getElementById(ids.infoId);
+  const pickerEl = document.getElementById(ids.pickerId);
+  const s = (AppState.santri || []).find(item => item.id === santriId);
+
+  if (!s) {
+    if (hiddenEl) hiddenEl.value = '';
+    if (cardEl) cardEl.style.display = 'none';
+    if (pickerEl) pickerEl.style.display = 'block';
+    renderPickerSantriKeamanan(prefix);
+    return;
+  }
+
+  if (hiddenEl) hiddenEl.value = s.id;
+  const jkBadge = getGenderBadgeHtml(getSantriGender(s));
+  if (infoEl) {
+    infoEl.innerHTML = `
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <strong style="font-size:13.5px; color:#065f46;">${escapeHtml(s.nama)}</strong>
+        ${jkBadge}
+      </div>
+      <div style="font-size:11.5px; color:#047857; margin-top:2px;">
+        NIS: ${escapeHtml(s.nis || '-')} • ${escapeHtml(s.halaqah || '-')} • Kamar: ${escapeHtml(s.asrama || '-')}
+      </div>
+    `;
+  }
+  if (cardEl) cardEl.style.display = 'flex';
+  if (pickerEl) pickerEl.style.display = 'none';
+
+  // Untuk Perizinan baru, otomatis bantu isi nama penjemput/wali jika masih kosong
+  if (prefix === 'perizinan' && !isEditInit) {
+    const penjEl = document.getElementById('formPerizinanPenjemput');
+    if (penjEl && !penjEl.value.trim() && s.namaWali) {
+      penjEl.value = s.namaWali;
+    }
+  }
+}
+
+function bukaPickerSantriKeamanan(prefix) {
+  const ids = getKeamananPickerIds(prefix);
+  const cardEl = document.getElementById(ids.cardId);
+  const pickerEl = document.getElementById(ids.pickerId);
+  const searchEl = document.getElementById(ids.searchId);
+  if (cardEl) cardEl.style.display = 'none';
+  if (pickerEl) pickerEl.style.display = 'block';
+  if (searchEl) searchEl.value = '';
+  renderPickerSantriKeamanan(prefix);
+  if (searchEl) setTimeout(() => searchEl.focus(), 40);
+}
+
+window.renderPickerSantriKeamanan = renderPickerSantriKeamanan;
+window.pilihSantriKeamanan = pilihSantriKeamanan;
+window.bukaPickerSantriKeamanan = bukaPickerSantriKeamanan;
+
 function openModalInputPelanggaran(id) {
   const modal = document.getElementById('modalInputPelanggaran');
   if (!modal) return;
@@ -10798,29 +10921,19 @@ function openModalInputPelanggaran(id) {
   const form = document.getElementById('formInputPelanggaran');
   if (form) form.reset();
 
-  const selectSantri = document.getElementById('formPelanggaranSantriId');
-  if (selectSantri) {
-    selectSantri.innerHTML = '';
-    const activeG = !id ? getActiveTabGenderFilter('pelanggaranFilterGender') : '';
-    const pool = activeG ? AppState.santri.filter(s => getSantriGender(s) === activeG) : AppState.santri;
-    pool.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
-      opt.textContent = `${s.nama} [${gLbl}] (${s.nis}) • ${s.halaqah || '-'}`;
-      selectSantri.appendChild(opt);
-    });
-  }
-
   document.getElementById('formPelanggaranId').value = id || '';
+  document.getElementById('formPelanggaranSantriId').value = '';
   document.getElementById('formPelanggaranTanggal').value = new Date().toISOString().split('T')[0];
   document.getElementById('formPelanggaranPetugas').value = 'Ust. Zainal Abidin (Keamanan Pondok)';
+
+  const searchEl = document.getElementById('pelanggaranSantriSearch');
+  if (searchEl) searchEl.value = '';
 
   if (id) {
     const p = (AppState.pelanggaran || []).find(item => item.id === id);
     if (p) {
       document.getElementById('modalInputPelanggaranTitle').textContent = `✏️ Edit Pelanggaran (${p.santriNama})`;
-      document.getElementById('formPelanggaranSantriId').value = p.santriId;
+      pilihSantriKeamanan('pelanggaran', p.santriId, true);
       document.getElementById('formPelanggaranTanggal').value = p.tanggal;
       document.getElementById('formPelanggaranKategori').value = p.kategori;
       document.getElementById('formPelanggaranPoin').value = p.poin;
@@ -10832,9 +10945,13 @@ function openModalInputPelanggaran(id) {
   } else {
     document.getElementById('modalInputPelanggaranTitle').textContent = '⚠️ Catat Pelanggaran Santri Baru';
     onPelanggaranKategoriChange();
+    pilihSantriKeamanan('pelanggaran', '', false);
   }
 
   modal.classList.add('active');
+  const body = modal.querySelector('.modal-body');
+  if (body) body.scrollTop = 0;
+  if (!id && searchEl) setTimeout(() => searchEl.focus(), 80);
 }
 
 function closeModalInputPelanggaran() {
@@ -10866,7 +10983,8 @@ function simpanPelanggaran(e) {
 
   const santri = AppState.santri.find(s => s.id === santriId);
   if (!santri) {
-    alert("Pilih santri terlebih dahulu.");
+    showToast("Silakan cari & pilih santri terlebih dahulu!", "warning");
+    bukaPickerSantriKeamanan('pelanggaran');
     return;
   }
 
@@ -11389,33 +11507,23 @@ function openModalInputPerizinan(id) {
   const form = document.getElementById('formInputPerizinan');
   if (form) form.reset();
 
-  const selectSantri = document.getElementById('formPerizinanSantriId');
-  if (selectSantri) {
-    selectSantri.innerHTML = '';
-    const activeG = !id ? getActiveTabGenderFilter('perizinanFilterGender') : '';
-    const pool = activeG ? AppState.santri.filter(s => getSantriGender(s) === activeG) : AppState.santri;
-    pool.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.id;
-      const gLbl = getSantriGender(s) === 'P' ? 'Putri' : 'Putra';
-      opt.textContent = `${s.nama} [${gLbl}] (${s.nis}) • Kamar: ${s.asrama || '-'}`;
-      selectSantri.appendChild(opt);
-    });
-  }
-
   document.getElementById('formPerizinanId').value = id || '';
+  document.getElementById('formPerizinanSantriId').value = '';
   document.getElementById('formPerizinanTglKeluar').value = new Date().toISOString().split('T')[0];
   document.getElementById('formPerizinanJamKeluar').value = '08.00';
   document.getElementById('formPerizinanTglKembali').value = getTodayDateStr(2);
   document.getElementById('formPerizinanJamKembali').value = '17.00';
   document.getElementById('formPerizinanPetugas').value = 'Ust. Zainal Abidin (Keamanan)';
 
+  const searchEl = document.getElementById('perizinanSantriSearch');
+  if (searchEl) searchEl.value = '';
+
   if (id) {
     const p = (AppState.perizinan || []).find(item => item.id === id);
     if (p) {
       document.getElementById('modalInputPerizinanTitle').textContent = `✏️ Edit Surat Izin (${p.santriNama})`;
       document.getElementById('formPerizinanNoSurat').value = p.noSurat;
-      document.getElementById('formPerizinanSantriId').value = p.santriId;
+      pilihSantriKeamanan('perizinan', p.santriId, true);
       document.getElementById('formPerizinanJenis').value = p.jenisIzin;
       document.getElementById('formPerizinanTglKeluar').value = p.tanggalKeluar;
       document.getElementById('formPerizinanJamKeluar').value = p.jamKeluar || '';
@@ -11430,9 +11538,13 @@ function openModalInputPerizinan(id) {
     document.getElementById('modalInputPerizinanTitle').textContent = '🎫 Terbitkan Surat Izin Pulang Santri';
     const rand = Math.floor(Math.random() * 900) + 100;
     document.getElementById('formPerizinanNoSurat').value = `IZN/PND/${new Date().getFullYear()}/${rand}`;
+    pilihSantriKeamanan('perizinan', '', false);
   }
 
   modal.classList.add('active');
+  const body = modal.querySelector('.modal-body');
+  if (body) body.scrollTop = 0;
+  if (!id && searchEl) setTimeout(() => searchEl.focus(), 80);
 }
 
 function closeModalInputPerizinan() {
@@ -11457,7 +11569,8 @@ function simpanPerizinan(e) {
 
   const santri = AppState.santri.find(s => s.id === santriId);
   if (!santri) {
-    alert("Pilih santri terlebih dahulu.");
+    showToast("Silakan cari & pilih santri terlebih dahulu!", "warning");
+    bukaPickerSantriKeamanan('perizinan');
     return;
   }
 
@@ -12435,7 +12548,7 @@ function simpanEkskul(e) {
 
   const santri = AppState.santri.find(s => s.id === santriId);
   if (!santri) {
-    alert("Pilih santri terlebih dahulu.");
+    showToast("Pilih santri terlebih dahulu!", "warning");
     return;
   }
 

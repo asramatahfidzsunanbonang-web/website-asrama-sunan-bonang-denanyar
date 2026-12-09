@@ -525,6 +525,8 @@ function applyCloudDataToLocal(cloudData) {
         if (typeof initStorage === 'function') initStorage();
         if (typeof initPondokIdentity === 'function') initPondokIdentity();
         if (typeof renderDynamicWebContent === 'function') renderDynamicWebContent();
+        if (typeof renderFormalSchools === 'function') renderFormalSchools();
+        if (typeof renderEkstrakurikuler === 'function') renderEkstrakurikuler();
         if (typeof renderWebsitePembayaran === 'function') renderWebsitePembayaran();
         if (typeof renderArticles === 'function') renderArticles();
         if (typeof updateHeroStats === 'function') updateHeroStats();

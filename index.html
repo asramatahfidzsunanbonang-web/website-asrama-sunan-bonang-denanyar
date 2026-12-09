@@ -182,7 +182,7 @@
     <a href="#profil" class="mobile-chip" onclick="navigateToView('profil'); return false;">🕌 Profil</a>
     <a href="#program" class="mobile-chip" onclick="navigateToView('program'); return false;">📖 Program Tahfidz</a>
     <a href="#ekstrakurikuler" class="mobile-chip" onclick="navigateToView('ekstrakurikuler'); return false;">🎨 Ekstrakurikuler</a>
-    <a href="#sekolah-formal" class="mobile-chip" onclick="navigateToView('sekolah-formal'); return false;">🏫 6 Sekolah Formal</a>
+    <a href="#sekolah-formal" class="mobile-chip" onclick="navigateToView('sekolah-formal'); return false;">🏫 <span class="bind-school-count">6</span> Sekolah &amp; Kampus</a>
     <a href="#alumni" class="mobile-chip" onclick="navigateToView('alumni'); return false;">🎓 Data Alumni</a>
     <a href="#psb" class="mobile-chip" onclick="navigateToView('psb'); return false;">📝 PSB Online</a>
     <a href="#artikel" class="mobile-chip" onclick="navigateToView('artikel'); return false;">📰 Berita</a>
@@ -209,7 +209,7 @@
         <li><a href="#profil" class="mobile-nav-item" onclick="navigateToView('profil'); toggleMobileNav(true); return false;"><span>🕌</span> Profil &amp; Fasilitas</a></li>
         <li><a href="#program" class="mobile-nav-item" onclick="navigateToView('program'); toggleMobileNav(true); return false;"><span>📖</span> Program Tahfidz</a></li>
         <li><a href="#ekstrakurikuler" class="mobile-nav-item" onclick="navigateToView('ekstrakurikuler'); toggleMobileNav(true); return false;"><span>🎨</span> Ekstrakurikuler Santri</a></li>
-        <li><a href="#sekolah-formal" class="mobile-nav-item" onclick="navigateToView('sekolah-formal'); toggleMobileNav(true); return false;"><span>🏫</span> 6 Sekolah Formal &amp; Brosur</a></li>
+        <li><a href="#sekolah-formal" class="mobile-nav-item" onclick="navigateToView('sekolah-formal'); toggleMobileNav(true); return false;"><span>🏫</span> <span class="bind-school-count">6</span> Sekolah Formal &amp; Kampus</a></li>
         <li><a href="#alumni" class="mobile-nav-item" onclick="navigateToView('alumni'); toggleMobileNav(true); return false;"><span>🎓</span> Data Lulusan / Alumni</a></li>
         <li><a href="#psb" class="mobile-nav-item" onclick="navigateToView('psb'); toggleMobileNav(true); return false;"><span>📝</span> Pendaftaran Santri (PSB)</a></li>
         <li><a href="#artikel" class="mobile-nav-item" onclick="navigateToView('artikel'); toggleMobileNav(true); return false;"><span>📰</span> Berita &amp; Artikel</a></li>
@@ -342,7 +342,7 @@
             <button type="button" class="launcher-pill" onclick="navigateToView('sekolah-formal')">
               <span class="launcher-icon">🏫</span>
               <div class="launcher-info">
-                <span class="launcher-text">6 Sekolah Formal</span>
+                <span class="launcher-text"><span class="bind-school-count">6</span> Sekolah &amp; Kampus</span>
                 <small class="launcher-sub">MTs, SMP, MA, SMK</small>
               </div>
             </button>
@@ -466,8 +466,8 @@
             <p>Target Mutqin Bil-Ghaib</p>
           </div>
           <div class="hero-stat-item">
-            <h3>6 Sekolah</h3>
-            <p>Formal Terpadu Denanyar</p>
+            <h3><span class="bind-school-count">6</span> Lembaga</h3>
+            <p>Sekolah &amp; Ma'had Aly Terpadu</p>
           </div>
           <div class="hero-stat-item">
             <h3>15+</h3>
@@ -514,8 +514,8 @@
           <a href="#sekolah-formal" class="hero-feature-box" onclick="navigateToView('sekolah-formal'); return false;">
             <div class="hero-feature-icon" style="background:#e0f2fe; color:#0284c7;">🏫</div>
             <div>
-              <h4 style="font-size:14px; font-weight:700; color:#0f172a;">6 Pilihan Sekolah Formal</h4>
-              <p style="font-size:12px; color:#64748b;">MTsN 4, MTs MM, MAN 4, MAMM, SMP MM, SMK Bisri</p>
+              <h4 style="font-size:14px; font-weight:700; color:#0f172a;"><span class="bind-school-count">6</span> Pilihan Sekolah &amp; Kampus</h4>
+              <p id="heroSchoolsSummaryList" style="font-size:12px; color:#64748b;">MTsN 4, MTs MM, MAN 4, MAMM, SMP MM, SMK Bisri</p>
             </div>
           </a>
 
@@ -940,23 +940,24 @@
         <button type="button" class="btn btn-secondary btn-sm" onclick="navigateToView('beranda')">
           <span>←</span> Kembali ke Beranda Utama
         </button>
-        <span class="view-indicator-pill">🏫 Pilihan 6 Sekolah Formal &amp; Brosur</span>
+        <span class="view-indicator-pill">🏫 Pilihan <span class="bind-school-count">6</span> Sekolah Formal &amp; Kampus</span>
       </div>
 
       <div class="section-header reveal-on-scroll reveal-up">
-        <span class="section-tag tag-gold">Pilihan Sekolah Formal Santri</span>
-        <h2 class="section-title">Pendidikan Formal Terpadu Denanyar</h2>
+        <span class="section-tag tag-gold">Pilihan Sekolah Formal &amp; Kampus Santri</span>
+        <h2 class="section-title">Pendidikan Formal &amp; Ma'had Aly Terpadu Denanyar</h2>
         <p class="section-desc">
-          Santri Pondok Pesantren Tahfidz dapat menempuh pendidikan formal berkualitas tinggi di lingkungan Denanyar yang terintegrasi secara harmonis dengan jadwal halaqah setoran hafalan Al-Qur'an.
+          Santri Pondok Pesantren Tahfidz dapat menempuh pendidikan formal hingga perguruan tinggi / Ma'had Aly berkualitas di lingkungan Denanyar yang terintegrasi secara harmonis dengan jadwal halaqah setoran hafalan Al-Qur'an.
         </p>
       </div>
 
       <!-- Filter Bar -->
       <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:28px;">
         <div class="articles-filter-bar reveal-on-scroll reveal-up" id="schoolFilters" style="margin-bottom:0;">
-          <button class="filter-btn active" onclick="filterFormalSchools('semua', this)">Semua Jenjang (6 Sekolah)</button>
-          <button class="filter-btn" onclick="filterFormalSchools('mts_smp', this)">Tingkat MTs &amp; SMP (3 Sekolah)</button>
-          <button class="filter-btn" onclick="filterFormalSchools('ma_smk', this)">Tingkat MAN, MA &amp; SMK (3 Sekolah)</button>
+          <button class="filter-btn active" onclick="filterFormalSchools('semua', this)">Semua Jenjang (<span id="schoolCountAll">6</span>)</button>
+          <button class="filter-btn" onclick="filterFormalSchools('mts_smp', this)">MTs &amp; SMP (<span id="schoolCountMtsSmp">3</span>)</button>
+          <button class="filter-btn" onclick="filterFormalSchools('ma_smk', this)">MAN, MA &amp; SMK (<span id="schoolCountMaSmk">3</span>)</button>
+          <button class="filter-btn" onclick="filterFormalSchools('kampus_mahad', this)">🎓 Kampus &amp; Ma'had Aly (<span id="schoolCountKampus">0</span>)</button>
         </div>
       </div>
 
@@ -2642,9 +2643,9 @@
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261126-v12"></script>
+  <script src="firebase-sync.js?v=20261209-schools"></script>
   <script src="image-cropper.js"></script>
-  <script src="website.js?v=20261209-editpsb"></script>
+  <script src="website.js?v=20261209-schools"></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->
   <div class="modal-overlay" id="modalAlumniDetail" onclick="closeModalAlumniDetail(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:680px; width:92%; background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 25px 60px -15px rgba(0,0,0,0.4); display:flex; flex-direction:column; max-height:92vh;">

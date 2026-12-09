@@ -1014,15 +1014,90 @@ function getActiveFormalSchools() {
   return list;
 }
 
+function resolveFormalSchoolCategory(item) {
+  if (!item) return 'mts_smp';
+  if (item.category === 'kampus_mahad') return 'kampus_mahad';
+  const text = `${item.name || ''} ${item.fullName || ''} ${item.level || ''}`.toLowerCase();
+  if (/ma'?had\s*aly|kampus|universitas|institut|stai|perguruan tinggi|sarjana|\bs1\b|\bptk/.test(text)) {
+    return 'kampus_mahad';
+  }
+  if (item.category === 'ma_smk') return 'ma_smk';
+  if (item.category === 'mts_smp') return 'mts_smp';
+  if (/\b(man|ma|sma|smk|aliyah)\b/.test(text)) return 'ma_smk';
+  return 'mts_smp';
+}
+
+function updateFormalSchoolsCountUI(allSchools) {
+  const list = Array.isArray(allSchools) ? allSchools : getActiveFormalSchools();
+  const total = list.length;
+  const countMtsSmp = list.filter(s => resolveFormalSchoolCategory(s) === 'mts_smp').length;
+  const countMaSmk = list.filter(s => resolveFormalSchoolCategory(s) === 'ma_smk').length;
+  const countKampus = list.filter(s => resolveFormalSchoolCategory(s) === 'kampus_mahad').length;
+
+  document.querySelectorAll('.bind-school-count').forEach(el => {
+    el.textContent = String(total);
+  });
+
+  const elAll = document.getElementById('schoolCountAll');
+  const elMts = document.getElementById('schoolCountMtsSmp');
+  const elMa = document.getElementById('schoolCountMaSmk');
+  const elKampus = document.getElementById('schoolCountKampus');
+  if (elAll) elAll.textContent = String(total);
+  if (elMts) elMts.textContent = String(countMtsSmp);
+  if (elMa) elMa.textContent = String(countMaSmk);
+  if (elKampus) elKampus.textContent = String(countKampus);
+
+  const summaryEl = document.getElementById('heroSchoolsSummaryList');
+  if (summaryEl && list.length > 0) {
+    summaryEl.textContent = list.map(s => s.name).filter(Boolean).join(', ');
+  }
+
+  // Sinkronkan juga dropdown Pilihan Sekolah di Formulir Pendaftaran Online (#psbSekolahTujuan)
+  const psbSel = document.getElementById('psbSekolahTujuan');
+  if (psbSel && list.length > 0) {
+    const prevVal = psbSel.value;
+    const grpMts = list.filter(s => resolveFormalSchoolCategory(s) === 'mts_smp');
+    const grpMa = list.filter(s => resolveFormalSchoolCategory(s) === 'ma_smk');
+    const grpKampus = list.filter(s => resolveFormalSchoolCategory(s) === 'kampus_mahad');
+
+    let optHtml = `<option value="" disabled ${!prevVal ? 'selected' : ''}>-- Pilih Sekolah Formal / Kampus yang Dituju --</option>`;
+    if (grpMts.length > 0) {
+      optHtml += `<optgroup label="Tingkat Menengah Pertama (MTs / SMP)">` +
+        grpMts.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}${s.fullName && s.fullName !== s.name ? ' (' + escapeHtml(s.fullName) + ')' : ''}</option>`).join('') +
+        `</optgroup>`;
+    }
+    if (grpMa.length > 0) {
+      optHtml += `<optgroup label="Tingkat Menengah Atas (MAN / MA / SMK)">` +
+        grpMa.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}${s.fullName && s.fullName !== s.name ? ' (' + escapeHtml(s.fullName) + ')' : ''}</option>`).join('') +
+        `</optgroup>`;
+    }
+    if (grpKampus.length > 0) {
+      optHtml += `<optgroup label="Perguruan Tinggi / Kampus & Ma'had Aly">` +
+        grpKampus.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}${s.fullName && s.fullName !== s.name ? ' (' + escapeHtml(s.fullName) + ')' : ''}</option>`).join('') +
+        `</optgroup>`;
+    }
+    const hasMahadInList = grpKampus.some(s => /ma'?had\s*aly/i.test(`${s.name} ${s.fullName || ''}`));
+    optHtml += `<optgroup label="Pilihan Khusus">
+      <option value="Pondok Murni (Fokus Tahfidz Tanpa Formal)">Khusus Pondok Saja (Fokus Tahfidz Murni)</option>
+      ${hasMahadInList ? '' : `<option value="Ma'had Aly">Ma'had Aly (Pendidikan Tinggi Pesantren)</option>`}
+    </optgroup>`;
+
+    psbSel.innerHTML = optHtml;
+    if (prevVal) psbSel.value = prevVal;
+  }
+}
+
 function renderFormalSchools(filterCategory = currentSchoolFilter) {
   currentSchoolFilter = filterCategory;
+  const allSchools = getActiveFormalSchools();
+  updateFormalSchoolsCountUI(allSchools);
+
   const grid = document.getElementById('formalSchoolsGrid');
   if (!grid) return;
 
-  const allSchools = getActiveFormalSchools();
   const filtered = allSchools.filter(item => {
     if (filterCategory === 'semua') return true;
-    return item.category === filterCategory;
+    return resolveFormalSchoolCategory(item) === filterCategory;
   });
 
   if (filtered.length === 0) {

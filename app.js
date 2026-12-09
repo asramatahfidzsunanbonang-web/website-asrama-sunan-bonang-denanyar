@@ -15043,8 +15043,15 @@ function renderAdminFormalSchools() {
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" style="font-size:11px; font-weight:700; color:#475569;">Kategori Tab</label>
             <select id="sch_category_${idx}" class="form-control" style="font-size:11.5px; padding:6px 8px;">
-              <option value="mts_smp" ${sch.category === 'mts_smp' ? 'selected' : ''}>MTs / SMP (Menengah)</option>
-              <option value="ma_smk" ${sch.category === 'ma_smk' ? 'selected' : ''}>MA / SMA / SMK (Lanjutan)</option>
+              ${(() => {
+                const isKampus = sch.category === 'kampus_mahad' || /ma'?had\s*aly|kampus|universitas|institut|stai|perguruan tinggi/i.test((sch.name || '') + ' ' + (sch.level || ''));
+                const effCat = isKampus ? 'kampus_mahad' : (sch.category === 'ma_smk' ? 'ma_smk' : 'mts_smp');
+                return `
+                  <option value="mts_smp" ${effCat === 'mts_smp' ? 'selected' : ''}>MTs / SMP (Menengah Pertama)</option>
+                  <option value="ma_smk" ${effCat === 'ma_smk' ? 'selected' : ''}>MA / SMA / SMK (Menengah Atas)</option>
+                  <option value="kampus_mahad" ${effCat === 'kampus_mahad' ? 'selected' : ''}>🎓 Kampus / Ma'had Aly (Pendidikan Tinggi)</option>
+                `;
+              })()}
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">

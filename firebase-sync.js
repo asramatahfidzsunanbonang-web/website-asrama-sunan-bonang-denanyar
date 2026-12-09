@@ -541,6 +541,8 @@ function applyCloudDataToLocal(cloudData) {
         if (typeof renderEkstrakurikuler === 'function') renderEkstrakurikuler();
         if (typeof renderWebsitePembayaran === 'function') renderWebsitePembayaran();
         if (typeof renderArticles === 'function') renderArticles();
+        if (typeof renderWebsitePhotoSlider === 'function') renderWebsitePhotoSlider();
+        if (typeof renderGallery === 'function') renderGallery();
         if (typeof updateHeroStats === 'function') updateHeroStats();
       }
     }

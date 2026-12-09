@@ -10586,12 +10586,21 @@ function applyRolePermissions() {
     grp.classList.remove('is-open');
   });
 
-  // 4. Deep-link #tulis-artikel dari halaman depan (khusus ADMIN & PENULIS)
+  // 4. Deep-link #tulis-artikel atau #kelola-galeri dari halaman depan
   if (window.location.hash === '#tulis-artikel' && (role === 'ADMIN' || role === 'PENULIS')) {
     try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
     switchTab('artikel');
     setTimeout(() => {
       if (typeof openModalAdminAddArticle === 'function') openModalAdminAddArticle();
+    }, 120);
+    return;
+  }
+  if (window.location.hash === '#kelola-galeri' && role === 'ADMIN') {
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    switchTab('website');
+    setTimeout(() => {
+      const el = document.getElementById('adminGalleryPanel');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
     return;
   }
@@ -13751,6 +13760,7 @@ const DEFAULT_WEB_CONTENT = {
 };
 
 function renderWebManager() {
+  renderAdminGalleryGrid();
   renderWebArticlesTable();
   renderWebContentForm();
   renderWebFacilitiesAdmin();
@@ -13758,6 +13768,332 @@ function renderWebManager() {
   renderWebEkstrakurikulerAdmin();
   renderAlumniAdminTable();
 }
+
+// ================= MANAJEMEN GALERI FOTO KEGIATAN SANTRI (ADMIN WEBSITE) =================
+const DEFAULT_ADMIN_GALLERY = [
+  {
+    id: "GAL-201",
+    title: "Halaqah Setoran Shubuh Santri",
+    category: "Halaqah Setoran",
+    date: "2024-11-18",
+    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80",
+    desc: "Suasana khusyuk kegiatan setoran ziyadah ba'da shalat Shubuh di Masjid Jami' Pesantren."
+  },
+  {
+    id: "GAL-202",
+    title: "Prosesi Wisuda Kelulusan Binnadzor",
+    category: "Wisuda & Tasmi'",
+    date: "2024-11-15",
+    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80",
+    desc: "Penyerahan piagam kelulusan binnadzor kepada santri yang tuntas Juz 28, 29, dan 30."
+  },
+  {
+    id: "GAL-203",
+    title: "Ujian Tasmi' Bil-Ghaib 5 Juz Sekali Duduk",
+    category: "Wisuda & Tasmi'",
+    date: "2024-11-05",
+    image: "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80",
+    desc: "Santri tahfidz menyetorkan hafalan 5 juz sekali duduk disimak asatidz dan rekan santri."
+  },
+  {
+    id: "GAL-204",
+    title: "Kajian Kitab Kuning di Serambi Masjid",
+    category: "Kegiatan Santri",
+    date: "2024-10-28",
+    image: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80",
+    desc: "Kajian rutin kitab Tuhfatul Athfal dan Fiqih Ibadah bersama Dewan Asatidz."
+  },
+  {
+    id: "GAL-205",
+    title: "Masjid Jami' Pesantren",
+    category: "Fasilitas",
+    date: "2024-10-15",
+    image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80",
+    desc: "Pusat peribadahan dan halaqah tahfidz yang sejuk dan nyaman."
+  },
+  {
+    id: "GAL-206",
+    title: "Perpustakaan Kitab & Mushaf Santri",
+    category: "Fasilitas",
+    date: "2024-10-10",
+    image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80",
+    desc: "Koleksi kitab tafsir, hadits, dan literatur Islam untuk menunjang wawasan santri."
+  }
+];
+
+function getStoredGalleryAdmin() {
+  try {
+    const raw = localStorage.getItem('pondok_gallery_data');
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_ADMIN_GALLERY));
+}
+
+function saveStoredGalleryAdmin(list) {
+  localStorage.setItem('pondok_gallery_data', JSON.stringify(list));
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+}
+
+function renderAdminGalleryGrid() {
+  const grid = document.getElementById('adminGalleryGrid');
+  if (!grid) return;
+  const list = getStoredGalleryAdmin();
+  if (list.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:26px; color:#64748b; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px;">Belum ada foto di galeri website. Klik <strong>➕ Tambah Foto Galeri</strong> untuk mengunggah foto kegiatan pesantren.</div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map((item, idx) => `
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 2px 6px rgba(15,23,42,0.04);">
+      <div style="position:relative; height:135px; background:#0f172a; overflow:hidden;">
+        <img src="${item.image || ''}" alt="${escapeHtml(item.title || '')}" style="width:100%; height:100%; object-fit:cover; display:block;">
+        <span style="position:absolute; top:8px; left:8px; background:rgba(15,23,42,0.78); color:#fff; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px;">#${idx + 1} • ${escapeHtml(item.category || 'Kegiatan Santri')}</span>
+      </div>
+      <div style="padding:10px 12px; display:flex; flex-direction:column; flex:1;">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; line-height:1.35;">${escapeHtml(item.title || 'Tanpa Judul')}</div>
+        <div style="font-size:11px; color:#64748b; margin-top:3px;">📅 ${formatTanggalIndo(item.date || '')}</div>
+        <div style="font-size:11.5px; color:#475569; margin-top:5px; line-height:1.4; flex:1;">${escapeHtml(item.desc || '')}</div>
+        <div style="display:flex; gap:5px; margin-top:10px; padding-top:8px; border-top:1px solid #f1f5f9; flex-wrap:wrap;">
+          ${idx > 0 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="geserFotoGaleriAdmin(${idx}, -1)" style="padding:4px 7px; font-size:11px;" title="Geser ke depan">⬅️</button>` : ''}
+          ${idx < list.length - 1 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="geserFotoGaleriAdmin(${idx}, 1)" style="padding:4px 7px; font-size:11px;" title="Geser ke belakang">➡️</button>` : ''}
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openModalAdminGallery('${escapeHtml(item.id)}')" style="flex:1; padding:4px 8px; font-size:11.5px; font-weight:700;">✏️ Edit</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="hapusFotoGaleriAdmin('${escapeHtml(item.id)}')" style="padding:4px 8px; font-size:11.5px; color:#dc2626; border-color:#fca5a5;">🗑️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectAdminGalleryCategory(cat) {
+  const val = cat || 'Kegiatan Santri';
+  const hiddenEl = document.getElementById('adminGalleryCategory');
+  if (hiddenEl) hiddenEl.value = val;
+  document.querySelectorAll('#adminGalleryCategoryPills .gal-cat-pill').forEach(btn => {
+    const isSel = btn.getAttribute('data-cat') === val;
+    btn.classList.toggle('active', isSel);
+    btn.style.borderColor = isSel ? '#059669' : '#cbd5e1';
+    btn.style.background = isSel ? '#ecfdf5' : '#ffffff';
+    btn.style.color = isSel ? '#065f46' : '#334155';
+    btn.style.fontWeight = isSel ? '700' : '600';
+  });
+}
+
+function setAdminGalleryPreviewUI(base64Str, statusText = '') {
+  const b64 = document.getElementById('adminGalleryImgBase64');
+  const prev = document.getElementById('adminGalleryImgPreview');
+  const wrap = document.getElementById('adminGalleryImgPreviewWrap');
+  const statusEl = document.getElementById('adminGalleryImgStatus');
+  const btnText = document.getElementById('adminGalleryImgBtnText');
+  if (b64) b64.value = base64Str || '';
+  if (base64Str) {
+    if (prev) prev.src = base64Str;
+    if (wrap) wrap.style.display = 'block';
+    if (btnText) btnText.textContent = 'Ganti Foto Kegiatan';
+    if (statusEl) {
+      statusEl.textContent = statusText || '✓ Foto siap disimpan ke galeri';
+      statusEl.style.color = '#047857';
+      statusEl.style.display = 'block';
+    }
+  } else {
+    if (prev) prev.src = '';
+    if (wrap) wrap.style.display = 'none';
+    if (btnText) btnText.textContent = 'Pilih Foto dari Galeri / Kamera';
+    if (statusEl) {
+      statusEl.textContent = '';
+      statusEl.style.display = 'none';
+    }
+  }
+}
+
+function openModalAdminGallery(editId = null) {
+  const form = document.getElementById('formAdminGallery');
+  if (form) form.reset();
+  const idEl = document.getElementById('adminGalleryId');
+  const titleHead = document.getElementById('modalAdminGalleryTitle');
+  const btnSubmit = document.getElementById('btnSubmitAdminGallery');
+  const dateEl = document.getElementById('adminGalleryDate');
+
+  if (idEl) idEl.value = '';
+  if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+  selectAdminGalleryCategory('Kegiatan Santri');
+  setAdminGalleryPreviewUI('');
+
+  if (editId) {
+    const item = getStoredGalleryAdmin().find(g => g.id === editId);
+    if (item) {
+      if (idEl) idEl.value = item.id;
+      if (titleHead) titleHead.textContent = '✏️ Edit Foto Galeri Kegiatan';
+      if (btnSubmit) btnSubmit.textContent = '💾 Simpan Perubahan Foto';
+      const setV = (i, v) => { const el = document.getElementById(i); if (el) el.value = v || ''; };
+      setV('adminGalleryTitle', item.title);
+      selectAdminGalleryCategory(item.category || 'Kegiatan Santri');
+      setV('adminGalleryDate', item.date || new Date().toISOString().split('T')[0]);
+      setV('adminGalleryDesc', item.desc);
+      if (item.image) setAdminGalleryPreviewUI(item.image, '✓ Foto saat ini tersimpan');
+    }
+  } else {
+    if (titleHead) titleHead.textContent = '📸 Tambah Foto Galeri Kegiatan';
+    if (btnSubmit) btnSubmit.textContent = '💾 Simpan ke Galeri Website';
+  }
+
+  const modal = document.getElementById('modalAdminGallery');
+  if (modal) {
+    modal.classList.add('active');
+    const body = modal.querySelector('.modal-body');
+    if (body) body.scrollTop = 0;
+  }
+}
+
+function closeModalAdminGallery() {
+  const modal = document.getElementById('modalAdminGallery');
+  if (modal) modal.classList.remove('active');
+}
+
+function previewAdminGalleryImage(event) {
+  const input = event.target;
+  const file = input && input.files ? input.files[0] : null;
+  if (!file) return;
+
+  const statusEl = document.getElementById('adminGalleryImgStatus');
+  if (statusEl) {
+    statusEl.textContent = '⏳ Mengompres foto agar ringan di website...';
+    statusEl.style.color = '#0369a1';
+    statusEl.style.display = 'block';
+  }
+
+  const reader = new FileReader();
+  reader.onerror = function() {
+    showToast("Gagal membaca file foto. Coba pilih foto JPG/PNG lain.", "error");
+    if (input) input.value = '';
+  };
+  reader.onload = function(e) {
+    const rawDataUrl = e.target.result;
+    const img = new Image();
+    img.onerror = function() {
+      setAdminGalleryPreviewUI(rawDataUrl, '✓ Foto siap disimpan');
+      if (input) input.value = '';
+    };
+    img.onload = function() {
+      try {
+        const MAX_W = 900;
+        const MAX_H = 900;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > MAX_W || h > MAX_H) {
+          const ratio = Math.min(MAX_W / w, MAX_H / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.75);
+        const kb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
+        setAdminGalleryPreviewUI(compressed, `✓ Foto siap (~${kb} KB) — opsional klik Potong jika perlu`);
+      } catch (err) {
+        setAdminGalleryPreviewUI(rawDataUrl, '✓ Foto siap disimpan');
+      }
+      if (input) input.value = '';
+    };
+    img.src = rawDataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+function bukaCropperGaleriAdmin() {
+  const cur = document.getElementById('adminGalleryImgBase64')?.value || '';
+  if (!cur) return;
+  if (typeof window.openImageCropper === 'function') {
+    window.openImageCropper({
+      imageSrc: cur,
+      aspectRatio: '16:9',
+      title: 'Potong & Sesuaikan Foto Galeri (16:9)',
+      onSave: function(cropped) {
+        setAdminGalleryPreviewUI(cropped, '✓ Foto berhasil dipotong & siap disimpan');
+      }
+    });
+  }
+}
+
+function submitAdminGallery(e) {
+  e.preventDefault();
+  const editId = (document.getElementById('adminGalleryId')?.value || '').trim();
+  const title = (document.getElementById('adminGalleryTitle')?.value || '').trim();
+  const category = document.getElementById('adminGalleryCategory')?.value || 'Kegiatan Santri';
+  const date = document.getElementById('adminGalleryDate')?.value || new Date().toISOString().split('T')[0];
+  const desc = (document.getElementById('adminGalleryDesc')?.value || '').trim();
+  const image = (document.getElementById('adminGalleryImgBase64')?.value || '').trim();
+
+  if (!title) {
+    showToast("Judul foto wajib diisi!", "warning");
+    return;
+  }
+  if (!image) {
+    showToast("Silakan pilih foto terlebih dahulu!", "warning");
+    return;
+  }
+
+  const list = getStoredGalleryAdmin();
+  if (editId) {
+    const idx = list.findIndex(g => g.id === editId);
+    if (idx !== -1) {
+      list[idx] = { ...list[idx], title, category, date, desc, image };
+    }
+  } else {
+    list.unshift({
+      id: 'GAL-' + Date.now(),
+      title,
+      category,
+      date,
+      desc,
+      image
+    });
+  }
+
+  saveStoredGalleryAdmin(list);
+  closeModalAdminGallery();
+  renderAdminGalleryGrid();
+  showToast(editId ? "✅ Perubahan foto galeri berhasil disimpan ke website!" : "✅ Foto baru berhasil ditambahkan ke Galeri Website!", "success");
+}
+
+function hapusFotoGaleriAdmin(id) {
+  const list = getStoredGalleryAdmin();
+  const target = list.find(g => g.id === id);
+  if (!target) return;
+  if (!confirm(`Hapus foto "${target.title}" dari Galeri Website?`)) return;
+  const next = list.filter(g => g.id !== id);
+  saveStoredGalleryAdmin(next);
+  renderAdminGalleryGrid();
+  showToast("Foto berhasil dihapus dari Galeri Website.", "info");
+}
+
+function geserFotoGaleriAdmin(idx, delta) {
+  const list = getStoredGalleryAdmin();
+  const targetIdx = idx + delta;
+  if (targetIdx < 0 || targetIdx >= list.length) return;
+  const tmp = list[idx];
+  list[idx] = list[targetIdx];
+  list[targetIdx] = tmp;
+  saveStoredGalleryAdmin(list);
+  renderAdminGalleryGrid();
+}
+
+window.renderAdminGalleryGrid = renderAdminGalleryGrid;
+window.selectAdminGalleryCategory = selectAdminGalleryCategory;
+window.openModalAdminGallery = openModalAdminGallery;
+window.closeModalAdminGallery = closeModalAdminGallery;
+window.previewAdminGalleryImage = previewAdminGalleryImage;
+window.bukaCropperGaleriAdmin = bukaCropperGaleriAdmin;
+window.submitAdminGallery = submitAdminGallery;
+window.hapusFotoGaleriAdmin = hapusFotoGaleriAdmin;
+window.geserFotoGaleriAdmin = geserFotoGaleriAdmin;
 
 function getStoredArticles() {
   try {

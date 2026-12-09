@@ -3059,6 +3059,31 @@
 
       <!-- ================= 9. TAB KELOLA WEBSITE & BERITA ================= -->
       <section id="pane-website" class="tab-pane">
+        <!-- 0.5 MANAJEMEN GALERI FOTO KEGIATAN SANTRI -->
+        <div class="panel-box" id="adminGalleryPanel" style="margin-bottom:24px;">
+          <div class="panel-header">
+            <div>
+              <h3 class="panel-title"><span>📸</span> Kelola Galeri Foto Kegiatan Santri</h3>
+              <p style="font-size:12px; color:var(--dark-500); margin-top:2px;">
+                Atur foto yang tampil di <strong>Slider Sorotan Utama</strong> &amp; <strong>Galeri Foto Kegiatan Santri</strong> halaman depan website. Anda bisa menambah, mengedit, mengurutkan, atau menghapus foto bawaan.
+              </p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="index.html#galeri" target="_blank" class="btn btn-secondary btn-sm" style="text-decoration:none;">
+                🌐 Lihat Galeri Web
+              </a>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openModalAdminGallery()" style="font-weight:700;">
+                <span>➕</span> Tambah Foto Galeri
+              </button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div id="adminGalleryGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:14px;">
+              <!-- Dynamic populated by renderAdminGalleryGrid() -->
+            </div>
+          </div>
+        </div>
+
         <!-- 1. MANAJEMEN BERITA & ARTIKEL -->
         <div class="panel-box" style="margin-bottom:24px;">
           <div class="panel-header">
@@ -5153,6 +5178,69 @@
     </div>
   </div>
 
+  <!-- Modal Tambah / Edit Foto Galeri Kegiatan Santri -->
+  <div class="modal-overlay" id="modalAdminGallery">
+    <div class="modal-box" style="max-width:600px;" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalAdminGalleryTitle">📸 Tambah Foto Galeri Kegiatan</h3>
+        <button type="button" class="modal-close" onclick="closeModalAdminGallery()">&times;</button>
+      </div>
+      <form id="formAdminGallery" onsubmit="submitAdminGallery(event)">
+        <div class="modal-body">
+          <input type="hidden" id="adminGalleryId" value="">
+          <input type="hidden" id="adminGalleryCategory" value="Kegiatan Santri">
+
+          <div class="form-group">
+            <label class="form-label">Judul Foto / Kegiatan <span style="color:red;">*</span></label>
+            <input type="text" id="adminGalleryTitle" class="form-control" required placeholder="Contoh: Halaqah Setoran Shubuh Santri...">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Kategori Galeri <span style="color:red;">*</span></label>
+            <div id="adminGalleryCategoryPills" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px;">
+              <button type="button" class="gal-cat-pill" data-cat="Halaqah Setoran" onclick="selectAdminGalleryCategory('Halaqah Setoran')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">📖 Halaqah Setoran</button>
+              <button type="button" class="gal-cat-pill" data-cat="Wisuda & Tasmi'" onclick="selectAdminGalleryCategory(&quot;Wisuda & Tasmi'&quot;)" style="padding:8px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">🎓 Wisuda &amp; Tasmi'</button>
+              <button type="button" class="gal-cat-pill active" data-cat="Kegiatan Santri" onclick="selectAdminGalleryCategory('Kegiatan Santri')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #059669; background:#ecfdf5; color:#065f46; font-size:12px; font-weight:700; cursor:pointer;">🕌 Kegiatan Santri</button>
+              <button type="button" class="gal-cat-pill" data-cat="Fasilitas" onclick="selectAdminGalleryCategory('Fasilitas')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">🏢 Fasilitas</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tanggal Kegiatan</label>
+            <input type="date" id="adminGalleryDate" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Pilih Foto Kegiatan <span style="color:red;">*</span></label>
+            <div style="position:relative;">
+              <input type="file" id="adminGalleryImgInput" accept="image/*" onchange="previewAdminGalleryImage(event)" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none;">
+              <label for="adminGalleryImgInput" style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 14px; border-radius:10px; border:1.5px dashed #10b981; background:#ecfdf5; color:#065f46; font-size:13px; font-weight:700; cursor:pointer; text-align:center; box-sizing:border-box;">
+                <span>📷</span> <span id="adminGalleryImgBtnText">Pilih Foto dari Galeri / Kamera</span>
+              </label>
+            </div>
+            <div id="adminGalleryImgStatus" style="display:none; font-size:11.5px; color:#047857; font-weight:700; margin-top:6px;"></div>
+            <input type="hidden" id="adminGalleryImgBase64">
+            <div id="adminGalleryImgPreviewWrap" style="display:none; margin-top:8px;">
+              <img id="adminGalleryImgPreview" src="" alt="Preview" style="display:block; width:100%; max-height:210px; object-fit:cover; border-radius:8px; border:1px solid #e2e8f0;">
+              <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="bukaCropperGaleriAdmin()" style="font-size:11.5px; padding:5px 10px;">✂️ Potong / Atur Foto</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Keterangan Singkat Foto</label>
+            <textarea id="adminGalleryDesc" class="form-control" rows="2" placeholder="Deskripsi singkat momen atau kegiatan pada foto ini..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModalAdminGallery()">Batal</button>
+          <button type="submit" id="btnSubmitAdminGallery" class="btn btn-primary" style="font-weight:700;">💾 Simpan ke Galeri Website</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST CONTAINER -->
   <div class="toast-container" id="toastContainer"></div>
 
@@ -5325,9 +5413,9 @@
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261209-penulishp"></script>
+  <script src="firebase-sync.js?v=20261209-galeri"></script>
   <script src="image-cropper.js?v=20261209-artmobile"></script>
-  <script src="app.js?v=20261209-penulishp"></script>
+  <script src="app.js?v=20261209-galeri"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

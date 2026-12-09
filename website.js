@@ -477,8 +477,8 @@ function initStorage() {
   // Gallery
   const gal = localStorage.getItem(STORAGE_KEYS.GALLERY);
   try {
-    const parsed = gal ? JSON.parse(gal) : null;
-    WebState.gallery = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [ ...DEFAULT_GALLERY ];
+    const parsed = gal !== null ? JSON.parse(gal) : null;
+    WebState.gallery = Array.isArray(parsed) ? parsed : [ ...DEFAULT_GALLERY ];
   } catch (e) {
     WebState.gallery = [ ...DEFAULT_GALLERY ];
   }
@@ -3988,6 +3988,21 @@ function isUserArticleAuthorOrAdmin() {
   return false;
 }
 
+function isUserStrictAdmin() {
+  try {
+    const ssUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
+    const ssRole = (sessionStorage.getItem('sitahfidz_active_role') || '').toUpperCase();
+    if (ssUnlocked && ssRole === 'ADMIN') return true;
+    const raw = localStorage.getItem('sitahfidz_persistent_session');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const pRole = (parsed && parsed.role ? String(parsed.role) : '').toUpperCase();
+      if (parsed && parsed.unlocked && pRole === 'ADMIN') return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
 function updateWebsiteWriterControls() {
   const canWrite = isUserArticleAuthorOrAdmin();
   document.querySelectorAll('.web-writer-only-el').forEach(el => {
@@ -3996,6 +4011,10 @@ function updateWebsiteWriterControls() {
     } else {
       el.style.display = canWrite ? 'inline-flex' : 'none';
     }
+  });
+  const isAdminOnly = isUserStrictAdmin();
+  document.querySelectorAll('.web-admin-only-el').forEach(el => {
+    el.style.display = isAdminOnly ? 'inline-flex' : 'none';
   });
 }
 

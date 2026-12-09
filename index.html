@@ -1827,7 +1827,7 @@
         </div>
       </div>
 
-      <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+      <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:24px;">
         <!-- Filter Galeri -->
         <div class="articles-filter-bar reveal-on-scroll reveal-up" id="galleryFilters" style="margin-bottom:0;">
           <button class="filter-btn active" onclick="filterGallery('Semua', this)">Semua Foto</button>
@@ -1836,6 +1836,9 @@
           <button class="filter-btn" onclick="filterGallery('Kegiatan Santri', this)">Kegiatan Santri</button>
           <button class="filter-btn" onclick="filterGallery('Fasilitas', this)">Fasilitas</button>
         </div>
+        <a href="admin-tahfidz.html#kelola-galeri" id="btnWebKelolaGaleri" class="btn btn-primary btn-sm web-admin-only-el" style="display:none; text-decoration:none; font-weight:800; border-radius:999px; padding:8px 16px;">
+          <span>📸</span> Edit / Kelola Galeri
+        </a>
       </div>
 
       <!-- Gallery Grid -->
@@ -2654,9 +2657,9 @@
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261209-schools"></script>
+  <script src="firebase-sync.js?v=20261209-galeri"></script>
   <script src="image-cropper.js"></script>
-  <script src="website.js?v=20261209-penulis"></script>
+  <script src="website.js?v=20261209-galeri"></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->
   <div class="modal-overlay" id="modalAlumniDetail" onclick="closeModalAlumniDetail(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:680px; width:92%; background:#ffffff; border-radius:20px; overflow:hidden; box-shadow:0 25px 60px -15px rgba(0,0,0,0.4); display:flex; flex-direction:column; max-height:92vh;">

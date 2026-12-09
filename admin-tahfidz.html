@@ -1882,12 +1882,20 @@
         <div class="panel-box">
           <div class="panel-header">
             <h3 class="panel-title"><span>⚠️</span> Catatan Pelanggaran & Takziran Santri</h3>
-            <div class="panel-actions">
-              <button class="btn btn-secondary btn-sm" onclick="eksporPelanggaranExcel()">
-                📥 Ekspor Excel (.xlsx)
-              </button>
+            <div class="panel-actions" style="width:auto;">
+              <input type="file" id="fileInputPelanggaranExcel" accept=".xlsx, .xls, .csv" style="display:none;" onchange="prosesImportPelanggaranExcel(event)">
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMorePelanggaran')">
+                  📊 Excel ▾
+                </button>
+                <div id="menuMorePelanggaran" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportPelanggaranExcel()">📤 Impor Excel (.xlsx/.csv)</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplatePelanggaranExcel()">📄 Unduh Template Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporPelanggaranExcel()">📥 Ekspor Excel (.xlsx)</button>
+                </div>
+              </div>
               <button class="btn btn-primary btn-sm" onclick="openModalInputPelanggaran()" style="background:#dc2626; border-color:#dc2626;">
-                ➕ Catat Pelanggaran Santri
+                ➕ Catat Pelanggaran
               </button>
             </div>
           </div>
@@ -1946,12 +1954,20 @@
         <div class="panel-box">
           <div class="panel-header">
             <h3 class="panel-title"><span>🎫</span> Perizinan Pulang & Keluar Lingkungan Santri</h3>
-            <div class="panel-actions">
-              <button class="btn btn-secondary btn-sm" onclick="eksporPerizinanExcel()">
-                📥 Ekspor Excel (.xlsx)
-              </button>
+            <div class="panel-actions" style="width:auto;">
+              <input type="file" id="fileInputPerizinanExcel" accept=".xlsx, .xls, .csv" style="display:none;" onchange="prosesImportPerizinanExcel(event)">
+              <div class="admin-more-menu-wrap">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu('menuMorePerizinan')">
+                  📊 Excel ▾
+                </button>
+                <div id="menuMorePerizinan" class="admin-more-menu-panel">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportPerizinanExcel()">📤 Impor Excel (.xlsx/.csv)</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplatePerizinanExcel()">📄 Unduh Template Excel</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporPerizinanExcel()">📥 Ekspor Excel (.xlsx)</button>
+                </div>
+              </div>
               <button class="btn btn-primary btn-sm" onclick="openModalInputPerizinan()" style="background:#0284c7; border-color:#0284c7;">
-                ➕ Terbitkan Surat Izin Pulang
+                ➕ Terbitkan Izin
               </button>
             </div>
           </div>
@@ -5005,7 +5021,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261127-v2"></script>
   <script src="image-cropper.js"></script>
-  <script src="app.js?v=20261208-wisudafilter"></script>
+  <script src="app.js?v=20261209-keamananimport"></script>
   <!-- ================= MODAL ADMIN TAMBAH/EDIT ALUMNI ================= -->
   <div class="modal-overlay" id="modalAdminAlumni" onclick="closeModalAdminAlumni(event)">
     <div class="interactive-detail-modal-box" onclick="event.stopPropagation()" style="max-width:640px; width:92%; background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.35);">

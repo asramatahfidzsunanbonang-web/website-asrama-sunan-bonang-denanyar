@@ -10185,6 +10185,253 @@ function eksporPelanggaranExcel() {
   showToast(`📥 File Excel Data Pelanggaran${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
 }
 
+function parseImportedExcelDate(rawVal, fallback = '') {
+  if (rawVal === null || rawVal === undefined || rawVal === '') return fallback;
+  if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+    const y = rawVal.getFullYear();
+    const m = String(rawVal.getMonth() + 1).padStart(2, '0');
+    const d = String(rawVal.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  if (typeof rawVal === 'number' && rawVal > 20000 && rawVal < 90000) {
+    const utcMs = Math.round((rawVal - 25569) * 86400 * 1000);
+    const dt = new Date(utcMs);
+    if (!isNaN(dt.getTime())) {
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+  }
+  const str = String(rawVal).trim();
+  if (!str || str === '-') return fallback;
+  // Format YYYY-MM-DD atau YYYY/MM/DD (opsional diikuti jam)
+  const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${String(isoMatch[2]).padStart(2, '0')}-${String(isoMatch[3]).padStart(2, '0')}`;
+  }
+  // Format DD/MM/YYYY atau DD-MM-YYYY
+  const idMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (idMatch) {
+    return `${idMatch[3]}-${String(idMatch[2]).padStart(2, '0')}-${String(idMatch[1]).padStart(2, '0')}`;
+  }
+  return fallback;
+}
+
+function parseImportedExcelTime(rawVal, fallback = '') {
+  if (rawVal === null || rawVal === undefined || rawVal === '') return fallback;
+  if (typeof rawVal === 'number' && rawVal >= 0 && rawVal < 1) {
+    const totalMinutes = Math.round(rawVal * 24 * 60);
+    const hh = String(Math.floor(totalMinutes / 60) % 24).padStart(2, '0');
+    const mm = String(totalMinutes % 60).padStart(2, '0');
+    return `${hh}.${mm}`;
+  }
+  const str = String(rawVal).trim();
+  if (!str || str === '-') return fallback;
+  return str.replace(':', '.');
+}
+
+function findSantriForKeamananImport(nisRaw, namaRaw) {
+  const santriList = AppState.santri || [];
+  const nisClean = String(nisRaw || '').trim().toLowerCase();
+  const namaClean = String(namaRaw || '').trim().toLowerCase();
+
+  if (nisClean) {
+    const byNis = santriList.find(s => String(s.nis || '').trim().toLowerCase() === nisClean);
+    if (byNis) return byNis;
+  }
+  if (namaClean) {
+    const exact = santriList.find(s => String(s.nama || '').trim().toLowerCase() === namaClean);
+    if (exact) return exact;
+    if (namaClean.length >= 3) {
+      const partial = santriList.find(s => {
+        const sNama = String(s.nama || '').trim().toLowerCase();
+        return sNama.includes(namaClean) || namaClean.includes(sNama);
+      });
+      if (partial) return partial;
+    }
+  }
+  return null;
+}
+
+function unduhTemplatePelanggaranExcel() {
+  const genderFilter = getActiveTabGenderFilter('pelanggaranFilterGender');
+  const pool = (AppState.santri || []).filter(s => !genderFilter || getSantriGender(s) === genderFilter);
+  const s1 = pool[0] || { nis: '2024001', nama: 'Ahmad Fauzan' };
+  const s2 = pool[1] || { nis: '2024002', nama: 'Muhammad Iqbal' };
+  const today = getTodayDateStr();
+
+  const headers = [
+    'Tanggal (YYYY-MM-DD)',
+    'NIS',
+    'Nama Santri',
+    'Kategori (Ringan/Sedang/Berat)',
+    'Poin',
+    'Jenis Pelanggaran',
+    'Takziran Edukatif',
+    'Status Takziran (Belum Selesai/Sedang Menjalani/Selesai)',
+    'Tanggal Selesai (Opsional)',
+    'Petugas Keamanan'
+  ];
+
+  const sampleRows = [
+    [today, s1.nis || '', s1.nama || '', 'Ringan', 5, 'Terlambat hadir halaqah shubuh', 'Membaca Al-Qur\'an 1 juz di serambi masjid', 'Belum Selesai', '', 'Ust. Zainal Abidin (Keamanan)'],
+    [today, s2.nis || '', s2.nama || '', 'Sedang', 15, 'Keluar lingkungan pondok tanpa izin', 'Menulis Surat Yasin dan membersihkan halaman masjid', 'Selesai', today, 'Ust. Zainal Abidin (Keamanan)']
+  ];
+
+  const widths = [20, 14, 28, 24, 8, 34, 42, 30, 22, 26];
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  exportWorkbookExcel(headers, sampleRows, 'TemplatePelanggaran', `Template_Import_Pelanggaran_Santri${suffixGender}.xlsx`, widths);
+  showToast("📄 Template Excel Impor Pelanggaran berhasil diunduh!", "success");
+}
+
+function triggerImportPelanggaranExcel() {
+  const el = document.getElementById('fileInputPelanggaranExcel');
+  if (el) el.click();
+}
+
+function prosesImportPelanggaranExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  readExcelOrCSV(file, (rows, err) => {
+    if (err || !rows || rows.length < 2) {
+      showToast("Gagal membaca file Excel/CSV Pelanggaran. Pastikan format sesuai template.", "error");
+      event.target.value = '';
+      return;
+    }
+
+    const headerRow = (rows[0] || []).map(h => String(h || '').toLowerCase().trim());
+    const hasHeader = headerRow.some(h => h.includes('tanggal') || h.includes('nama') || h.includes('pelanggaran') || h.includes('nis'));
+
+    let idxTgl = 0, idxNis = 1, idxNama = 2, idxKat = 3, idxPoin = 4, idxJenis = 5, idxTakzir = 6, idxStatus = 7, idxTglSelesai = 8, idxPetugas = 9;
+    if (hasHeader) {
+      const findIdx = (fn) => headerRow.findIndex(fn);
+      const hTgl = findIdx(h => (h.includes('tanggal') || h.includes('tgl')) && !h.includes('selesai'));
+      if (hTgl !== -1) idxTgl = hTgl;
+      const hNis = findIdx(h => h === 'nis' || h.includes('nis'));
+      if (hNis !== -1) idxNis = hNis;
+      const hNama = findIdx(h => h.includes('nama'));
+      if (hNama !== -1) idxNama = hNama;
+      const hKat = findIdx(h => h.includes('kategori'));
+      if (hKat !== -1) idxKat = hKat;
+      const hPoin = findIdx(h => h.includes('poin') || h.includes('bobot'));
+      if (hPoin !== -1) idxPoin = hPoin;
+      const hJenis = findIdx(h => h.includes('jenis') || h.includes('pelanggaran'));
+      if (hJenis !== -1) idxJenis = hJenis;
+      const hTakzir = findIdx(h => h.includes('takzir') && !h.includes('status'));
+      if (hTakzir !== -1) idxTakzir = hTakzir;
+      const hStatus = findIdx(h => h.includes('status'));
+      if (hStatus !== -1) idxStatus = hStatus;
+      const hTglSel = findIdx(h => h.includes('selesai') && (h.includes('tanggal') || h.includes('tgl')));
+      if (hTglSel !== -1) idxTglSelesai = hTglSel;
+      const hPetugas = findIdx(h => h.includes('petugas') || h.includes('dicatat'));
+      if (hPetugas !== -1) idxPetugas = hPetugas;
+    }
+
+    AppState.pelanggaran = AppState.pelanggaran || [];
+    const startRow = hasHeader ? 1 : 0;
+    const today = getTodayDateStr();
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+
+    for (let i = startRow; i < rows.length; i++) {
+      const cols = rows[i];
+      if (!cols || cols.length < 2) continue;
+
+      const nisRaw = String(cols[idxNis] ?? '').trim();
+      const namaRaw = String(cols[idxNama] ?? '').trim();
+      const jenisRaw = String(cols[idxJenis] ?? '').trim();
+      if (!nisRaw && !namaRaw && !jenisRaw) continue;
+      if (!nisRaw && !namaRaw) {
+        skipped++;
+        continue;
+      }
+
+      const matchedSantri = findSantriForKeamananImport(nisRaw, namaRaw);
+      const santriId = matchedSantri ? matchedSantri.id : '';
+      const santriNama = matchedSantri ? matchedSantri.nama : (namaRaw || nisRaw);
+      const nis = matchedSantri ? (matchedSantri.nis || nisRaw) : (nisRaw || '-');
+
+      const tanggal = parseImportedExcelDate(cols[idxTgl], today);
+
+      const katRaw = String(cols[idxKat] ?? '').toLowerCase().trim();
+      let kategori = 'Ringan';
+      if (katRaw.includes('berat')) kategori = 'Berat';
+      else if (katRaw.includes('sedang')) kategori = 'Sedang';
+
+      const parsedPoin = parseInt(cols[idxPoin], 10);
+      const poin = (!isNaN(parsedPoin) && parsedPoin > 0)
+        ? parsedPoin
+        : (kategori === 'Berat' ? 35 : (kategori === 'Sedang' ? 15 : 5));
+
+      const jenisPelanggaran = jenisRaw || 'Pelanggaran Tata Tertib';
+      const takziran = String(cols[idxTakzir] ?? '').trim() || 'Pembinaan & Takziran Edukatif';
+
+      const statRaw = String(cols[idxStatus] ?? '').toLowerCase().trim();
+      let statusTakziran = 'Belum Selesai';
+      if (statRaw.includes('selesai') && !statRaw.includes('belum')) statusTakziran = 'Selesai';
+      else if (statRaw.includes('tuntas') || statRaw === 'sudah') statusTakziran = 'Selesai';
+      else if (statRaw.includes('sedang') || statRaw.includes('menjalani') || statRaw.includes('proses')) statusTakziran = 'Sedang Menjalani';
+
+      let tanggalSelesai = parseImportedExcelDate(cols[idxTglSelesai], '');
+      if (statusTakziran === 'Selesai' && !tanggalSelesai) tanggalSelesai = tanggal;
+      if (statusTakziran !== 'Selesai') tanggalSelesai = '';
+
+      const dicatatOleh = String(cols[idxPetugas] ?? '').trim() || 'Bagian Keamanan';
+
+      const existing = AppState.pelanggaran.find(p =>
+        p.tanggal === tanggal &&
+        ((santriId && p.santriId === santriId) || (p.santriNama || '').toLowerCase() === santriNama.toLowerCase()) &&
+        (p.jenisPelanggaran || '').toLowerCase() === jenisPelanggaran.toLowerCase()
+      );
+
+      if (existing) {
+        existing.santriId = santriId || existing.santriId;
+        existing.santriNama = santriNama;
+        existing.nis = nis;
+        existing.kategori = kategori;
+        existing.poin = poin;
+        existing.takziran = takziran;
+        existing.statusTakziran = statusTakziran;
+        existing.tanggalSelesai = tanggalSelesai;
+        existing.dicatatOleh = dicatatOleh;
+        updated++;
+      } else {
+        AppState.pelanggaran.unshift({
+          id: 'PLG-IMP-' + Date.now() + '-' + i,
+          santriId: santriId,
+          santriNama: santriNama,
+          nis: nis,
+          tanggal: tanggal,
+          kategori: kategori,
+          poin: poin,
+          jenisPelanggaran: jenisPelanggaran,
+          takziran: takziran,
+          statusTakziran: statusTakziran,
+          tanggalSelesai: tanggalSelesai,
+          dicatatOleh: dicatatOleh
+        });
+        added++;
+      }
+    }
+
+    if (added === 0 && updated === 0) {
+      showToast("Tidak ada baris pelanggaran valid yang dapat diimpor.", "warning");
+    } else {
+      saveToStorage();
+      renderAll();
+      const parts = [];
+      if (added > 0) parts.push(`${added} baru`);
+      if (updated > 0) parts.push(`${updated} diperbarui`);
+      if (skipped > 0) parts.push(`${skipped} dilewati`);
+      showToast(`✅ Impor Pelanggaran selesai (${parts.join(', ')})!`, "success");
+    }
+    event.target.value = '';
+  });
+}
+
 // ================= PERIZINAN PULANG SANTRI =================
 function renderPerizinanTable() {
   const tbody = document.getElementById('tablePerizinanBody');
@@ -10537,6 +10784,223 @@ function eksporPerizinanExcel() {
   XLSX.utils.book_append_sheet(wb, ws, "Perizinan");
   XLSX.writeFile(wb, `Data_Perizinan_Santri${suffixGender}.xlsx`);
   showToast(`📥 File Excel Data Perizinan${suffixGender.replace('_', ' ')} berhasil diunduh!`, "success");
+}
+
+function unduhTemplatePerizinanExcel() {
+  const genderFilter = getActiveTabGenderFilter('perizinanFilterGender');
+  const pool = (AppState.santri || []).filter(s => !genderFilter || getSantriGender(s) === genderFilter);
+  const s1 = pool[0] || { nis: '2024001', nama: 'Ahmad Fauzan', namaWali: 'Bapak H. Abdullah (Ayah)' };
+  const s2 = pool[1] || { nis: '2024002', nama: 'Muhammad Iqbal', namaWali: 'Ibu Hj. Siti Aminah (Ibu)' };
+  const today = getTodayDateStr();
+  const lusa = getTodayDateStr(2);
+  const yr = new Date().getFullYear();
+
+  const headers = [
+    'No Surat (Opsional)',
+    'NIS',
+    'Nama Santri',
+    'Jenis Izin (Izin Pulang ke Rumah/Izin Berobat Luar/Izin Keluar Lingkungan)',
+    'Tanggal Keluar (YYYY-MM-DD)',
+    'Jam Keluar',
+    'Rencana Kembali (YYYY-MM-DD)',
+    'Jam Kembali',
+    'Realisasi Kembali (Opsional)',
+    'Alasan / Keperluan',
+    'Penjemput / Wali',
+    'Status (Sedang di Luar/Kembali Tepat Waktu/Terlambat)',
+    'Petugas Pemberi Izin'
+  ];
+
+  const sampleRows = [
+    [`IZN/PND/${yr}/101`, s1.nis || '', s1.nama || '', 'Izin Pulang ke Rumah', today, '08.00', lusa, '17.00', '', 'Menghadiri walimah keluarga', s1.namaWali || 'Wali Santri', 'Sedang di Luar', 'Ust. Zainal Abidin (Keamanan)'],
+    [`IZN/PND/${yr}/102`, s2.nis || '', s2.nama || '', 'Izin Berobat Luar', today, '09.00', today, '13.00', `${today} 12.45`, 'Kontrol kesehatan ke dokter', s2.namaWali || 'Wali Santri', 'Kembali Tepat Waktu', 'Ust. Zainal Abidin (Keamanan)']
+  ];
+
+  const widths = [20, 14, 28, 28, 22, 12, 22, 12, 22, 32, 26, 26, 26];
+  const suffixGender = genderFilter === 'L' ? '_Putra' : (genderFilter === 'P' ? '_Putri' : '');
+  exportWorkbookExcel(headers, sampleRows, 'TemplatePerizinan', `Template_Import_Perizinan_Santri${suffixGender}.xlsx`, widths);
+  showToast("📄 Template Excel Impor Perizinan berhasil diunduh!", "success");
+}
+
+function triggerImportPerizinanExcel() {
+  const el = document.getElementById('fileInputPerizinanExcel');
+  if (el) el.click();
+}
+
+function prosesImportPerizinanExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  readExcelOrCSV(file, (rows, err) => {
+    if (err || !rows || rows.length < 2) {
+      showToast("Gagal membaca file Excel/CSV Perizinan. Pastikan format sesuai template.", "error");
+      event.target.value = '';
+      return;
+    }
+
+    const headerRow = (rows[0] || []).map(h => String(h || '').toLowerCase().trim());
+    const hasHeader = headerRow.some(h => h.includes('surat') || h.includes('nama') || h.includes('izin') || h.includes('keluar') || h.includes('nis'));
+
+    let idxNoSurat = 0, idxNis = 1, idxNama = 2, idxJenis = 3, idxTglKeluar = 4, idxJamKeluar = 5, idxTglKembali = 6, idxJamKembali = 7, idxRealisasi = 8, idxAlasan = 9, idxPenjemput = 10, idxStatus = 11, idxPetugas = 12;
+
+    if (hasHeader) {
+      const findIdx = (fn) => headerRow.findIndex(fn);
+      const hSurat = findIdx(h => h.includes('surat'));
+      if (hSurat !== -1) idxNoSurat = hSurat;
+      const hNis = findIdx(h => h === 'nis' || h.includes('nis'));
+      if (hNis !== -1) idxNis = hNis;
+      const hNama = findIdx(h => h.includes('nama'));
+      if (hNama !== -1) idxNama = hNama;
+      const hJenis = findIdx(h => h.includes('jenis'));
+      if (hJenis !== -1) idxJenis = hJenis;
+      const hTglKel = findIdx(h => (h.includes('tanggal') || h.includes('tgl')) && h.includes('keluar'));
+      if (hTglKel !== -1) idxTglKeluar = hTglKel;
+      const hJamKel = findIdx(h => h.includes('jam') && h.includes('keluar'));
+      if (hJamKel !== -1) idxJamKeluar = hJamKel;
+      const hTglKem = findIdx(h => h.includes('rencana') || ((h.includes('tanggal') || h.includes('tgl')) && h.includes('kembali')));
+      if (hTglKem !== -1) idxTglKembali = hTglKem;
+      const hJamKem = findIdx(h => h.includes('jam') && h.includes('kembali'));
+      if (hJamKem !== -1) idxJamKembali = hJamKem;
+      const hReal = findIdx(h => h.includes('realisasi'));
+      if (hReal !== -1) idxRealisasi = hReal;
+      const hAlasan = findIdx(h => h.includes('alasan') || h.includes('keperluan'));
+      if (hAlasan !== -1) idxAlasan = hAlasan;
+      const hPenj = findIdx(h => h.includes('penjemput') || h.includes('wali'));
+      if (hPenj !== -1) idxPenjemput = hPenj;
+      const hStat = findIdx(h => h.includes('status'));
+      if (hStat !== -1) idxStatus = hStat;
+      const hPet = findIdx(h => h.includes('petugas'));
+      if (hPet !== -1) idxPetugas = hPet;
+    }
+
+    AppState.perizinan = AppState.perizinan || [];
+    const startRow = hasHeader ? 1 : 0;
+    const today = getTodayDateStr();
+    const yr = new Date().getFullYear();
+    let added = 0;
+    let updated = 0;
+    let skipped = 0;
+
+    for (let i = startRow; i < rows.length; i++) {
+      const cols = rows[i];
+      if (!cols || cols.length < 2) continue;
+
+      const nisRaw = String(cols[idxNis] ?? '').trim();
+      const namaRaw = String(cols[idxNama] ?? '').trim();
+      const alasanRaw = String(cols[idxAlasan] ?? '').trim();
+      if (!nisRaw && !namaRaw && !alasanRaw) continue;
+      if (!nisRaw && !namaRaw) {
+        skipped++;
+        continue;
+      }
+
+      const matchedSantri = findSantriForKeamananImport(nisRaw, namaRaw);
+      const santriId = matchedSantri ? matchedSantri.id : '';
+      const santriNama = matchedSantri ? matchedSantri.nama : (namaRaw || nisRaw);
+      const nis = matchedSantri ? (matchedSantri.nis || nisRaw) : (nisRaw || '-');
+
+      let noSurat = String(cols[idxNoSurat] ?? '').trim();
+      if (!noSurat || noSurat === '-') {
+        const seq = String((AppState.perizinan.length + added + 1)).padStart(3, '0');
+        noSurat = `IZN/PND/${yr}/${seq}`;
+      }
+
+      const jenisRaw = String(cols[idxJenis] ?? '').toLowerCase().trim();
+      let jenisIzin = 'Izin Pulang ke Rumah';
+      if (jenisRaw.includes('berobat') || jenisRaw.includes('dokter') || jenisRaw.includes('sakit')) {
+        jenisIzin = 'Izin Berobat Luar';
+      } else if (jenisRaw.includes('lingkungan') || (jenisRaw.includes('keluar') && !jenisRaw.includes('pulang'))) {
+        jenisIzin = 'Izin Keluar Lingkungan';
+      }
+
+      const tanggalKeluar = parseImportedExcelDate(cols[idxTglKeluar], today);
+      const jamKeluar = parseImportedExcelTime(cols[idxJamKeluar], '08.00');
+      const rencanaKembali = parseImportedExcelDate(cols[idxTglKembali], tanggalKeluar);
+      const jamRencanaKembali = parseImportedExcelTime(cols[idxJamKembali], '17.00');
+
+      const statRaw = String(cols[idxStatus] ?? '').toLowerCase().trim();
+      let status = 'Sedang di Luar';
+      if (statRaw.includes('terlambat') || statRaw.includes('telat')) {
+        status = 'Terlambat';
+      } else if (statRaw.includes('kembali') || statRaw.includes('tepat') || statRaw.includes('tiba') || statRaw.includes('selesai')) {
+        status = 'Kembali Tepat Waktu';
+      }
+
+      const realRaw = cols[idxRealisasi];
+      let realisasiKembali = '';
+      if (realRaw !== null && realRaw !== undefined && String(realRaw).trim() !== '' && String(realRaw).trim() !== '-') {
+        if (typeof realRaw === 'number') {
+          realisasiKembali = parseImportedExcelDate(realRaw, '');
+        } else {
+          realisasiKembali = String(realRaw).trim();
+        }
+      }
+      if (!realisasiKembali && status === 'Kembali Tepat Waktu') {
+        realisasiKembali = `${rencanaKembali} ${jamRencanaKembali}`.trim();
+      }
+
+      const alasan = alasanRaw || 'Keperluan Keluarga';
+      const penjemput = String(cols[idxPenjemput] ?? '').trim() || (matchedSantri?.namaWali || 'Wali Santri');
+      const petugasPemberiIzin = String(cols[idxPetugas] ?? '').trim() || 'Bagian Keamanan';
+
+      const existing = AppState.perizinan.find(p =>
+        (p.noSurat && p.noSurat.toLowerCase() === noSurat.toLowerCase()) ||
+        (p.tanggalKeluar === tanggalKeluar &&
+          p.jenisIzin === jenisIzin &&
+          ((santriId && p.santriId === santriId) || (p.santriNama || '').toLowerCase() === santriNama.toLowerCase()))
+      );
+
+      if (existing) {
+        existing.noSurat = noSurat;
+        existing.santriId = santriId || existing.santriId;
+        existing.santriNama = santriNama;
+        existing.nis = nis;
+        existing.jenisIzin = jenisIzin;
+        existing.tanggalKeluar = tanggalKeluar;
+        existing.jamKeluar = jamKeluar;
+        existing.rencanaKembali = rencanaKembali;
+        existing.jamRencanaKembali = jamRencanaKembali;
+        existing.realisasiKembali = realisasiKembali;
+        existing.alasan = alasan;
+        existing.penjemput = penjemput;
+        existing.status = status;
+        existing.petugasPemberiIzin = petugasPemberiIzin;
+        updated++;
+      } else {
+        AppState.perizinan.unshift({
+          id: 'IZN-IMP-' + Date.now() + '-' + i,
+          noSurat: noSurat,
+          santriId: santriId,
+          santriNama: santriNama,
+          nis: nis,
+          jenisIzin: jenisIzin,
+          tanggalKeluar: tanggalKeluar,
+          jamKeluar: jamKeluar,
+          rencanaKembali: rencanaKembali,
+          jamRencanaKembali: jamRencanaKembali,
+          realisasiKembali: realisasiKembali,
+          alasan: alasan,
+          penjemput: penjemput,
+          status: status,
+          petugasPemberiIzin: petugasPemberiIzin
+        });
+        added++;
+      }
+    }
+
+    if (added === 0 && updated === 0) {
+      showToast("Tidak ada baris perizinan valid yang dapat diimpor.", "warning");
+    } else {
+      saveToStorage();
+      renderAll();
+      const parts = [];
+      if (added > 0) parts.push(`${added} baru`);
+      if (updated > 0) parts.push(`${updated} diperbarui`);
+      if (skipped > 0) parts.push(`${skipped} dilewati`);
+      showToast(`✅ Impor Perizinan selesai (${parts.join(', ')})!`, "success");
+    }
+    event.target.value = '';
+  });
 }
 
 // ================= REKAPITULASI KEAMANAN & POIN =================

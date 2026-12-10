@@ -945,28 +945,78 @@ function updateNavPills() {
   updateGlobalGenderCounters();
 }
 
-// ================= RENDER ALL =================
-function renderAll() {
-  renderDashboard();
-  renderAbsensiUstadzChips();
-  renderPresensiTable();
-  renderSetoranUstadzChips();
-  renderSetoranTable();
-  renderAbsensiUstadzTable();
-  renderRekapBulananUstadz();
-  renderSantriTable();
-  renderUjianBinnadzorTable();
-  renderUjianTahfidzTable();
-  renderTasmiGolonganPutri();
-  renderPelanggaranTable();
-  renderPerizinanTable();
-  renderRekapKeamanan();
-  renderJamaahTable();
-  renderEkskulTable();
-  renderRekapUbudiyah();
-  renderWisudaTables();
-  renderMutabaahTab();
-  renderWebArticlesTable();
+// ================= RENDER ALL (OPTIMASI: HANYA RENDER TAB AKTIF AGAR RINGAN DI HP) =================
+function renderAll(forceAll = false) {
+  const activeTab = AppState.currentTab || 'dashboard';
+
+  if (forceAll || activeTab === 'dashboard') {
+    renderDashboard();
+  }
+  if (forceAll || activeTab === 'absensi') {
+    renderAbsensiUstadzChips();
+    renderPresensiTable();
+  }
+  if (forceAll || activeTab === 'setoran') {
+    renderSetoranUstadzChips();
+    renderSetoranTable();
+  }
+  if (forceAll || activeTab === 'absensi-ustadz') {
+    renderAbsensiUstadzTable();
+    renderRekapBulananUstadz();
+  }
+  if (forceAll || activeTab === 'santri') {
+    renderSantriTable();
+  }
+  if (forceAll || activeTab === 'ujian') {
+    renderUjianBinnadzorTable();
+    renderUjianTahfidzTable();
+    renderTasmiGolonganPutri();
+  }
+  if (forceAll || activeTab === 'wisuda') {
+    renderWisudaTables();
+  }
+  if (forceAll || activeTab === 'mutabaah') {
+    renderMutabaahTab();
+  }
+  if (forceAll || activeTab === 'laporan') {
+    renderRekapBulanan();
+  }
+  if (forceAll || activeTab === 'keamanan-pelanggaran') {
+    renderPelanggaranTable();
+  }
+  if (forceAll || activeTab === 'keamanan-perizinan') {
+    renderPerizinanTable();
+  }
+  if (forceAll || activeTab === 'keamanan-rekap') {
+    renderRekapKeamanan();
+  }
+  if (forceAll || activeTab === 'ubudiyah-jamaah') {
+    renderJamaahTable();
+  }
+  if (forceAll || activeTab === 'ubudiyah-ekskul') {
+    renderEkskulTable();
+  }
+  if (forceAll || activeTab === 'ubudiyah-rekap') {
+    renderRekapUbudiyah();
+  }
+  if (forceAll || activeTab === 'artikel') {
+    renderWebArticlesTable();
+  }
+  if (forceAll || activeTab === 'website') {
+    renderWebManager();
+  }
+  if (forceAll || activeTab === 'psb') {
+    renderPsbTable();
+  }
+  if (forceAll || activeTab === 'pengaturan') {
+    renderPengaturanTab();
+  }
+
+  // Ringan: perbarui angka badge sidebar & pill jumlah artikel saja
+  const pillArt = document.getElementById('pillTotalArtikel');
+  if (pillArt && typeof getStoredArticles === 'function') {
+    pillArt.textContent = String(getStoredArticles().length);
+  }
   updateNavPills();
   initInteractiveCardClicks();
 }

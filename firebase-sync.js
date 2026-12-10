@@ -61,6 +61,10 @@ let isFirebaseInitialized = false;
 let isSyncingToCloud = false;
 let isApplyingCloudUpdate = false;
 let cloudDebounceTimer = null;
+let latestCloudGaleriMedia = null;
+let latestCloudArtikelMedia = null;
+let hasLoadedGaleriMediaSnapshot = false;
+let hasLoadedArtikelMediaSnapshot = false;
 
 function initFirebaseSync() {
   if (typeof firebase === 'undefined') {
@@ -128,6 +132,26 @@ function initFirebaseSync() {
       }
     }, (error) => {
       console.warn('Firestore brosur_sekolah snapshot notice:', error);
+    });
+
+    // Real-Time Listener untuk Media Foto Galeri (Terpisah agar dokumen main tetap ringan)
+    cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').onSnapshot((doc) => {
+      hasLoadedGaleriMediaSnapshot = true;
+      if (doc.exists) {
+        applyGaleriMediaToLocal(doc.data());
+      }
+    }, (error) => {
+      console.warn('Firestore media_galeri snapshot notice:', error);
+    });
+
+    // Real-Time Listener untuk Media Foto Sampul Artikel (Terpisah agar dokumen main tetap ringan)
+    cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').onSnapshot((doc) => {
+      hasLoadedArtikelMediaSnapshot = true;
+      if (doc.exists) {
+        applyArtikelMediaToLocal(doc.data());
+      }
+    }, (error) => {
+      console.warn('Firestore media_artikel snapshot notice:', error);
     });
   } catch (err) {
     console.error('Firebase init error:', err);
@@ -317,6 +341,65 @@ function applyBrosurSekolahToLocal(data) {
   }
 }
 
+function applyGaleriMediaToLocal(data) {
+  if (!data || !Array.isArray(data.galleryMedia)) return;
+  latestCloudGaleriMedia = data.galleryMedia;
+  try {
+    const raw = localStorage.getItem('pondok_gallery_data');
+    let gallery = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(gallery) || gallery.length === 0) return;
+
+    let changed = false;
+    data.galleryMedia.forEach((m) => {
+      if (!m || !m.image) return;
+      const item = gallery.find((g, idx) => (m.id && g && g.id === m.id) || (m.title && g && g.title === m.title) || idx === m.index);
+      if (item && item.image !== m.image) {
+        item.image = m.image;
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      localStorage.setItem('pondok_gallery_data', JSON.stringify(gallery));
+      if (typeof WebState !== 'undefined') WebState.gallery = gallery;
+      if (typeof renderAdminGalleryGrid === 'function') renderAdminGalleryGrid();
+      if (typeof renderWebsitePhotoSlider === 'function') renderWebsitePhotoSlider();
+      if (typeof renderGallery === 'function') renderGallery();
+    }
+  } catch (e) {
+    console.warn('Error applying galeri media to local:', e);
+  }
+}
+
+function applyArtikelMediaToLocal(data) {
+  if (!data || !Array.isArray(data.articleMedia)) return;
+  latestCloudArtikelMedia = data.articleMedia;
+  try {
+    const raw = localStorage.getItem('pondok_articles_data');
+    let articles = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(articles) || articles.length === 0) return;
+
+    let changed = false;
+    data.articleMedia.forEach((m) => {
+      if (!m || !m.image) return;
+      const item = articles.find((a, idx) => (m.id && a && a.id === m.id) || (m.title && a && a.title === m.title) || idx === m.index);
+      if (item && item.image !== m.image) {
+        item.image = m.image;
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      localStorage.setItem('pondok_articles_data', JSON.stringify(articles));
+      if (typeof WebState !== 'undefined') WebState.articles = articles;
+      if (typeof renderWebArticlesTable === 'function') renderWebArticlesTable();
+      if (typeof renderArticles === 'function') renderArticles();
+    }
+  } catch (e) {
+    console.warn('Error applying artikel media to local:', e);
+  }
+}
+
 function applyCloudDataToLocal(cloudData) {
   if (!cloudData) return;
   isApplyingCloudUpdate = true;
@@ -462,6 +545,46 @@ function applyCloudDataToLocal(cloudData) {
           } catch (e) {}
         }
 
+        // Pertahankan foto galeri lokal / cache media_galeri jika di incoming cloud main kosong
+        if (cloudKey === 'gallery' && Array.isArray(incomingData)) {
+          try {
+            const localGal = localRaw ? JSON.parse(localRaw) : [];
+            const cloudGalMedia = Array.isArray(latestCloudGaleriMedia) ? latestCloudGaleriMedia : [];
+            incomingData.forEach((g, idx) => {
+              if (!g || g.image) return;
+              const cloudM = cloudGalMedia.find((m) => m && m.image && ((m.id && g.id && m.id === g.id) || (m.title && g.title && m.title === g.title) || m.index === idx));
+              if (cloudM && cloudM.image) {
+                g.image = cloudM.image;
+                return;
+              }
+              const localG = localGal.find((lg, lidx) => (lg && g.id && lg.id === g.id) || (lg && g.title && lg.title === g.title) || lidx === idx);
+              if (localG && localG.image) {
+                g.image = localG.image;
+              }
+            });
+          } catch (e) {}
+        }
+
+        // Pertahankan foto sampul artikel lokal / cache media_artikel jika di incoming cloud main kosong
+        if (cloudKey === 'articles' && Array.isArray(incomingData)) {
+          try {
+            const localArt = localRaw ? JSON.parse(localRaw) : [];
+            const cloudArtMedia = Array.isArray(latestCloudArtikelMedia) ? latestCloudArtikelMedia : [];
+            incomingData.forEach((a, idx) => {
+              if (!a || a.image) return;
+              const cloudM = cloudArtMedia.find((m) => m && m.image && ((m.id && a.id && m.id === a.id) || (m.title && a.title && m.title === a.title) || m.index === idx));
+              if (cloudM && cloudM.image) {
+                a.image = cloudM.image;
+                return;
+              }
+              const localA = localArt.find((la, lidx) => (la && a.id && la.id === a.id) || (la && a.title && la.title === a.title) || lidx === idx);
+              if (localA && localA.image) {
+                a.image = localA.image;
+              }
+            });
+          } catch (e) {}
+        }
+
         const cloudRaw = JSON.stringify(incomingData);
         if (localRaw !== cloudRaw) {
           // Jangan menimpa data default lokal dengan array/object kosong dari cloud baru
@@ -513,9 +636,6 @@ function applyCloudDataToLocal(cloudData) {
         initStorage();
         renderAll();
         if (typeof initHeader === 'function') initHeader();
-        if (typeof renderWebManager === 'function' && typeof AppState !== 'undefined' && AppState.currentTab === 'website') {
-          renderWebManager();
-        }
         window.scrollTo(0, prevScrollY);
       }
 
@@ -658,6 +778,33 @@ function pushLocalToCloud(force = false) {
     };
     const cleanAbsensiUstadz = parseOr('sitahfidz_absensi_ustadz', []).filter(r => r && r.id && !isDummyAbsRecord(r));
 
+    const rawArticles = parseOr('pondok_articles_data', []);
+    const rawGallery = parseOr('pondok_gallery_data', []);
+
+    // Pisahkan foto sampul artikel (data:) ke dokumen terpisah 'media_artikel'
+    const lightArticles = Array.isArray(rawArticles) ? rawArticles.map(a => ({
+      ...a,
+      image: (a && typeof a.image === 'string' && a.image.startsWith('data:')) ? '' : (a?.image || '')
+    })) : [];
+    const articleMediaList = Array.isArray(rawArticles) ? rawArticles.map((a, idx) => ({
+      id: a?.id || `art_${idx}`,
+      title: a?.title || '',
+      index: idx,
+      image: (a && typeof a.image === 'string' && a.image.startsWith('data:')) ? a.image : ''
+    })).filter(m => m.image) : [];
+
+    // Pisahkan foto galeri (data:) ke dokumen terpisah 'media_galeri'
+    const lightGallery = Array.isArray(rawGallery) ? rawGallery.map(g => ({
+      ...g,
+      image: (g && typeof g.image === 'string' && g.image.startsWith('data:')) ? '' : (g?.image || '')
+    })) : [];
+    const galleryMediaList = Array.isArray(rawGallery) ? rawGallery.map((g, idx) => ({
+      id: g?.id || `gal_${idx}`,
+      title: g?.title || '',
+      index: idx,
+      image: (g && typeof g.image === 'string' && g.image.startsWith('data:')) ? g.image : ''
+    })).filter(m => m.image) : [];
+
     const payload = {
       settings: lightSettings,
       santri: cleanSantriList,
@@ -677,8 +824,8 @@ function pushLocalToCloud(force = false) {
       ekstrakurikuler: parseOr('sitahfidz_ekstrakurikuler', []),
       biaya: parseOr('sitahfidz_web_biaya', []),
       rekening: parseOr('sitahfidz_web_rekening', []),
-      articles: parseOr('pondok_articles_data', []),
-      gallery: parseOr('pondok_gallery_data', []),
+      articles: lightArticles,
+      gallery: lightGallery,
       psbPendaftar: parseOr('psb_pendaftar_list', []),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedDevice: navigator.userAgent.includes('Mobile') ? 'HP' : 'Laptop'
@@ -713,6 +860,24 @@ function pushLocalToCloud(force = false) {
       promises.push(
         cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah').set({
           brosurList: brosurSekolahList,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true })
+      );
+    }
+
+    if (galleryMediaList.length > 0 || (hasLoadedGaleriMediaSnapshot && Array.isArray(rawGallery) && localStorage.getItem('pondok_gallery_data') !== null)) {
+      promises.push(
+        cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').set({
+          galleryMedia: galleryMediaList,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true })
+      );
+    }
+
+    if (articleMediaList.length > 0 || (hasLoadedArtikelMediaSnapshot && Array.isArray(rawArticles) && localStorage.getItem('pondok_articles_data') !== null)) {
+      promises.push(
+        cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').set({
+          articleMedia: articleMediaList,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true })
       );
@@ -759,6 +924,9 @@ function paksaTarikDariCloud() {
     .then((doc) => {
       if (doc.exists) {
         applyCloudDataToLocal(doc.data());
+        // Tarik juga dokumen media terpisah agar foto galeri & artikel langsung ikut ter-update
+        cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').get().then(d => { if (d.exists) applyGaleriMediaToLocal(d.data()); }).catch(() => {});
+        cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').get().then(d => { if (d.exists) applyArtikelMediaToLocal(d.data()); }).catch(() => {});
         updateSyncStatusBadge('online', 'Tersinkron Cloud');
         if (typeof showToast === 'function') showToast('Berhasil menarik data terbaru dari Cloud Firestore!', 'success');
       } else {

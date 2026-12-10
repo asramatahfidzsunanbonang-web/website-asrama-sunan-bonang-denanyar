@@ -465,22 +465,26 @@ function initStorage() {
     WebState.settings.heroFloatingPhoto = 'foto-masyayikh.png';
   }
 
-  // Articles
+  // Articles (hormati array kosong jika admin sengaja menghapus semua artikel contoh)
+  const deletedArtIds = (typeof getDeletedArticleIds === 'function') ? getDeletedArticleIds() : [];
   const arts = localStorage.getItem(STORAGE_KEYS.ARTICLES);
   try {
-    const parsed = arts ? JSON.parse(arts) : null;
-    WebState.articles = (Array.isArray(parsed) && parsed.length > 0) ? parsed : [ ...DEFAULT_ARTICLES ];
+    const parsed = arts !== null ? JSON.parse(arts) : null;
+    const rawArts = Array.isArray(parsed) ? parsed : [ ...DEFAULT_ARTICLES ];
+    WebState.articles = rawArts.filter(a => a && (!a.id || !deletedArtIds.includes(a.id)));
   } catch (e) {
-    WebState.articles = [ ...DEFAULT_ARTICLES ];
+    WebState.articles = DEFAULT_ARTICLES.filter(a => !deletedArtIds.includes(a.id));
   }
 
-  // Gallery
+  // Gallery (hormati array kosong & filter foto yang sudah dihapus admin)
+  const deletedGalIds = (typeof getDeletedGalleryIds === 'function') ? getDeletedGalleryIds() : [];
   const gal = localStorage.getItem(STORAGE_KEYS.GALLERY);
   try {
     const parsed = gal !== null ? JSON.parse(gal) : null;
-    WebState.gallery = Array.isArray(parsed) ? parsed : [ ...DEFAULT_GALLERY ];
+    const rawGal = Array.isArray(parsed) ? parsed : [ ...DEFAULT_GALLERY ];
+    WebState.gallery = rawGal.filter(g => g && (!g.id || !deletedGalIds.includes(g.id)));
   } catch (e) {
-    WebState.gallery = [ ...DEFAULT_GALLERY ];
+    WebState.gallery = DEFAULT_GALLERY.filter(g => !deletedGalIds.includes(g.id));
   }
 
   // PSB - Inisialisasi daftar calon santri pendaftar

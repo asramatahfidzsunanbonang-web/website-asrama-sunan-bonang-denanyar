@@ -13872,14 +13872,17 @@ const DEFAULT_ADMIN_GALLERY = [
 ];
 
 function getStoredGalleryAdmin() {
+  const deletedIds = (typeof getDeletedGalleryIds === 'function') ? getDeletedGalleryIds() : [];
   try {
     const raw = localStorage.getItem('pondok_gallery_data');
     if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.filter(g => g && (!g.id || !deletedIds.includes(g.id)));
+      }
     }
   } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_ADMIN_GALLERY));
+  return JSON.parse(JSON.stringify(DEFAULT_ADMIN_GALLERY)).filter(g => !deletedIds.includes(g.id));
 }
 
 function saveStoredGalleryAdmin(list) {
@@ -14118,10 +14121,11 @@ function hapusFotoGaleriAdmin(id) {
   const target = list.find(g => g.id === id);
   if (!target) return;
   if (!confirm(`Hapus foto "${target.title}" dari Galeri Website?`)) return;
+  if (typeof recordDeletedGalleryId === 'function') recordDeletedGalleryId(id);
   const next = list.filter(g => g.id !== id);
   saveStoredGalleryAdmin(next);
   renderAdminGalleryGrid();
-  showToast("Foto berhasil dihapus dari Galeri Website.", "info");
+  showToast("Foto berhasil dihapus permanen dari Galeri Website.", "info");
 }
 
 function geserFotoGaleriAdmin(idx, delta) {
@@ -14146,9 +14150,15 @@ window.hapusFotoGaleriAdmin = hapusFotoGaleriAdmin;
 window.geserFotoGaleriAdmin = geserFotoGaleriAdmin;
 
 function getStoredArticles() {
+  const deletedIds = (typeof getDeletedArticleIds === 'function') ? getDeletedArticleIds() : [];
   try {
     const raw = localStorage.getItem('pondok_articles_data');
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(a => a && (!a.id || !deletedIds.includes(a.id)));
+      }
+    }
   } catch (e) {}
   return [];
 }
@@ -14466,11 +14476,12 @@ function submitAdminNewArticle(e) {
 
 function hapusArtikelAdmin(id) {
   if (!confirm("Apakah Anda yakin ingin menghapus artikel ini dari website?")) return;
+  if (typeof recordDeletedArticleId === 'function') recordDeletedArticleId(id);
   let articles = getStoredArticles();
   articles = articles.filter(a => a.id !== id);
   saveStoredArticles(articles);
   renderWebArticlesTable();
-  showToast("Artikel berhasil dihapus.", "info");
+  showToast("Artikel berhasil dihapus permanen.", "info");
 }
 
 function getStoredWebContent() {

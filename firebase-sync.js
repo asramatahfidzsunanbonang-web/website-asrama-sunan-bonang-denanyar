@@ -56,6 +56,54 @@ if (typeof window !== 'undefined') {
   window.unrecordDeletedSantriId = unrecordDeletedSantriId;
 }
 
+// ================= PENGELOLAAN ID ARTIKEL & GALERI TERHAPUS (TOMBSTONE) =================
+function getDeletedArticleIds() {
+  try {
+    const raw = localStorage.getItem('sitahfidz_deleted_article_ids');
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function recordDeletedArticleId(id) {
+  if (!id) return;
+  try {
+    const list = getDeletedArticleIds();
+    if (!list.includes(id)) {
+      list.push(id);
+      localStorage.setItem('sitahfidz_deleted_article_ids', JSON.stringify(list));
+    }
+  } catch (e) {}
+}
+
+function getDeletedGalleryIds() {
+  try {
+    const raw = localStorage.getItem('sitahfidz_deleted_gallery_ids');
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function recordDeletedGalleryId(id) {
+  if (!id) return;
+  try {
+    const list = getDeletedGalleryIds();
+    if (!list.includes(id)) {
+      list.push(id);
+      localStorage.setItem('sitahfidz_deleted_gallery_ids', JSON.stringify(list));
+    }
+  } catch (e) {}
+}
+
+if (typeof window !== 'undefined') {
+  window.getDeletedArticleIds = getDeletedArticleIds;
+  window.recordDeletedArticleId = recordDeletedArticleId;
+  window.getDeletedGalleryIds = getDeletedGalleryIds;
+  window.recordDeletedGalleryId = recordDeletedGalleryId;
+}
+
 let cloudDb = null;
 let isFirebaseInitialized = false;
 let isSyncingToCloud = false;
@@ -407,11 +455,21 @@ function applyCloudDataToLocal(cloudData) {
   try {
     let hasChanges = false;
 
-    // 0. Sinkronisasi daftar ID santri yang sudah dihapus secara permanen (tombstone)
+    // 0. Sinkronisasi daftar ID santri, artikel, & galeri yang sudah dihapus permanen (tombstone)
     if (Array.isArray(cloudData.deletedSantriIds)) {
       const currentDeleted = getDeletedSantriIds();
       const merged = Array.from(new Set([...currentDeleted, ...cloudData.deletedSantriIds]));
       localStorage.setItem('sitahfidz_deleted_santri_ids', JSON.stringify(merged));
+    }
+    if (Array.isArray(cloudData.deletedArticleIds)) {
+      const currentDeletedArt = getDeletedArticleIds();
+      const mergedArt = Array.from(new Set([...currentDeletedArt, ...cloudData.deletedArticleIds]));
+      localStorage.setItem('sitahfidz_deleted_article_ids', JSON.stringify(mergedArt));
+    }
+    if (Array.isArray(cloudData.deletedGalleryIds)) {
+      const currentDeletedGal = getDeletedGalleryIds();
+      const mergedGal = Array.from(new Set([...currentDeletedGal, ...cloudData.deletedGalleryIds]));
+      localStorage.setItem('sitahfidz_deleted_gallery_ids', JSON.stringify(mergedGal));
     }
 
     const syncMap = {
@@ -545,8 +603,16 @@ function applyCloudDataToLocal(cloudData) {
           } catch (e) {}
         }
 
-        // Pertahankan foto galeri lokal / cache media_galeri jika di incoming cloud main kosong
+        // Pertahankan foto galeri lokal / cache media_galeri jika di incoming cloud main kosong, serta filter ID galeri terhapus
         if (cloudKey === 'gallery' && Array.isArray(incomingData)) {
+          const deletedGalIds = getDeletedGalleryIds();
+          if (deletedGalIds.length > 0) {
+            const beforeCount = incomingData.length;
+            incomingData = incomingData.filter(g => g && (!g.id || !deletedGalIds.includes(g.id)));
+            if (incomingData.length < beforeCount) {
+              setTimeout(() => { pushLocalToCloud(true); }, 1500);
+            }
+          }
           try {
             const localGal = localRaw ? JSON.parse(localRaw) : [];
             const cloudGalMedia = Array.isArray(latestCloudGaleriMedia) ? latestCloudGaleriMedia : [];
@@ -565,8 +631,16 @@ function applyCloudDataToLocal(cloudData) {
           } catch (e) {}
         }
 
-        // Pertahankan foto sampul artikel lokal / cache media_artikel jika di incoming cloud main kosong
+        // Pertahankan foto sampul artikel lokal / cache media_artikel jika di incoming cloud main kosong, serta filter ID artikel terhapus
         if (cloudKey === 'articles' && Array.isArray(incomingData)) {
+          const deletedArtIds = getDeletedArticleIds();
+          if (deletedArtIds.length > 0) {
+            const beforeCount = incomingData.length;
+            incomingData = incomingData.filter(a => a && (!a.id || !deletedArtIds.includes(a.id)));
+            if (incomingData.length < beforeCount) {
+              setTimeout(() => { pushLocalToCloud(true); }, 1500);
+            }
+          }
           try {
             const localArt = localRaw ? JSON.parse(localRaw) : [];
             const cloudArtMedia = Array.isArray(latestCloudArtikelMedia) ? latestCloudArtikelMedia : [];
@@ -588,15 +662,17 @@ function applyCloudDataToLocal(cloudData) {
         const cloudRaw = JSON.stringify(incomingData);
         if (localRaw !== cloudRaw) {
           // Jangan menimpa data default lokal dengan array/object kosong dari cloud baru
+          // Kecuali articles & gallery (admin boleh menghapus semua artikel / foto contoh)
           const isCloudEmpty = Array.isArray(incomingData) ? incomingData.length === 0 : (incomingData && typeof incomingData === 'object' && Object.keys(incomingData).length === 0);
           const hasLocalPopulated = localRaw && localRaw !== '[]' && localRaw !== '{}' && localRaw !== 'null';
-          if (isCloudEmpty && hasLocalPopulated) {
+          if (isCloudEmpty && hasLocalPopulated && cloudKey !== 'articles' && cloudKey !== 'gallery') {
             continue;
           }
 
           // Proteksi cerdas untuk daftar data (biaya, rekening):
           // Jika lokal memiliki data yang lebih banyak/lengkap dari Cloud, pertahankan lokal dan perbarui Cloud!
-          if (Array.isArray(incomingData) && hasLocalPopulated && cloudKey !== 'santri') {
+          // Kecuali santri, articles, gallery yang memang mendukung penghapusan item.
+          if (Array.isArray(incomingData) && hasLocalPopulated && cloudKey !== 'santri' && cloudKey !== 'articles' && cloudKey !== 'gallery') {
             try {
               const localArr = JSON.parse(localRaw);
               if (Array.isArray(localArr) && localArr.length > incomingData.length) {
@@ -778,8 +854,10 @@ function pushLocalToCloud(force = false) {
     };
     const cleanAbsensiUstadz = parseOr('sitahfidz_absensi_ustadz', []).filter(r => r && r.id && !isDummyAbsRecord(r));
 
-    const rawArticles = parseOr('pondok_articles_data', []);
-    const rawGallery = parseOr('pondok_gallery_data', []);
+    const currentDeletedArticleIds = getDeletedArticleIds();
+    const currentDeletedGalleryIds = getDeletedGalleryIds();
+    const rawArticles = parseOr('pondok_articles_data', []).filter(a => a && (!a.id || !currentDeletedArticleIds.includes(a.id)));
+    const rawGallery = parseOr('pondok_gallery_data', []).filter(g => g && (!g.id || !currentDeletedGalleryIds.includes(g.id)));
 
     // Pisahkan foto sampul artikel (data:) ke dokumen terpisah 'media_artikel'
     const lightArticles = Array.isArray(rawArticles) ? rawArticles.map(a => ({
@@ -825,7 +903,9 @@ function pushLocalToCloud(force = false) {
       biaya: parseOr('sitahfidz_web_biaya', []),
       rekening: parseOr('sitahfidz_web_rekening', []),
       articles: lightArticles,
+      deletedArticleIds: currentDeletedArticleIds,
       gallery: lightGallery,
+      deletedGalleryIds: currentDeletedGalleryIds,
       psbPendaftar: parseOr('psb_pendaftar_list', []),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedDevice: navigator.userAgent.includes('Mobile') ? 'HP' : 'Laptop'

@@ -857,30 +857,34 @@
     </div>
   </div>
 
-  <!-- ================= PIN LOCK OVERLAY (KHUSUS ASATIDZ) ================= -->
+  <!-- ================= LOGIN OVERLAY (KHUSUS ASATIDZ - PIN VIA FIREBASE AUTH) ================= -->
   <div id="pinLockOverlay" class="modal-overlay" style="display:none; background:rgba(6, 78, 59, 0.96); z-index:99999;">
-    <div class="modal-box" style="max-width:380px; text-align:center; padding:32px 24px;">
-      <div style="font-size:44px; margin-bottom:12px;">🔐</div>
+    <div class="modal-box" style="max-width:390px; text-align:center; padding:28px 24px;">
+      <div style="font-size:44px; margin-bottom:10px;">🔐</div>
       <h3 style="font-size:18px; font-weight:800; color:#0f172a; margin-bottom:6px;">Panel Khusus Asatidz</h3>
-      <p style="font-size:12.5px; color:#64748b; margin-bottom:20px; line-height:1.5;">
+      <p style="font-size:12.5px; color:#64748b; margin-bottom:18px; line-height:1.5;">
         Halaman ini khusus untuk para <strong>Ustadz / Pembimbing Halaqah</strong> dalam mengisi Presensi dan Hasil Setoran Santri.
         <br><br>
-        Masukkan PIN Asatidz:
+        Masukkan <strong>PIN Asatidz</strong>:
       </p>
-      <form onsubmit="handleVerifyUstadzPin(event)">
-        <input type="password" id="inputUstadzPin" class="form-control" style="font-size:24px; text-align:center; letter-spacing:6px; font-weight:bold; margin-bottom:14px;" maxlength="10" placeholder="••••••" required autofocus>
+      <form onsubmit="handleVerifyUstadzPin(event)" autocomplete="off">
+        <input type="password" id="inputUstadzPin" class="form-control" style="font-size:24px; text-align:center; letter-spacing:6px; font-weight:bold; margin-bottom:12px;" minlength="6" maxlength="20" placeholder="••••••" required autofocus>
+        <label style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:14px; cursor:pointer; font-size:12px; color:#334155; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px;">
+          <input type="checkbox" id="ustadzRememberDevice" checked style="width:16px; height:16px; accent-color:#059669;">
+          <span><strong>Tetap masuk di HP/perangkat ini</strong></span>
+        </label>
         <button type="submit" class="btn btn-primary" style="width:100%; padding:10px; font-size:14px; margin-bottom:10px; font-weight:700;">
           Buka Panel Ustadz 🔓
         </button>
-        <a href="index.html" class="btn btn-secondary btn-sm" style="width:100%; text-decoration:none; display:inline-block; padding:8px 0;">
+        <a href="index.html" class="btn btn-secondary btn-sm" style="width:100%; text-decoration:none; display:inline-block; padding:8px 0; text-align:center;">
           ← Kembali ke Website Utama
         </a>
       </form>
-      <div id="pinErrorMsg" style="display:none; color:#dc2626; font-size:12px; margin-top:12px; font-weight:600; line-height:1.4;">
+      <div id="pinErrorMsg" style="display:none; color:#dc2626; font-size:12px; margin-top:12px; font-weight:600; line-height:1.4; background:#fee2e2; border:1px solid #fca5a5; border-radius:8px; padding:8px;">
         ⚠️ PIN Asatidz salah!
       </div>
       <div style="font-size:11px; color:#94a3b8; margin-top:14px;">
-        Default PIN Asatidz: <code>888888</code> (Diberikan oleh Bagian Administrasi Pondok)
+        🔒 <em>PIN diverifikasi langsung oleh server Firebase. Tanyakan PIN terbaru ke Bagian Administrasi Pondok.</em>
       </div>
     </div>
   </div>
@@ -889,12 +893,13 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- SCRIPTS -->
-  <script src="sample-data.js?v=20261127-v1"></script>
+  <script src="sample-data.js?v=20261218-auth"></script>
   <script src="quran-data.js"></script>
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261210-artdel"></script>
-  <script src="ustadz.js?v=20261209-autologin"></script>
+  <script src="firebase-sync.js?v=20261218-auth"></script>
+  <script src="ustadz.js?v=20261218-auth"></script>
 </body>
 </html>

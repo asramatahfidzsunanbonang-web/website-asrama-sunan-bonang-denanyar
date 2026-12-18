@@ -2981,22 +2981,32 @@
                     </table>
                   </div>
 
-                  <!-- Pengaturan PIN Khusus Asatidz Halaqah -->
+                  <!-- Pengaturan PIN Khusus Asatidz Halaqah (Langsung ke Firebase Auth) -->
                   <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px;">
-                    <div class="form-row" style="margin-bottom:0;">
+                    <label class="form-label" style="color:#047857; font-weight:700; display:block; margin-bottom:8px;">
+                      👳‍♂️ Ganti PIN Khusus Asatidz Halaqah (<code>panel-ustadz.html</code>)
+                    </label>
+                    <div class="form-row" style="margin-bottom:8px; align-items:flex-end;">
                       <div class="form-col form-group" style="margin-bottom:0;">
-                        <label class="form-label" style="color:#047857; font-weight:700;">
-                          👳‍♂️ PIN Khusus Asatidz Halaqah (Presensi &amp; Setoran di panel-ustadz.html)
-                        </label>
-                        <input type="password" id="settingUstadzPin" class="form-control" placeholder="Default: 888888" maxlength="10">
-                        <small style="color:#64748b; font-size:11px;">PIN cepat ini khusus digunakan oleh para Ustadz di <code>panel-ustadz.html</code> agar praktis saat menyimak santri.</small>
+                        <label style="font-size:11.5px; font-weight:700; color:#475569;">PIN Asatidz Lama</label>
+                        <input type="password" id="settingUstadzPinLama" class="form-control" placeholder="Kosongkan jika baru pertama buat" maxlength="20" autocomplete="off">
                       </div>
-                      <div class="form-col form-group" style="display:flex; align-items:center; margin-bottom:0;">
-                        <label style="font-size:13px; font-weight:600; cursor:pointer; color:#0f172a; margin-top:20px;">
-                          <input type="checkbox" id="settingIsPinProtected"> Aktifkan Kunci Keamanan Gerbang Pengurus
-                        </label>
+                      <div class="form-col form-group" style="margin-bottom:0;">
+                        <label style="font-size:11.5px; font-weight:700; color:#475569;">PIN Asatidz Baru (Min. 6 karakter)</label>
+                        <input type="password" id="settingUstadzPin" class="form-control" placeholder="Masukkan PIN baru..." minlength="6" maxlength="20" autocomplete="new-password">
+                      </div>
+                      <div class="form-col form-group" style="margin-bottom:0;">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnGantiPinUstadz" onclick="handleGantiPinUstadzAdmin()" style="width:100%; padding:10px 14px; font-weight:700;">
+                          🔑 Simpan PIN Asatidz
+                        </button>
                       </div>
                     </div>
+                    <small style="color:#64748b; font-size:11px; display:block; margin-bottom:8px;">
+                      🔒 PIN langsung disimpan terenkripsi di <strong>Firebase Authentication</strong> (tidak pernah ditulis di kode/database publik). Admin Utama bisa mengganti PIN kapan saja dari sini tanpa perlu membuka Firebase Console.
+                    </small>
+                    <label style="font-size:13px; font-weight:600; cursor:pointer; color:#0f172a; display:inline-flex; align-items:center; gap:6px;">
+                      <input type="checkbox" id="settingIsPinProtected"> Aktifkan Kunci Keamanan Gerbang Pengurus
+                    </label>
                   </div>
                 </div>
               </div>
@@ -5280,9 +5290,14 @@
             <span style="font-size:11px; color:#64748b;">Berikutnya langsung masuk tanpa ketik email &amp; sandi, kecuali klik <em>Ganti Akun</em>.</span>
           </span>
         </label>
-        <button type="submit" class="btn btn-primary" style="width:100%; padding:11px; font-size:14px; font-weight:700; margin-bottom:14px; border-radius:10px;">
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:11px; font-size:14px; font-weight:700; margin-bottom:10px; border-radius:10px;">
           Masuk ke Panel Pengurus 🔓
         </button>
+        <div style="text-align:right; margin-bottom:12px;">
+          <button type="button" onclick="handleLupaSandiPengurus()" style="background:none; border:none; color:#047857; font-size:12px; font-weight:700; cursor:pointer; padding:2px 0; text-decoration:underline;">
+            Lupa kata sandi? Kirim link reset ke email
+          </button>
+        </div>
 
         <!-- KOTAK KHUSUS USTADZ PIN SHORTCUT -->
         <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
@@ -5335,8 +5350,9 @@
             <small style="color:#64748b; font-size:11px;">Email pribadi pengurus ini digunakan untuk login ke panel sistem.</small>
           </div>
           <div class="form-group">
-            <label class="form-label">Password / Kata Sandi <span style="color:red;">*</span></label>
-            <input type="text" id="formPengurusPassword" class="form-control" placeholder="Buat kata sandi akun..." required>
+            <label class="form-label">Password / Kata Sandi <span id="formPengurusPasswordReq" style="color:red;">*</span></label>
+            <input type="password" id="formPengurusPassword" class="form-control" placeholder="Minimal 6 karakter (untuk akun baru)..." autocomplete="new-password">
+            <small id="formPengurusPasswordHint" style="color:#64748b; font-size:11px;">Minimal 6 karakter. Kata sandi diamankan langsung di server Firebase Authentication (tidak disimpan terbuka di database).</small>
           </div>
           <div class="form-group">
             <label class="form-label">Divisi / Hak Akses Peran <span style="color:red;">*</span></label>
@@ -5346,6 +5362,7 @@
               <option value="KEAMANAN">🛡️ Divisi Keamanan &amp; Ketertiban (Maks. 4 Akun)</option>
               <option value="UBUDIYAH">🕌 Divisi Ubudiyah &amp; Ibadah (Maks. 4 Akun)</option>
               <option value="PENULIS">✍️ Penulis Artikel &amp; Media (Maks. 6 Akun)</option>
+              <option value="USTADZ">👳‍♂️ Asatidz Pembimbing / Panel Ustadz (Maks. 30 Akun)</option>
             </select>
             <small id="formPengurusQuotaHint" style="color:#0369a1; font-size:11px; display:block; margin-top:4px;"></small>
           </div>
@@ -5407,13 +5424,14 @@
 
   <!-- SCRIPTS -->
   <script src="quran-data.js"></script>
-  <script src="sample-data.js?v=20261127-v2"></script>
+  <script src="sample-data.js?v=20261218-auth"></script>
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261210-artdel"></script>
+  <script src="firebase-sync.js?v=20261218-auth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261210-artdel"></script>
+  <script src="app.js?v=20261218-auth"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

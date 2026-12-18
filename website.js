@@ -2855,25 +2855,13 @@ function handleFormPSB(e) {
   saveWebStorage();
   updatePendaftarCount();
 
-  // Sinkronisasi otomatis ke Firebase Cloud Firestore secara atomik (tidak menimpa data pengurus lain)
+  // Sinkronisasi otomatis ke Firebase Cloud Firestore (hanya tulis dokumen baru ke koleksi psb_submissions)
+  // Dokumen sitahfidz_data/main dilindungi Firestore Rules; Panel Admin akan otomatis menarik pendaftar baru dari psb_submissions.
   try {
     if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
       const db = firebase.firestore();
-      // 1. Simpan dokumen lengkap dengan berkas foto ke koleksi psb_submissions
-      db.collection('psb_submissions').doc(regNo).set(pendaftar, { merge: true })
+      db.collection('psb_submissions').doc(regNo).set(pendaftar)
         .catch(err => console.warn('Firestore psb_submissions write error:', err));
-
-      // 2. Simpan metadata ringkas ke dokumen sitahfidz_data/main (tanpa base64 berat) agar admin dapat notifikasi
-      const lightPendaftar = {
-        ...pendaftar,
-        fotoSantri: fotoSantri ? 'ada' : '',
-        fotoKK: fotoKK ? 'ada' : '',
-        fotoKTP: fotoKTP ? 'ada' : '',
-        fotoAkta: fotoAkta ? 'ada' : ''
-      };
-      db.collection('sitahfidz_data').doc('main').set({
-        psbPendaftar: firebase.firestore.FieldValue.arrayUnion(lightPendaftar)
-      }, { merge: true }).catch(err => console.warn('Firestore main psbPendaftar sync error:', err));
     }
   } catch (errCloud) {
     console.warn('PSB cloud sync exception:', errCloud);
@@ -4540,14 +4528,10 @@ function closeModalVerifikasiAdminAlumni(e) {
 
 function verifikasiPinAdminAlumni(e) {
   if (e) e.preventDefault();
-  const input = document.getElementById('inputPinAdminAlumni');
   const err = document.getElementById('pinAdminAlumniError');
-  const val = input ? input.value.trim() : '';
+  const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
 
-  // PIN Admin Pondok (Bawaan: 123456 atau dari settings)
-  const masterPin = (WebState.settings && WebState.settings.accessPin) ? WebState.settings.accessPin : '123456';
-
-  if (val === masterPin || val === 'admin' || val === '123456') {
+  if (fbUser && fbUser.email) {
     isAlumniAdminUnlocked = true;
     sessionStorage.setItem('sitahfidz_alumni_admin_unlocked', 'true');
     closeModalVerifikasiAdminAlumni();
@@ -4556,11 +4540,7 @@ function verifikasiPinAdminAlumni(e) {
   } else {
     if (err) {
       err.style.display = 'block';
-      err.textContent = '⚠️ PIN salah. Silakan masukkan PIN Admin yang benar.';
-    }
-    if (input) {
-      input.value = '';
-      input.focus();
+      err.innerHTML = '🔒 Akses edit alumni sekarang dilindungi <strong>Firebase Authentication</strong>. Silakan login dulu melalui <a href="admin-tahfidz.html" style="color:#047857; font-weight:800;">Panel Admin Pengurus</a> di browser ini, lalu kembali ke sini.';
     }
   }
 }

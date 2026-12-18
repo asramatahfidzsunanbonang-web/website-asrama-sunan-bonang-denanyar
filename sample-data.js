@@ -110,21 +110,15 @@ const DEFAULT_SETTINGS = {
     { tanggal: "2024-09-16", keterangan: "Peringatan Maulid Nabi Muhammad SAW" },
     { tanggal: "2024-10-22", keterangan: "Peringatan Hari Santri Nasional" }
   ],
-  accessPin: "123456",       // 👑 PIN Administrator Utama (Akses Semua Fitur Pondok)
-  pendidikanPin: "111111",   // 📚 PIN Pengurus Pendidikan (Hanya Fitur Pendidikan & Tahfidz)
-  keamananPin: "222222",     // 🛡️ PIN Pengurus Keamanan (Hanya Fitur Keamanan & Perizinan)
-  ubudiyahPin: "333333",     // 🕌 PIN Pengurus Ubudiyah (Hanya Fitur Shalat Jamaah & Ekskul)
-  ustadzPin: "888888",       // 👳‍♂️ PIN Khusus Asatidz (Akses Presensi & Hasil Setoran Harian)
   isPinProtected: true,
   pengurusAuthV2Migrated: true,
-  // Akun Pengurus Terdaftar (Email & Sandi Rahasia; Admin maks. 2 akun, Pendidikan/Keamanan/Ubudiyah maks. 4 akun masing-masing)
+  // Daftar metadata akun pengurus (autentikasi kata sandi dikelola langsung oleh Firebase Authentication)
   pengurusAccounts: [
     // --- 👑 DIVISI ADMINISTRATOR UTAMA (Default 1 Akun Utama, maksimal 2 akun) ---
     {
       id: "ACC-ADM-01",
       nama: "Administrator Utama 1",
       email: "ghovar20@gmail.com",
-      password: "1802040417",
       role: "ADMIN",
       status: "Aktif",
       divisi: "Administrator Utama"

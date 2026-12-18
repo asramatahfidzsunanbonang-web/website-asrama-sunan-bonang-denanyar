@@ -379,20 +379,14 @@ function updateUstadzSetoranTasmiPutriBanner() {
 }
 window.updateUstadzSetoranTasmiPutriBanner = updateUstadzSetoranTasmiPutriBanner;
 
-// ================= PIN PROTECTION =================
+// ================= FIREBASE AUTH PROTECTION (PIN ASATIDZ) =================
+// Email internal khusus akun PIN bersama Asatidz (PIN diverifikasi langsung di server Firebase Auth, bukan di kode)
+const USTADZ_SHARED_AUTH_EMAIL = 'asatidz@sunanbonang.pondok.id';
+
 function checkUstadzPinProtection() {
   const isProtected = UstadzState.settings.isPinProtected !== false;
-  let hasPersistentPengurus = false;
-  try {
-    const raw = localStorage.getItem('sitahfidz_persistent_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      hasPersistentPengurus = Boolean(parsed && parsed.unlocked && parsed.email);
-    }
-  } catch (e) {}
-  const isUnlocked = (sessionStorage.getItem('sitahfidz_ustadz_unlocked') === 'true') ||
-    (sessionStorage.getItem('sitahfidz_unlocked') === 'true') ||
-    hasPersistentPengurus;
+  const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
+  const isUnlocked = Boolean(fbUser && fbUser.email);
   const overlay = document.getElementById('pinLockOverlay');
 
   if (overlay) {
@@ -406,38 +400,83 @@ function checkUstadzPinProtection() {
   }
 }
 
-function handleVerifyUstadzPin(e) {
-  e.preventDefault();
-  const inputEl = document.getElementById('inputUstadzPin');
-  const inputPin = inputEl ? inputEl.value.trim() : '';
-  const correctUstadzPin = UstadzState.settings.ustadzPin || '888888';
-  const correctAdminPin = UstadzState.settings.accessPin || '123456';
-  const errorMsg = document.getElementById('pinErrorMsg');
+window.onFirebaseAuthUserChanged = function(fbUser) {
+  if (fbUser && fbUser.email) {
+    sessionStorage.setItem('sitahfidz_ustadz_unlocked', 'true');
+  } else {
+    sessionStorage.removeItem('sitahfidz_ustadz_unlocked');
+  }
+  checkUstadzPinProtection();
+};
 
-  // Accepts either Ustadz PIN or Admin PIN
-  if (inputPin === correctUstadzPin || inputPin === correctAdminPin) {
+async function handleVerifyUstadzPin(e) {
+  e.preventDefault();
+  const passEl = document.getElementById('inputUstadzPin');
+  const rememberEl = document.getElementById('ustadzRememberDevice');
+  const inputPin = passEl ? passEl.value.trim() : '';
+  const shouldRemember = rememberEl ? rememberEl.checked : true;
+  const errorMsg = document.getElementById('pinErrorMsg');
+  if (errorMsg) errorMsg.style.display = 'none';
+
+  if (!inputPin || inputPin.length < 6) {
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.textContent = '⚠️ PIN Asatidz minimal 6 karakter.';
+    }
+    return;
+  }
+
+  const submitBtn = document.querySelector('#pinLockOverlay button[type="submit"]');
+  const oldText = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '⏳ Memverifikasi PIN...';
+  }
+
+  try {
+    if (typeof signInFirebaseEmail !== 'function') {
+      throw { code: 'auth/unavailable', message: 'Layanan Firebase Authentication belum termuat.' };
+    }
+    await signInFirebaseEmail(USTADZ_SHARED_AUTH_EMAIL, inputPin, shouldRemember);
     sessionStorage.setItem('sitahfidz_ustadz_unlocked', 'true');
     const overlay = document.getElementById('pinLockOverlay');
     if (overlay) {
       overlay.style.display = 'none';
       overlay.classList.remove('active');
     }
+    if (passEl) passEl.value = '';
     showToast("Akses Panel Ustadz Terbuka! Selamat Mengajar.", "success");
-  } else {
+  } catch (err) {
+    let msg = 'PIN Asatidz salah! Silakan tanyakan PIN ke Bagian Administrasi.';
+    if (err && err.code === 'auth/too-many-requests') {
+      msg = 'Terlalu banyak percobaan PIN salah. Silakan tunggu beberapa menit lalu coba lagi.';
+    } else if (err && err.code === 'auth/operation-not-allowed') {
+      msg = 'Login Email/Password belum diaktifkan di Firebase Console.';
+    } else if (err && err.code === 'auth/network-request-failed') {
+      msg = 'Koneksi internet terputus. Periksa jaringan lalu coba lagi.';
+    }
     if (errorMsg) {
       errorMsg.style.display = 'block';
-      errorMsg.textContent = '⚠️ PIN Asatidz salah! Silakan tanyakan PIN ke Bagian Administrasi.';
+      errorMsg.textContent = '⚠️ ' + msg;
     }
-    if (inputEl) {
-      inputEl.value = '';
-      if (typeof inputEl.focus === 'function') inputEl.focus();
+    if (passEl) {
+      passEl.value = '';
+      if (typeof passEl.focus === 'function') passEl.focus();
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = oldText;
     }
   }
 }
 
-function lockUstadzPanel() {
-  if (confirm("Kunci kembali halaman Panel Ustadz?")) {
+async function lockUstadzPanel() {
+  if (confirm("Keluar dan kunci kembali halaman Panel Ustadz?")) {
     sessionStorage.removeItem('sitahfidz_ustadz_unlocked');
+    try {
+      if (typeof signOutFirebaseAuth === 'function') await signOutFirebaseAuth();
+    } catch (e) {}
     window.location.reload();
   }
 }

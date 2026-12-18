@@ -9842,8 +9842,10 @@ const ROLE_MAX_ACCOUNTS = {
   PENDIDIKAN: 4,
   KEAMANAN: 4,
   UBUDIYAH: 4,
-  PENULIS: 6
+  PENULIS: 6,
+  USTADZ: 30
 };
+const PRIMARY_ADMIN_EMAIL = 'ghovar20@gmail.com';
 
 function migratePengurusAccountsV2(settingsObj) {
   if (!settingsObj || typeof settingsObj !== 'object') return false;
@@ -9915,50 +9917,32 @@ function checkPinProtection() {
   }
   migratePengurusAccountsV2(AppState.settings);
 
-  let isUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
-  let activeEmail = (sessionStorage.getItem('sitahfidz_active_email') || '').toLowerCase().trim();
+  const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
+  let isUnlocked = false;
 
-  // Jika belum ada di sessionStorage (misal baru buka browser lagi), coba pulihkan auto-login dari localStorage
-  if (!isUnlocked) {
-    const saved = getPersistentPengurusSession();
-    if (saved && saved.email) {
-      const savedEmail = String(saved.email).toLowerCase().trim();
-      if (savedEmail && !savedEmail.endsWith('@sunanbonang.id')) {
-        const liveAcc = AppState.settings.pengurusAccounts.find(
-          acc => acc && acc.email && acc.email.toLowerCase().trim() === savedEmail
-        );
-        if (liveAcc && liveAcc.status === 'Aktif') {
-          sessionStorage.setItem('sitahfidz_unlocked', 'true');
-          sessionStorage.setItem('sitahfidz_active_role', liveAcc.role);
-          sessionStorage.setItem('sitahfidz_active_email', liveAcc.email);
-          sessionStorage.setItem('sitahfidz_active_name', liveAcc.nama);
-          isUnlocked = true;
-          activeEmail = liveAcc.email.toLowerCase().trim();
-        } else {
-          // Akun sudah dihapus atau dinonaktifkan oleh Administrator -> hapus auto-login
-          clearSavedPengurusSession();
-        }
-      } else {
-        clearSavedPengurusSession();
-      }
-    }
-  } else if (activeEmail) {
-    // Validasi sesi aktif terhadap status akun terbaru
-    if (activeEmail.endsWith('@sunanbonang.id')) {
+  if (fbUser && fbUser.email) {
+    const fbEmail = fbUser.email.toLowerCase().trim();
+    const liveAcc = AppState.settings.pengurusAccounts.find(
+      acc => acc && acc.email && acc.email.toLowerCase().trim() === fbEmail
+    );
+    if (liveAcc && liveAcc.status === 'Aktif' && liveAcc.role !== 'USTADZ') {
+      sessionStorage.setItem('sitahfidz_unlocked', 'true');
+      sessionStorage.setItem('sitahfidz_active_role', liveAcc.role);
+      sessionStorage.setItem('sitahfidz_active_email', liveAcc.email);
+      sessionStorage.setItem('sitahfidz_active_name', liveAcc.nama);
+      isUnlocked = true;
+    } else if (!liveAcc && fbEmail === PRIMARY_ADMIN_EMAIL) {
+      sessionStorage.setItem('sitahfidz_unlocked', 'true');
+      sessionStorage.setItem('sitahfidz_active_role', 'ADMIN');
+      sessionStorage.setItem('sitahfidz_active_email', fbEmail);
+      sessionStorage.setItem('sitahfidz_active_name', 'Administrator Utama 1');
+      isUnlocked = true;
+    } else if (liveAcc && liveAcc.status !== 'Aktif') {
       clearSavedPengurusSession();
-      isUnlocked = false;
-    } else {
-      const liveAcc = AppState.settings.pengurusAccounts.find(
-        acc => acc && acc.email && acc.email.toLowerCase().trim() === activeEmail
-      );
-      if (liveAcc && liveAcc.status !== 'Aktif') {
-        clearSavedPengurusSession();
-        isUnlocked = false;
-      } else if (liveAcc) {
-        sessionStorage.setItem('sitahfidz_active_role', liveAcc.role);
-        sessionStorage.setItem('sitahfidz_active_name', liveAcc.nama);
-      }
+      if (typeof signOutFirebaseAuth === 'function') signOutFirebaseAuth().catch(() => {});
     }
+  } else {
+    clearSavedPengurusSession();
   }
 
   const overlay = document.getElementById('pinLockOverlay');
@@ -9973,6 +9957,86 @@ function checkPinProtection() {
     }
   }
 }
+
+async function resolvePengurusAccountFromCloud(emailLower) {
+  refreshSettingsFromLocalStorage();
+  const findByEmail = (list) => (Array.isArray(list) ? list : []).find(
+    acc => acc && acc.email && acc.email.toLowerCase().trim() === emailLower
+  );
+
+  let foundAcc = findByEmail(AppState.settings.pengurusAccounts);
+  if (typeof cloudDb !== 'undefined' && cloudDb) {
+    try {
+      const privSnap = await cloudDb.collection('sitahfidz_private').doc('auth_config').get();
+      if (privSnap && privSnap.exists) {
+        const privData = privSnap.data();
+        if (privData && Array.isArray(privData.pengurusAccounts) && privData.pengurusAccounts.length > 0) {
+          AppState.settings.pengurusAccounts = (typeof sanitizePengurusAccounts === 'function')
+            ? sanitizePengurusAccounts(privData.pengurusAccounts)
+            : privData.pengurusAccounts;
+          if (privData.rolePermissions) AppState.settings.rolePermissions = privData.rolePermissions;
+          try { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(AppState.settings)); } catch (e) {}
+          foundAcc = findByEmail(AppState.settings.pengurusAccounts);
+        }
+      } else {
+        // Migrasi awal: jika sitahfidz_private/auth_config belum dibuat, ambil daftar akun lama dari main lalu pindahkan ke privat
+        const mainSnap = await cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).get();
+        if (mainSnap && mainSnap.exists) {
+          const mainData = mainSnap.data();
+          if (mainData && mainData.settings && Array.isArray(mainData.settings.pengurusAccounts)) {
+            AppState.settings.pengurusAccounts = (typeof sanitizePengurusAccounts === 'function')
+              ? sanitizePengurusAccounts(mainData.settings.pengurusAccounts)
+              : mainData.settings.pengurusAccounts;
+            try { localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(AppState.settings)); } catch (e) {}
+            foundAcc = findByEmail(AppState.settings.pengurusAccounts);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Cloud auth_config check notice:', err);
+    }
+  }
+
+  if (!foundAcc && emailLower === PRIMARY_ADMIN_EMAIL) {
+    foundAcc = {
+      id: 'ACC-ADM-01',
+      nama: 'Administrator Utama 1',
+      email: PRIMARY_ADMIN_EMAIL,
+      role: 'ADMIN',
+      status: 'Aktif',
+      divisi: 'Administrator Utama'
+    };
+    if (!Array.isArray(AppState.settings.pengurusAccounts)) AppState.settings.pengurusAccounts = [];
+    AppState.settings.pengurusAccounts.unshift(foundAcc);
+    saveToStorage();
+  }
+  return foundAcc;
+}
+
+window.onFirebaseAuthUserChanged = async function(fbUser) {
+  if (!fbUser || !fbUser.email) {
+    clearSavedPengurusSession();
+    checkPinProtection();
+    return;
+  }
+  const emailLower = fbUser.email.toLowerCase().trim();
+  const foundAcc = await resolvePengurusAccountFromCloud(emailLower);
+  if (foundAcc && foundAcc.status === 'Aktif' && foundAcc.role !== 'USTADZ') {
+    sessionStorage.setItem('sitahfidz_unlocked', 'true');
+    sessionStorage.setItem('sitahfidz_active_role', foundAcc.role);
+    sessionStorage.setItem('sitahfidz_active_email', foundAcc.email);
+    sessionStorage.setItem('sitahfidz_active_name', foundAcc.nama);
+    const overlay = document.getElementById('pinLockOverlay');
+    if (overlay) {
+      overlay.style.display = 'none';
+      overlay.classList.remove('active');
+    }
+    applyRolePermissions();
+    if (typeof renderPengurusAccountsTable === 'function') renderPengurusAccountsTable();
+  } else {
+    checkPinProtection();
+  }
+};
 
 function refreshSettingsFromLocalStorage() {
   try {
@@ -10009,102 +10073,170 @@ async function handleLoginPengurus(e) {
     return;
   }
 
-  // Muat ulang akun terbaru dari localStorage (jika Cloud Sync baru saja memperbarui daftar akun saat layar login terbuka)
-  refreshSettingsFromLocalStorage();
-
-  const matchAccount = (list) => (Array.isArray(list) ? list : []).find(acc => {
-    const accEmail = (acc && acc.email ? acc.email : '').toLowerCase().trim();
-    const accPass = acc && acc.password !== undefined ? String(acc.password) : '';
-    return accEmail === inputEmail && (accPass === inputPass || accPass.trim() === inputPassTrim);
-  });
-
-  let foundAcc = matchAccount(AppState.settings.pengurusAccounts);
-
-  // Jika belum ketemu di cache lokal HP, tarik daftar akun terbaru langsung dari Firebase Cloud Firestore
-  if (!foundAcc && typeof cloudDb !== 'undefined' && cloudDb && typeof CLOUD_COLLECTION !== 'undefined' && typeof CLOUD_DOC_ID !== 'undefined') {
-    const submitBtn = document.querySelector('#pinLockOverlay button[type="submit"]');
-    const oldBtnText = submitBtn ? submitBtn.innerHTML : '';
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '⏳ Memeriksa akun di Cloud...';
-    }
-    try {
-      const snap = await cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).get();
-      if (snap && snap.exists) {
-        const cloudData = snap.data();
-        if (cloudData && cloudData.settings && Array.isArray(cloudData.settings.pengurusAccounts)) {
-          AppState.settings = { ...(AppState.settings || {}), ...cloudData.settings };
-          try {
-            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(AppState.settings));
-          } catch (err) {}
-          foundAcc = matchAccount(AppState.settings.pengurusAccounts);
-        }
-      }
-    } catch (err) {
-      console.warn('Cloud account check notice:', err);
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = oldBtnText;
-      }
-    }
-  }
-
-  if (!foundAcc) {
-    if (errorMsg) {
-      errorMsg.style.display = 'block';
-      errorMsg.innerHTML = `⚠️ <strong>Akses Ditolak:</strong><br>Email atau kata sandi salah, atau akun belum tersinkron dari perangkat Admin Utama.`;
-    }
-    return;
-  }
-
-  if (foundAcc.status !== 'Aktif') {
-    if (errorMsg) {
-      errorMsg.style.display = 'block';
-      errorMsg.innerHTML = `⚠️ <strong>Akses Dinonaktifkan:</strong><br>Akun <em>${escapeHtml(foundAcc.email)}</em> dinonaktifkan sementara oleh Administrator Utama.`;
-    }
-    return;
-  }
-
-  const detectedRole = foundAcc.role;
-  const activeName = foundAcc.nama;
-  const activeEmail = foundAcc.email;
-  const roleTitle = getRoleTitleName(foundAcc.role);
-
-  // Simpan sesi autentikasi dan peran aktif
-  sessionStorage.setItem('sitahfidz_unlocked', 'true');
-  sessionStorage.setItem('sitahfidz_active_role', detectedRole);
-  sessionStorage.setItem('sitahfidz_active_email', activeEmail);
-  sessionStorage.setItem('sitahfidz_active_name', activeName);
-
-  // Simpan auto-login permanen di perangkat ini jika dicentang (default aktif)
   const rememberEl = document.getElementById('loginRememberDevice');
   const shouldRemember = rememberEl ? rememberEl.checked : true;
-  try {
-    if (shouldRemember) {
-      localStorage.setItem(PERSISTENT_AUTH_KEY, JSON.stringify({
-        unlocked: true,
-        email: activeEmail,
-        role: detectedRole,
-        nama: activeName,
-        accountId: foundAcc.id || '',
-        savedAt: Date.now()
-      }));
-    } else {
-      localStorage.removeItem(PERSISTENT_AUTH_KEY);
-    }
-  } catch (err) {}
-
-  const overlay = document.getElementById('pinLockOverlay');
-  if (overlay) {
-    overlay.style.display = 'none';
-    overlay.classList.remove('active');
+  const submitBtn = document.querySelector('#pinLockOverlay button[type="submit"]');
+  const oldBtnText = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '⏳ Memverifikasi akun di Firebase...';
   }
-  if (passInput) passInput.value = '';
 
-  applyRolePermissions();
-  showToast(`Alhamdulillah! Selamat datang, ${activeName} (${roleTitle}).`, "success");
+  try {
+    if (typeof signInFirebaseEmail !== 'function') {
+      throw { code: 'auth/unavailable', message: 'Layanan Firebase Authentication belum termuat. Muat ulang halaman.' };
+    }
+    await signInFirebaseEmail(inputEmail, inputPass, shouldRemember);
+
+    const foundAcc = await resolvePengurusAccountFromCloud(inputEmail);
+    if (!foundAcc) {
+      if (typeof signOutFirebaseAuth === 'function') await signOutFirebaseAuth();
+      if (errorMsg) {
+        errorMsg.style.display = 'block';
+        errorMsg.innerHTML = `⚠️ <strong>Akses Belum Terdaftar:</strong><br>Email <em>${escapeHtml(inputEmail)}</em> belum didaftarkan di daftar Pengurus Admin oleh Administrator Utama.`;
+      }
+      return;
+    }
+
+    if (foundAcc.role === 'USTADZ') {
+      if (errorMsg) {
+        errorMsg.style.display = 'block';
+        errorMsg.innerHTML = `ℹ️ Akun <em>${escapeHtml(inputEmail)}</em> terdaftar sebagai <strong>Asatidz</strong>. Silakan masuk melalui <a href="panel-ustadz.html" style="color:#047857; font-weight:800;">Panel Asatidz →</a>`;
+      }
+      return;
+    }
+
+    if (foundAcc.status !== 'Aktif') {
+      if (typeof signOutFirebaseAuth === 'function') await signOutFirebaseAuth();
+      if (errorMsg) {
+        errorMsg.style.display = 'block';
+        errorMsg.innerHTML = `⚠️ <strong>Akses Dinonaktifkan:</strong><br>Akun <em>${escapeHtml(foundAcc.email)}</em> dinonaktifkan sementara oleh Administrator Utama.`;
+      }
+      return;
+    }
+
+    const detectedRole = foundAcc.role;
+    const activeName = foundAcc.nama;
+    const activeEmail = foundAcc.email;
+    const roleTitle = getRoleTitleName(foundAcc.role);
+
+    sessionStorage.setItem('sitahfidz_unlocked', 'true');
+    sessionStorage.setItem('sitahfidz_active_role', detectedRole);
+    sessionStorage.setItem('sitahfidz_active_email', activeEmail);
+    sessionStorage.setItem('sitahfidz_active_name', activeName);
+
+    const overlay = document.getElementById('pinLockOverlay');
+    if (overlay) {
+      overlay.style.display = 'none';
+      overlay.classList.remove('active');
+    }
+    if (passInput) passInput.value = '';
+
+    applyRolePermissions();
+    if (typeof renderPengurusAccountsTable === 'function') renderPengurusAccountsTable();
+
+    // Sinkronkan & bersihkan kredensial lama dari dokumen publik ke dokumen privat saat Admin login
+    if (detectedRole === 'ADMIN' && typeof pushLocalToCloud === 'function') {
+      setTimeout(() => pushLocalToCloud(true), 1200);
+    }
+
+    showToast(`Alhamdulillah! Selamat datang, ${activeName} (${roleTitle}).`, "success");
+  } catch (err) {
+    console.warn('Firebase Auth login error:', err);
+    let msg = 'Email atau kata sandi salah. Pastikan akun sudah didaftarkan oleh Administrator Utama.';
+    const code = err && err.code ? err.code : '';
+    if (code === 'auth/too-many-requests') {
+      msg = 'Terlalu banyak percobaan login gagal. Silakan tunggu beberapa menit lalu coba lagi.';
+    } else if (code === 'auth/operation-not-allowed') {
+      msg = 'Metode login Email/Password belum diaktifkan di Firebase Console (Authentication → Sign-in method).';
+    } else if (code === 'auth/network-request-failed') {
+      msg = 'Koneksi internet terputus. Periksa jaringan lalu coba lagi.';
+    } else if (code === 'auth/invalid-email') {
+      msg = 'Format alamat email tidak valid.';
+    } else if (code === 'auth/unavailable') {
+      msg = err.message || msg;
+    }
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.innerHTML = `⚠️ <strong>Akses Ditolak:</strong><br>${escapeHtml(msg)}`;
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = oldBtnText;
+    }
+  }
 }
+
+async function handleLupaSandiPengurus() {
+  const emailInput = document.getElementById('loginAdminEmail');
+  const emailVal = (emailInput ? emailInput.value.trim().toLowerCase() : '') || prompt('Masukkan alamat email pengurus Anda untuk menerima link reset kata sandi:');
+  if (!emailVal || !emailVal.includes('@')) {
+    showToast('Masukkan alamat email yang valid terlebih dahulu.', 'warning');
+    return;
+  }
+  try {
+    if (typeof sendFirebasePasswordReset !== 'function') {
+      showToast('Layanan reset sandi belum siap. Muat ulang halaman.', 'error');
+      return;
+    }
+    await sendFirebasePasswordReset(emailVal.trim().toLowerCase());
+    showToast(`Link reset kata sandi telah dikirim ke ${emailVal.trim().toLowerCase()}. Silakan cek kotak masuk / spam email Anda.`, 'success');
+  } catch (err) {
+    showToast('Gagal mengirim link reset sandi: ' + (err?.message || 'Periksa kembali email Anda.'), 'error');
+  }
+}
+window.handleLupaSandiPengurus = handleLupaSandiPengurus;
+
+async function kirimResetSandiPengurus(email) {
+  if (!email) return;
+  if (!confirm(`Kirim email reset kata sandi Firebase ke ${email}?`)) return;
+  try {
+    await sendFirebasePasswordReset(email);
+    showToast(`Link reset kata sandi berhasil dikirim ke ${email}.`, 'success');
+  } catch (err) {
+    showToast('Gagal mengirim link reset sandi: ' + (err?.message || err), 'error');
+  }
+}
+window.kirimResetSandiPengurus = kirimResetSandiPengurus;
+
+async function handleGantiPinUstadzAdmin() {
+  const oldEl = document.getElementById('settingUstadzPinLama');
+  const newEl = document.getElementById('settingUstadzPin');
+  const btn = document.getElementById('btnGantiPinUstadz');
+  const oldPin = oldEl ? oldEl.value.trim() : '';
+  const newPin = newEl ? newEl.value.trim() : '';
+
+  if (!newPin || newPin.length < 6) {
+    showToast('PIN Asatidz baru minimal 6 karakter/angka!', 'error');
+    return;
+  }
+  if (typeof updateUstadzPinInFirebase !== 'function') {
+    showToast('Layanan Firebase Auth belum siap. Muat ulang halaman.', 'error');
+    return;
+  }
+
+  const oldBtnTxt = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Menyimpan ke Firebase...'; }
+  try {
+    const res = await updateUstadzPinInFirebase(oldPin, newPin);
+    if (!res.ok) {
+      showToast(res.message || 'Gagal mengganti PIN Asatidz.', 'error');
+      return;
+    }
+    if (oldEl) oldEl.value = '';
+    if (newEl) newEl.value = '';
+    showToast(
+      res.created
+        ? '✅ PIN Asatidz berhasil dibuat dan aktif di Firebase Authentication!'
+        : '✅ PIN Asatidz berhasil diganti langsung di Firebase Authentication!',
+      'success'
+    );
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = oldBtnTxt; }
+  }
+}
+window.handleGantiPinUstadzAdmin = handleGantiPinUstadzAdmin;
 
 function handleVerifyPin(e) {
   handleLoginPengurus(e);
@@ -10116,6 +10248,7 @@ function getRoleTitleName(role) {
   if (role === 'KEAMANAN') return 'Pengurus Divisi Keamanan & Ketertiban';
   if (role === 'UBUDIYAH') return 'Pengurus Divisi Ubudiyah & Ibadah';
   if (role === 'PENULIS') return 'Penulis Artikel & Media Pesantren';
+  if (role === 'USTADZ') return 'Asatidz Pembimbing / Panel Ustadz';
   return role;
 }
 
@@ -10143,7 +10276,8 @@ function renderPengurusAccountsTable() {
       { role: 'PENDIDIKAN', icon: '📚', label: 'Pendidikan', bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' },
       { role: 'KEAMANAN', icon: '🛡️', label: 'Keamanan', bg: '#fef2f2', border: '#fecaca', color: '#991b1b' },
       { role: 'UBUDIYAH', icon: '🕌', label: 'Ubudiyah', bg: '#f0f9ff', border: '#bae6fd', color: '#075985' },
-      { role: 'PENULIS', icon: '✍️', label: 'Penulis Artikel', bg: '#f5f3ff', border: '#ddd6fe', color: '#6d28d9' }
+      { role: 'PENULIS', icon: '✍️', label: 'Penulis Artikel', bg: '#f5f3ff', border: '#ddd6fe', color: '#6d28d9' },
+      { role: 'USTADZ', icon: '👳‍♂️', label: 'Asatidz', bg: '#f0fdf4', border: '#bbf7d0', color: '#166534' }
     ];
     quotaEl.innerHTML = quotaDefs.map(q => {
       const count = list.filter(a => a.role === q.role).length;
@@ -10176,6 +10310,8 @@ function renderPengurusAccountsTable() {
       roleBadge = `<span class="badge" style="background:#f0f9ff; color:#075985; border:1px solid #bae6fd;">🕌 Ubudiyah</span>`;
     } else if (acc.role === 'PENULIS') {
       roleBadge = `<span class="badge" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;">✍️ Penulis Artikel</span>`;
+    } else if (acc.role === 'USTADZ') {
+      roleBadge = `<span class="badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">👳‍♂️ Asatidz</span>`;
     }
 
     const isAktif = acc.status === 'Aktif';
@@ -10193,9 +10329,12 @@ function renderPengurusAccountsTable() {
         ${acc.divisi ? `<div style="font-size:11px; color:#64748b; margin-top:3px;">${escapeHtml(acc.divisi)}</div>` : ''}
       </td>
       <td>${statusBadge}</td>
-      <td style="text-align:center;">
+      <td style="text-align:center; white-space:nowrap;">
         <button type="button" class="btn btn-secondary btn-sm" onclick="openModalAkunPengurus('${acc.id}')" title="Edit Akun & Peran" style="padding:3px 8px; font-size:11px;">
           ✏️ Edit
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="kirimResetSandiPengurus('${escapeHtml(acc.email)}')" title="Kirim Email Reset Kata Sandi Firebase" style="padding:3px 8px; font-size:11px;">
+          🔑 Reset Sandi
         </button>
         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleStatusAkunPengurus('${acc.id}')" title="Ubah Status Aktif/Nonaktif" style="padding:3px 8px; font-size:11px;">
           ${isAktif ? '⏸️ Nonaktifkan' : '▶️ Aktifkan'}
@@ -10223,7 +10362,8 @@ function openModalAkunPengurus(accId = null) {
       { value: 'PENDIDIKAN', label: '📚 Divisi Pendidikan & Tahfidz' },
       { value: 'KEAMANAN', label: '🛡️ Divisi Keamanan & Ketertiban' },
       { value: 'UBUDIYAH', label: '🕌 Divisi Ubudiyah & Ibadah' },
-      { value: 'PENULIS', label: '✍️ Penulis Artikel & Media' }
+      { value: 'PENULIS', label: '✍️ Penulis Artikel & Media' },
+      { value: 'USTADZ', label: '👳‍♂️ Asatidz Pembimbing (Panel Ustadz)' }
     ];
     roleSelect.innerHTML = roleMeta.map(rm => {
       const used = list.filter(a => a.role === rm.value && a.id !== accId).length;
@@ -10232,14 +10372,28 @@ function openModalAkunPengurus(accId = null) {
     }).join('');
   }
 
+  const passEl = document.getElementById('formPengurusPassword');
+  const passReq = document.getElementById('formPengurusPasswordReq');
+  const passHint = document.getElementById('formPengurusPasswordHint');
+  const emailEl = document.getElementById('formPengurusEmail');
+
   if (accId) {
     const acc = list.find(a => a.id === accId);
     if (!acc) return;
     if (title) title.textContent = '✏️ Edit Akun Pengurus';
     document.getElementById('formPengurusId').value = acc.id;
     document.getElementById('formPengurusNama').value = acc.nama;
-    document.getElementById('formPengurusEmail').value = acc.email;
-    document.getElementById('formPengurusPassword').value = acc.password;
+    if (emailEl) {
+      emailEl.value = acc.email;
+      emailEl.readOnly = true;
+    }
+    if (passEl) {
+      passEl.value = '';
+      passEl.required = false;
+      passEl.placeholder = 'Kosongkan (gunakan tombol Reset Sandi untuk ganti sandi)';
+    }
+    if (passReq) passReq.style.display = 'none';
+    if (passHint) passHint.textContent = 'Kata sandi tersimpan aman di Firebase Auth. Untuk mengganti sandi akun ini, gunakan tombol "🔑 Reset Sandi" di tabel.';
     document.getElementById('formPengurusRole').value = acc.role;
     const divInput = document.getElementById('formPengurusDivisi');
     if (divInput) divInput.value = acc.divisi || '';
@@ -10248,9 +10402,18 @@ function openModalAkunPengurus(accId = null) {
     if (title) title.textContent = '👤 Tambah Akun Pengurus Baru';
     document.getElementById('formPengurusId').value = '';
     document.getElementById('formPengurusNama').value = '';
-    document.getElementById('formPengurusEmail').value = '';
-    document.getElementById('formPengurusPassword').value = '';
-    const firstAvailableRole = ['ADMIN', 'PENDIDIKAN', 'KEAMANAN', 'UBUDIYAH', 'PENULIS'].find(r =>
+    if (emailEl) {
+      emailEl.value = '';
+      emailEl.readOnly = false;
+    }
+    if (passEl) {
+      passEl.value = '';
+      passEl.required = true;
+      passEl.placeholder = 'Buat kata sandi minimal 6 karakter...';
+    }
+    if (passReq) passReq.style.display = 'inline';
+    if (passHint) passHint.textContent = 'Minimal 6 karakter. Akun akan otomatis didaftarkan ke server Firebase Authentication.';
+    const firstAvailableRole = ['ADMIN', 'PENDIDIKAN', 'KEAMANAN', 'UBUDIYAH', 'PENULIS', 'USTADZ'].find(r =>
       list.filter(a => a.role === r).length < (ROLE_MAX_ACCOUNTS[r] || 2)
     ) || 'PENDIDIKAN';
     document.getElementById('formPengurusRole').value = firstAvailableRole;
@@ -10282,17 +10445,17 @@ function closeModalAkunPengurus() {
   if (modal) modal.classList.remove('active');
 }
 
-function simpanAkunPengurus(e) {
+async function simpanAkunPengurus(e) {
   if (e) e.preventDefault();
   const id = document.getElementById('formPengurusId')?.value;
   const nama = document.getElementById('formPengurusNama')?.value.trim();
   const email = document.getElementById('formPengurusEmail')?.value.trim().toLowerCase();
-  const password = document.getElementById('formPengurusPassword')?.value.trim();
+  const password = document.getElementById('formPengurusPassword')?.value.trim() || '';
   const role = document.getElementById('formPengurusRole')?.value;
   const divisi = document.getElementById('formPengurusDivisi')?.value.trim();
   const status = document.getElementById('formPengurusStatus')?.value;
 
-  if (!nama || !email || !password || !role) {
+  if (!nama || !email || !role || (!id && !password)) {
     showToast("Mohon lengkapi semua kolom form!", "error");
     return;
   }
@@ -10302,11 +10465,16 @@ function simpanAkunPengurus(e) {
     return;
   }
 
+  if (!id && password.length < 6) {
+    showToast("Kata sandi Firebase Authentication minimal 6 karakter!", "error");
+    return;
+  }
+
   if (!AppState.settings.pengurusAccounts) {
     AppState.settings.pengurusAccounts = [];
   }
 
-  // Cek kuota maksimal 2 akun per divisi
+  // Cek kuota maksimal akun per divisi
   const maxForRole = ROLE_MAX_ACCOUNTS[role] || 2;
   const existingRoleCount = AppState.settings.pengurusAccounts.filter(a => a.role === role && a.id !== id).length;
   if (existingRoleCount >= maxForRole) {
@@ -10326,24 +10494,33 @@ function simpanAkunPengurus(e) {
     if (acc) {
       acc.nama = nama;
       acc.email = email;
-      acc.password = password;
+      delete acc.password;
       acc.role = role;
       acc.divisi = divisi || getRoleTitleName(role);
       acc.status = status;
       showToast(`Akun pengurus '${nama}' berhasil diperbarui!`, "success");
     }
   } else {
+    if (typeof registerFirebaseAuthUser === 'function') {
+      const regRes = await registerFirebaseAuthUser(email, password);
+      if (!regRes.ok) {
+        showToast(`Gagal mendaftarkan ke Firebase Auth: ${regRes.message || regRes.code}`, "error");
+        return;
+      }
+      if (regRes.alreadyExists) {
+        showToast(`Email ${email} sudah ada di Firebase Auth; hak akses divisi berhasil ditautkan.`, "info");
+      }
+    }
     const newId = 'ACC-' + Date.now();
     AppState.settings.pengurusAccounts.push({
       id: newId,
       nama,
       email,
-      password,
       role,
       status: status || 'Aktif',
       divisi: divisi || getRoleTitleName(role)
     });
-    showToast(`Akun pengurus '${nama}' berhasil didaftarkan!`, "success");
+    showToast(`Akun pengurus '${nama}' berhasil didaftarkan di Firebase Authentication!`, "success");
   }
 
   saveToStorage();
@@ -10679,10 +10856,13 @@ window.simpanHakAksesDivisi = simpanHakAksesDivisi;
 window.resetHakAksesDivisiStandar = resetHakAksesDivisiStandar;
 window.updateQuickLoginAccountsList = updateQuickLoginAccountsList;
 
-function handleLogoutRole() {
+async function handleLogoutRole() {
   const activeName = sessionStorage.getItem('sitahfidz_active_name') || 'pengurus saat ini';
   if (confirm(`Keluar dari akun ${activeName} untuk pindah ke akun pengurus lain?`)) {
     clearSavedPengurusSession();
+    try {
+      if (typeof signOutFirebaseAuth === 'function') await signOutFirebaseAuth();
+    } catch (e) {}
     const overlay = document.getElementById('pinLockOverlay');
     if (overlay) {
       overlay.style.display = 'flex';
@@ -17634,6 +17814,11 @@ function hapusPsb(idx) {
   if (confirm(`Apakah Anda yakin ingin menghapus data calon santri ${p.nama || ''} (${p.noRegistrasi || ''})?`)) {
     AppState.psbPendaftar.splice(idx, 1);
     saveToStorage();
+    try {
+      if (p.noRegistrasi && typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+        firebase.firestore().collection('psb_submissions').doc(p.noRegistrasi).delete().catch(() => {});
+      }
+    } catch (e) {}
     renderPsbTable();
     showToast(`Data pendaftar ${p.nama || ''} berhasil dihapus.`, 'info');
   }

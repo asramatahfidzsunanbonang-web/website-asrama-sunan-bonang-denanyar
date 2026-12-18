@@ -16,6 +16,11 @@ const FIREBASE_CONFIG = {
 
 const CLOUD_COLLECTION = 'sitahfidz_data';
 const CLOUD_DOC_ID = 'main';
+const PRIVATE_COLLECTION = 'sitahfidz_private';
+const PRIVATE_AUTH_DOC = 'auth_config';
+const PRIVATE_PSB_DOC = 'psb_data';
+const USTADZ_SHARED_AUTH_EMAIL_SYNC = 'asatidz@sunanbonang.pondok.id';
+const SENSITIVE_SETTING_KEYS = ['pengurusAccounts', 'accessPin', 'pendidikanPin', 'keamananPin', 'ubudiyahPin', 'ustadzPin'];
 
 // ================= PENGELOLAAN ID SANTRI TERHAPUS (TOMBSTONE) =================
 function getDeletedSantriIds() {
@@ -105,6 +110,9 @@ if (typeof window !== 'undefined') {
 }
 
 let cloudDb = null;
+let cloudAuth = null;
+let currentFirebaseUser = null;
+let firebaseAuthReady = false;
 let isFirebaseInitialized = false;
 let isSyncingToCloud = false;
 let isApplyingCloudUpdate = false;
@@ -113,6 +121,284 @@ let latestCloudGaleriMedia = null;
 let latestCloudArtikelMedia = null;
 let hasLoadedGaleriMediaSnapshot = false;
 let hasLoadedArtikelMediaSnapshot = false;
+let unsubPrivateAuth = null;
+let unsubPrivatePsb = null;
+let unsubPsbSubmissions = null;
+let secondaryAuthApp = null;
+
+function sanitizePengurusAccounts(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter(acc => acc && acc.email)
+    .map(acc => ({
+      id: acc.id || ('ACC-' + Date.now()),
+      nama: String(acc.nama || 'Pengurus').trim(),
+      email: String(acc.email || '').toLowerCase().trim(),
+      role: acc.role || 'PENDIDIKAN',
+      status: acc.status === 'Nonaktif' ? 'Nonaktif' : 'Aktif',
+      divisi: String(acc.divisi || '').trim()
+    }));
+}
+
+function getFirebaseAuthUser() {
+  return (cloudAuth && cloudAuth.currentUser) ? cloudAuth.currentUser : currentFirebaseUser;
+}
+
+function isPengurusFirebaseUser() {
+  const u = getFirebaseAuthUser();
+  return Boolean(u && u.email && u.email.toLowerCase().trim() !== USTADZ_SHARED_AUTH_EMAIL_SYNC);
+}
+
+function isFirebaseAuthReady() {
+  return firebaseAuthReady;
+}
+
+async function signInFirebaseEmail(email, password, remember = true) {
+  if (!cloudAuth) {
+    throw { code: 'auth/unavailable', message: 'Layanan Firebase Authentication belum termuat.' };
+  }
+  const persistence = remember
+    ? firebase.auth.Auth.Persistence.LOCAL
+    : firebase.auth.Auth.Persistence.SESSION;
+  try {
+    await cloudAuth.setPersistence(persistence);
+  } catch (e) {}
+  const cred = await cloudAuth.signInWithEmailAndPassword(String(email || '').trim().toLowerCase(), String(password || ''));
+  currentFirebaseUser = cred.user || cloudAuth.currentUser;
+  return cred;
+}
+
+async function signOutFirebaseAuth() {
+  stopPrivateCloudListeners();
+  currentFirebaseUser = null;
+  if (cloudAuth && cloudAuth.currentUser) {
+    await cloudAuth.signOut();
+  }
+}
+
+async function registerFirebaseAuthUser(email, password) {
+  if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') {
+    return { ok: false, code: 'auth/unavailable', message: 'Firebase Auth SDK belum dimuat.' };
+  }
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPass = String(password || '');
+  if (cleanPass.length < 6) {
+    return { ok: false, code: 'auth/weak-password', message: 'Kata sandi minimal 6 karakter.' };
+  }
+  try {
+    if (!secondaryAuthApp) {
+      const existing = (firebase.apps || []).find(a => a.name === 'AdminAccountCreator');
+      secondaryAuthApp = existing || firebase.initializeApp(FIREBASE_CONFIG, 'AdminAccountCreator');
+    }
+    const secAuth = secondaryAuthApp.auth();
+    const cred = await secAuth.createUserWithEmailAndPassword(cleanEmail, cleanPass);
+    const uid = cred && cred.user ? cred.user.uid : '';
+    try { await secAuth.signOut(); } catch (e) {}
+    return { ok: true, uid, alreadyExists: false };
+  } catch (err) {
+    if (err && err.code === 'auth/email-already-in-use') {
+      return { ok: true, alreadyExists: true, code: err.code };
+    }
+    return { ok: false, code: err?.code || 'auth/error', message: err?.message || 'Gagal mendaftarkan akun di Firebase Auth.' };
+  }
+}
+
+async function updateUstadzPinInFirebase(oldPin, newPin) {
+  if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') {
+    return { ok: false, message: 'Firebase Auth SDK belum dimuat.' };
+  }
+  const cleanOld = String(oldPin || '').trim();
+  const cleanNew = String(newPin || '').trim();
+  if (cleanNew.length < 6) {
+    return { ok: false, message: 'PIN Asatidz baru minimal 6 karakter/angka.' };
+  }
+  try {
+    if (!secondaryAuthApp) {
+      const existing = (firebase.apps || []).find(a => a.name === 'AdminAccountCreator');
+      secondaryAuthApp = existing || firebase.initializeApp(FIREBASE_CONFIG, 'AdminAccountCreator');
+    }
+    const secAuth = secondaryAuthApp.auth();
+    if (!cleanOld) {
+      // Pembuatan pertama kali jika akun PIN Asatidz belum pernah dibuat
+      try {
+        await secAuth.createUserWithEmailAndPassword(USTADZ_SHARED_AUTH_EMAIL_SYNC, cleanNew);
+        try { await secAuth.signOut(); } catch (e) {}
+        return { ok: true, created: true };
+      } catch (errCreate) {
+        if (errCreate && errCreate.code === 'auth/email-already-in-use') {
+          return { ok: false, message: 'Akun PIN Asatidz sudah aktif. Masukkan PIN Lama terlebih dahulu untuk menggantinya.' };
+        }
+        return { ok: false, message: errCreate?.message || 'Gagal membuat PIN Asatidz di Firebase Auth.' };
+      }
+    }
+    const cred = await secAuth.signInWithEmailAndPassword(USTADZ_SHARED_AUTH_EMAIL_SYNC, cleanOld);
+    await cred.user.updatePassword(cleanNew);
+    try { await secAuth.signOut(); } catch (e) {}
+    return { ok: true, created: false };
+  } catch (err) {
+    let msg = err?.message || 'Gagal mengganti PIN Asatidz.';
+    if (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')) {
+      msg = 'PIN Asatidz lama salah. Pastikan PIN lama sesuai yang berlaku saat ini.';
+    } else if (err && err.code === 'auth/too-many-requests') {
+      msg = 'Terlalu banyak percobaan. Coba beberapa menit lagi.';
+    }
+    return { ok: false, message: msg };
+  }
+}
+
+async function sendFirebasePasswordReset(email) {
+  if (!cloudAuth) {
+    throw { code: 'auth/unavailable', message: 'Firebase Auth belum siap.' };
+  }
+  return cloudAuth.sendPasswordResetEmail(String(email || '').trim().toLowerCase());
+}
+
+if (typeof window !== 'undefined') {
+  window.sanitizePengurusAccounts = sanitizePengurusAccounts;
+  window.getFirebaseAuthUser = getFirebaseAuthUser;
+  window.isFirebaseAuthReady = isFirebaseAuthReady;
+  window.signInFirebaseEmail = signInFirebaseEmail;
+  window.signOutFirebaseAuth = signOutFirebaseAuth;
+  window.registerFirebaseAuthUser = registerFirebaseAuthUser;
+  window.updateUstadzPinInFirebase = updateUstadzPinInFirebase;
+  window.sendFirebasePasswordReset = sendFirebasePasswordReset;
+}
+
+function stopPrivateCloudListeners() {
+  if (typeof unsubPrivateAuth === 'function') { try { unsubPrivateAuth(); } catch (e) {} unsubPrivateAuth = null; }
+  if (typeof unsubPrivatePsb === 'function') { try { unsubPrivatePsb(); } catch (e) {} unsubPrivatePsb = null; }
+  if (typeof unsubPsbSubmissions === 'function') { try { unsubPsbSubmissions(); } catch (e) {} unsubPsbSubmissions = null; }
+}
+
+function applyPrivateAuthConfigToLocal(authData) {
+  if (!authData || typeof authData !== 'object') return;
+  try {
+    const raw = localStorage.getItem('sitahfidz_settings');
+    const localSettings = raw ? JSON.parse(raw) : {};
+    let changed = false;
+    if (Array.isArray(authData.pengurusAccounts) && authData.pengurusAccounts.length > 0) {
+      const sanitized = sanitizePengurusAccounts(authData.pengurusAccounts);
+      if (JSON.stringify(localSettings.pengurusAccounts || []) !== JSON.stringify(sanitized)) {
+        localSettings.pengurusAccounts = sanitized;
+        changed = true;
+      }
+    }
+    if (authData.rolePermissions && typeof authData.rolePermissions === 'object') {
+      if (JSON.stringify(localSettings.rolePermissions || {}) !== JSON.stringify(authData.rolePermissions)) {
+        localSettings.rolePermissions = authData.rolePermissions;
+        changed = true;
+      }
+    }
+    if (typeof authData.isPinProtected === 'boolean') {
+      localSettings.isPinProtected = authData.isPinProtected;
+    }
+    localSettings.pengurusAuthV2Migrated = true;
+    localStorage.setItem('sitahfidz_settings', JSON.stringify(localSettings));
+    if (typeof AppState !== 'undefined') {
+      AppState.settings = { ...(AppState.settings || {}), ...localSettings };
+      if (changed && typeof renderPengurusAccountsTable === 'function') {
+        renderPengurusAccountsTable();
+      }
+    }
+  } catch (e) {
+    console.warn('Error menerapkan auth_config privat:', e);
+  }
+}
+
+function mergePsbIntoLocal(incomingItems, replaceBase = false) {
+  if (!Array.isArray(incomingItems)) return;
+  try {
+    const raw = localStorage.getItem('psb_pendaftar_list');
+    const existing = raw ? JSON.parse(raw) : [];
+    const baseList = Array.isArray(existing) ? existing : [];
+    const byKey = new Map();
+
+    const makeLight = (item) => {
+      if (!item || typeof item !== 'object') return null;
+      return {
+        ...item,
+        fotoSantri: (item.fotoSantri && String(item.fotoSantri).startsWith('data:')) ? 'ada' : (item.fotoSantri || ''),
+        fotoKK: (item.fotoKK && String(item.fotoKK).startsWith('data:')) ? 'ada' : (item.fotoKK || ''),
+        fotoKTP: (item.fotoKTP && String(item.fotoKTP).startsWith('data:')) ? 'ada' : (item.fotoKTP || ''),
+        fotoAkta: (item.fotoAkta && String(item.fotoAkta).startsWith('data:')) ? 'ada' : (item.fotoAkta || '')
+      };
+    };
+
+    if (!replaceBase) {
+      baseList.forEach(item => {
+        if (!item) return;
+        const k = item.noRegistrasi || `${item.nama || ''}_${item.tanggalDaftar || ''}`;
+        if (k) byKey.set(k, item);
+      });
+    }
+
+    incomingItems.forEach(item => {
+      const light = makeLight(item);
+      if (!light) return;
+      const k = light.noRegistrasi || `${light.nama || ''}_${light.tanggalDaftar || ''}`;
+      if (!k) return;
+      const prev = byKey.get(k);
+      byKey.set(k, prev ? { ...prev, ...light } : light);
+    });
+
+    const merged = Array.from(byKey.values());
+    const mergedRaw = JSON.stringify(merged);
+    if (raw !== mergedRaw) {
+      localStorage.setItem('psb_pendaftar_list', mergedRaw);
+      if (typeof AppState !== 'undefined') {
+        AppState.psbPendaftar = merged;
+        if (typeof renderPsbTable === 'function') {
+          try { renderPsbTable(); } catch (e) {}
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Error menggabungkan data PSB:', e);
+  }
+}
+
+function startPrivateCloudListeners() {
+  if (!cloudDb || !isPengurusFirebaseUser()) return;
+  stopPrivateCloudListeners();
+
+  // 1. Daftar akun pengurus & hak akses (Privat)
+  unsubPrivateAuth = cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).onSnapshot((doc) => {
+    if (doc.exists) {
+      applyPrivateAuthConfigToLocal(doc.data());
+    }
+  }, (err) => {
+    console.warn('Firestore private auth_config notice:', err?.code || err);
+  });
+
+  // 2. Daftar pendaftar PSB terkelola (Privat)
+  unsubPrivatePsb = cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_PSB_DOC).onSnapshot((doc) => {
+    if (isSyncingToCloud) return;
+    if (doc.exists) {
+      const d = doc.data();
+      if (d && Array.isArray(d.psbPendaftar)) {
+        mergePsbIntoLocal(d.psbPendaftar, true);
+      }
+    }
+  }, (err) => {
+    console.warn('Firestore private psb_data notice:', err?.code || err);
+  });
+
+  // 3. Pendaftaran PSB online baru dari pengunjung website (psb_submissions)
+  unsubPsbSubmissions = cloudDb.collection('psb_submissions').onSnapshot((snap) => {
+    const items = [];
+    snap.forEach(doc => {
+      const d = doc.data();
+      if (d && (d.noRegistrasi || doc.id)) {
+        items.push({ ...d, noRegistrasi: d.noRegistrasi || doc.id });
+      }
+    });
+    if (items.length > 0) {
+      mergePsbIntoLocal(items, false);
+    }
+  }, (err) => {
+    console.warn('Firestore psb_submissions listener notice:', err?.code || err);
+  });
+}
 
 function initFirebaseSync() {
   if (typeof firebase === 'undefined') {
@@ -125,8 +411,27 @@ function initFirebaseSync() {
       firebase.initializeApp(FIREBASE_CONFIG);
     }
     cloudDb = firebase.firestore();
+    cloudAuth = (typeof firebase.auth === 'function') ? firebase.auth() : null;
     isFirebaseInitialized = true;
     updateSyncStatusBadge('syncing', 'Menghubungkan Cloud...');
+
+    // Pantau status login Firebase Authentication
+    if (cloudAuth) {
+      cloudAuth.onAuthStateChanged((user) => {
+        currentFirebaseUser = user || null;
+        firebaseAuthReady = true;
+        if (user) {
+          startPrivateCloudListeners();
+        } else {
+          stopPrivateCloudListeners();
+        }
+        if (typeof window.onFirebaseAuthUserChanged === 'function') {
+          try { window.onFirebaseAuthUserChanged(user || null); } catch (e) {}
+        }
+      });
+    } else {
+      firebaseAuthReady = true;
+    }
 
     // Real-Time Listener (Multi-Device Auto Sync)
     cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).onSnapshot((doc) => {
@@ -136,10 +441,12 @@ function initFirebaseSync() {
         const cloudData = doc.data();
         applyCloudDataToLocal(cloudData);
         updateSyncStatusBadge('online', 'Tersinkron Cloud');
-      } else {
-        // Dokumen pertama kali dibuat: unggah data lokal awal ke Cloud
+      } else if (getFirebaseAuthUser()) {
+        // Dokumen pertama kali dibuat: unggah data lokal awal ke Cloud (hanya jika sudah login Firebase Auth)
         console.log('Dokumen sitahfidz_data/main belum ada di Cloud, inisialisasi unggah data awal...');
         pushLocalToCloud(true);
+      } else {
+        updateSyncStatusBadge('online', 'Terhubung Cloud');
       }
     }, (error) => {
       console.warn('Firestore snapshot notice:', error);
@@ -545,7 +852,7 @@ function applyCloudDataToLocal(cloudData) {
           incomingData = incomingData.filter(r => r && r.id && !isDummyAbsRecord(r));
         }
 
-        // Pertahankan foto/logo lokal jika di incoming cloud kosong (karena tersimpan di doc media)
+        // Pertahankan foto/logo & akun pengurus lokal jika di incoming cloud kosong (karena tersimpan di doc media & sitahfidz_private/auth_config)
         if (cloudKey === 'settings' && incomingData && typeof incomingData === 'object') {
           try {
             const localSettings = localRaw ? JSON.parse(localRaw) : {};
@@ -554,10 +861,20 @@ function applyCloudDataToLocal(cloudData) {
                 incomingData[k] = localSettings[k];
               }
             });
+            if (!Array.isArray(incomingData.pengurusAccounts) || incomingData.pengurusAccounts.length === 0) {
+              if (Array.isArray(localSettings.pengurusAccounts) && localSettings.pengurusAccounts.length > 0) {
+                incomingData.pengurusAccounts = sanitizePengurusAccounts(localSettings.pengurusAccounts);
+              }
+            } else {
+              incomingData.pengurusAccounts = sanitizePengurusAccounts(incomingData.pengurusAccounts);
+            }
+            if (!incomingData.rolePermissions && localSettings.rolePermissions) {
+              incomingData.rolePermissions = localSettings.rolePermissions;
+            }
             // Migrasi keamanan akun pengurus V2: hapus akun demo lama @sunanbonang.id jika cloud masih versi lama
             if (incomingData.pengurusAuthV2Migrated !== true && typeof migratePengurusAccountsV2 === 'function') {
               const migrated = migratePengurusAccountsV2(incomingData);
-              if (migrated) {
+              if (migrated && getFirebaseAuthUser()) {
                 setTimeout(() => { pushLocalToCloud(true); }, 1500);
               }
             }
@@ -751,9 +1068,14 @@ function applyCloudDataToLocal(cloudData) {
 
 function pushLocalToCloud(force = false) {
   if (!cloudDb || !isFirebaseInitialized || isApplyingCloudUpdate) return;
+  if (!getFirebaseAuthUser()) {
+    console.log('[CloudSync] Lewati unggah ke Cloud karena belum login Firebase Auth.');
+    return;
+  }
   clearTimeout(cloudDebounceTimer);
 
   const doPush = () => {
+    if (!getFirebaseAuthUser()) return;
     isSyncingToCloud = true;
     updateSyncStatusBadge('syncing', 'Menyimpan ke Cloud...');
 
@@ -776,6 +1098,13 @@ function pushLocalToCloud(force = false) {
     const mediaPayload = {};
     const lightSettings = { ...rawSettings };
     const lightWebsiteContent = { ...rawWebsiteContent };
+
+    // Simpan daftar akun pengurus (TANPA kata sandi) ke dokumen privat sitahfidz_private/auth_config
+    // dan hapus kredensial/PIN dari dokumen publik sitahfidz_data/main
+    const sanitizedAccounts = sanitizePengurusAccounts(rawSettings.pengurusAccounts);
+    SENSITIVE_SETTING_KEYS.forEach(k => {
+      lightSettings[k] = firebase.firestore.FieldValue.delete();
+    });
 
     ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
       if (rawSettings[k] && typeof rawSettings[k] === 'string' && rawSettings[k].startsWith('data:')) {
@@ -883,6 +1212,15 @@ function pushLocalToCloud(force = false) {
       image: (g && typeof g.image === 'string' && g.image.startsWith('data:')) ? g.image : ''
     })).filter(m => m.image) : [];
 
+    const rawPsbList = parseOr('psb_pendaftar_list', []);
+    const lightPsbList = Array.isArray(rawPsbList) ? rawPsbList.map(p => ({
+      ...p,
+      fotoSantri: (p && p.fotoSantri && String(p.fotoSantri).startsWith('data:')) ? 'ada' : (p?.fotoSantri || ''),
+      fotoKK: (p && p.fotoKK && String(p.fotoKK).startsWith('data:')) ? 'ada' : (p?.fotoKK || ''),
+      fotoKTP: (p && p.fotoKTP && String(p.fotoKTP).startsWith('data:')) ? 'ada' : (p?.fotoKTP || ''),
+      fotoAkta: (p && p.fotoAkta && String(p.fotoAkta).startsWith('data:')) ? 'ada' : (p?.fotoAkta || '')
+    })) : [];
+
     const payload = {
       settings: lightSettings,
       santri: cleanSantriList,
@@ -906,7 +1244,8 @@ function pushLocalToCloud(force = false) {
       deletedArticleIds: currentDeletedArticleIds,
       gallery: lightGallery,
       deletedGalleryIds: currentDeletedGalleryIds,
-      psbPendaftar: parseOr('psb_pendaftar_list', []),
+      // Hapus data pendaftar PSB sensitif dari dokumen publik main (dipindah ke sitahfidz_private/psb_data)
+      psbPendaftar: firebase.firestore.FieldValue.delete(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedDevice: navigator.userAgent.includes('Mobile') ? 'HP' : 'Laptop'
     };
@@ -914,6 +1253,31 @@ function pushLocalToCloud(force = false) {
     const promises = [
       cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).set(payload, { merge: true })
     ];
+
+    if (isPengurusFirebaseUser()) {
+      promises.push(
+        cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_PSB_DOC).set({
+          psbPendaftar: lightPsbList,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true })
+      );
+
+      if (sanitizedAccounts.length > 0 || rawSettings.rolePermissions) {
+        const privateAuthPayload = {
+          isPinProtected: rawSettings.isPinProtected !== false,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        if (sanitizedAccounts.length > 0) {
+          privateAuthPayload.pengurusAccounts = sanitizedAccounts;
+        }
+        if (rawSettings.rolePermissions) {
+          privateAuthPayload.rolePermissions = rawSettings.rolePermissions;
+        }
+        promises.push(
+          cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).set(privateAuthPayload, { merge: true })
+        );
+      }
+    }
 
     if (Object.keys(mediaPayload).length > 0) {
       promises.push(
@@ -990,6 +1354,10 @@ function paksaUnggahKeCloud() {
     if (typeof showToast === 'function') showToast('Database Cloud belum terhubung! Periksa koneksi internet.', 'error');
     return;
   }
+  if (!getFirebaseAuthUser()) {
+    if (typeof showToast === 'function') showToast('Silakan login dengan akun pengurus/ustadz terlebih dahulu sebelum mengunggah ke Cloud.', 'warning');
+    return;
+  }
   pushLocalToCloud(true);
   if (typeof showToast === 'function') showToast('Sedang mengunggah seluruh data ke Cloud Firestore...', 'info');
 }
@@ -1007,9 +1375,15 @@ function paksaTarikDariCloud() {
         // Tarik juga dokumen media terpisah agar foto galeri & artikel langsung ikut ter-update
         cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').get().then(d => { if (d.exists) applyGaleriMediaToLocal(d.data()); }).catch(() => {});
         cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').get().then(d => { if (d.exists) applyArtikelMediaToLocal(d.data()); }).catch(() => {});
+        if (isPengurusFirebaseUser()) {
+          cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).get().then(d => { if (d.exists) applyPrivateAuthConfigToLocal(d.data()); }).catch(() => {});
+          cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_PSB_DOC).get().then(d => {
+            if (d.exists && Array.isArray(d.data().psbPendaftar)) mergePsbIntoLocal(d.data().psbPendaftar, true);
+          }).catch(() => {});
+        }
         updateSyncStatusBadge('online', 'Tersinkron Cloud');
         if (typeof showToast === 'function') showToast('Berhasil menarik data terbaru dari Cloud Firestore!', 'success');
-      } else {
+      } else if (getFirebaseAuthUser()) {
         if (typeof showToast === 'function') showToast('Belum ada dokumen data di Cloud, mengunggah data lokal...', 'info');
         pushLocalToCloud(true);
       }

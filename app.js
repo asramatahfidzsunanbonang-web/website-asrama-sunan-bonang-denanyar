@@ -10460,100 +10460,124 @@ function openModalAkunPengurus(accId = null) {
 
 function closeModalAkunPengurus() {
   const modal = document.getElementById('modalAkunPengurus');
-  if (modal) modal.classList.remove('active');
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.display = '';
+  }
 }
 
 async function simpanAkunPengurus(e) {
   if (e) e.preventDefault();
-  const id = document.getElementById('formPengurusId')?.value;
-  const nama = document.getElementById('formPengurusNama')?.value.trim();
-  const email = document.getElementById('formPengurusEmail')?.value.trim().toLowerCase();
-  const password = document.getElementById('formPengurusPassword')?.value.trim() || '';
-  const role = document.getElementById('formPengurusRole')?.value;
-  const divisi = document.getElementById('formPengurusDivisi')?.value.trim();
-  const status = document.getElementById('formPengurusStatus')?.value;
-
-  if (!nama || !email || !role || (!id && !password)) {
-    showToast("Mohon lengkapi semua kolom form!", "error");
-    return;
+  const submitBtn = document.querySelector('#modalAkunPengurus button[type="submit"]');
+  const oldBtnTxt = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '⏳ Menyimpan akun...';
   }
+  try {
+    const id = document.getElementById('formPengurusId')?.value;
+    const nama = document.getElementById('formPengurusNama')?.value.trim();
+    const email = document.getElementById('formPengurusEmail')?.value.trim().toLowerCase();
+    const password = document.getElementById('formPengurusPassword')?.value.trim() || '';
+    const role = document.getElementById('formPengurusRole')?.value;
+    const divisi = document.getElementById('formPengurusDivisi')?.value.trim();
+    const status = document.getElementById('formPengurusStatus')?.value;
 
-  if (!email.includes('@')) {
-    showToast("Format email pengurus tidak valid!", "error");
-    return;
-  }
+    if (!nama || !email || !role || (!id && !password)) {
+      showToast("Mohon lengkapi semua kolom form!", "error");
+      return;
+    }
 
-  if (!id && password.length < 6) {
-    showToast("Kata sandi Firebase Authentication minimal 6 karakter!", "error");
-    return;
-  }
+    if (!email.includes('@')) {
+      showToast("Format email pengurus tidak valid!", "error");
+      return;
+    }
 
-  if (!AppState.settings.pengurusAccounts) {
-    AppState.settings.pengurusAccounts = [];
-  }
+    if (!id && password.length < 6) {
+      showToast("Kata sandi Firebase Authentication minimal 6 karakter!", "error");
+      return;
+    }
 
-  // Cek kuota maksimal akun per divisi
-  const maxForRole = ROLE_MAX_ACCOUNTS[role] || 2;
-  const existingRoleCount = AppState.settings.pengurusAccounts.filter(a => a.role === role && a.id !== id).length;
-  if (existingRoleCount >= maxForRole) {
-    showToast(`Kuota divisi ini maksimal ${maxForRole} akun! Silakan edit atau hapus akun lama terlebih dahulu.`, "error");
-    return;
-  }
+    if (!AppState.settings.pengurusAccounts) {
+      AppState.settings.pengurusAccounts = [];
+    }
 
-  // Cek duplikasi email pada akun lain
-  const dupe = AppState.settings.pengurusAccounts.find(a => a.email.toLowerCase() === email && a.id !== id);
-  if (dupe) {
-    showToast(`Email ${email} sudah terdaftar untuk ${dupe.nama}!`, "error");
-    return;
-  }
+    // Cek kuota maksimal akun per divisi
+    const maxForRole = ROLE_MAX_ACCOUNTS[role] || 2;
+    const existingRoleCount = AppState.settings.pengurusAccounts.filter(a => a.role === role && a.id !== id).length;
+    if (existingRoleCount >= maxForRole) {
+      showToast(`Kuota divisi ini maksimal ${maxForRole} akun! Silakan edit atau hapus akun lama terlebih dahulu.`, "error");
+      return;
+    }
 
-  if (id) {
-    const acc = AppState.settings.pengurusAccounts.find(a => a.id === id);
-    if (acc) {
-      acc.nama = nama;
-      acc.email = email;
-      delete acc.password;
-      acc.role = role;
-      acc.divisi = divisi || getRoleTitleName(role);
-      acc.status = status;
+    // Cek duplikasi email pada akun lain
+    const dupe = AppState.settings.pengurusAccounts.find(a => a.email.toLowerCase() === email && a.id !== id);
+    if (dupe) {
+      showToast(`Email ${email} sudah terdaftar untuk ${dupe.nama}!`, "error");
+      return;
+    }
+
+    if (id) {
+      const acc = AppState.settings.pengurusAccounts.find(a => a.id === id);
+      if (acc) {
+        acc.nama = nama;
+        acc.email = email;
+        delete acc.password;
+        acc.role = role;
+        acc.divisi = divisi || getRoleTitleName(role);
+        acc.status = status;
+      }
+    } else {
+      let alreadyInAuth = false;
+      if (typeof registerFirebaseAuthUser === 'function') {
+        const regRes = await registerFirebaseAuthUser(email, password);
+        if (!regRes.ok) {
+          showToast(`Gagal mendaftarkan ke Firebase Auth: ${regRes.message || regRes.code}`, "error");
+          return;
+        }
+        alreadyInAuth = Boolean(regRes.alreadyExists);
+      }
+      const newId = 'ACC-' + Date.now();
+      AppState.settings.pengurusAccounts.push({
+        id: newId,
+        nama,
+        email,
+        role,
+        status: status || 'Aktif',
+        divisi: divisi || getRoleTitleName(role)
+      });
+      if (alreadyInAuth) {
+        showToast(`Email ${email} sudah ada di Firebase Auth; berhasil ditambahkan ke tabel (${AppState.settings.pengurusAccounts.length} akun).`, "success");
+      } else {
+        showToast(`Akun '${nama}' berhasil didaftarkan & disimpan (${AppState.settings.pengurusAccounts.length} akun)!`, "success");
+      }
+    }
+
+    saveToStorage(true);
+    renderPengurusAccountsTable();
+    updateQuickLoginAccountsList();
+    closeModalAkunPengurus();
+
+    if (typeof savePrivateAuthConfigNow === 'function') {
+      const saveRes = await savePrivateAuthConfigNow(
+        AppState.settings.pengurusAccounts,
+        AppState.settings.rolePermissions,
+        AppState.settings.isPinProtected
+      );
+      if (!saveRes.ok) {
+        showToast(`Peringatan Cloud: ${saveRes.message || 'Gagal sinkron daftar akun ke Firestore.'}`, "warning");
+      }
+    }
+    if (id) {
       showToast(`Akun pengurus '${nama}' berhasil diperbarui!`, "success");
     }
-  } else {
-    if (typeof registerFirebaseAuthUser === 'function') {
-      const regRes = await registerFirebaseAuthUser(email, password);
-      if (!regRes.ok) {
-        showToast(`Gagal mendaftarkan ke Firebase Auth: ${regRes.message || regRes.code}`, "error");
-        return;
-      }
-      if (regRes.alreadyExists) {
-        showToast(`Email ${email} sudah ada di Firebase Auth; hak akses divisi berhasil ditautkan.`, "info");
-      }
-    }
-    const newId = 'ACC-' + Date.now();
-    AppState.settings.pengurusAccounts.push({
-      id: newId,
-      nama,
-      email,
-      role,
-      status: status || 'Aktif',
-      divisi: divisi || getRoleTitleName(role)
-    });
-    showToast(`Akun pengurus '${nama}' berhasil didaftarkan di Firebase Authentication!`, "success");
-  }
-
-  saveToStorage(true);
-  renderPengurusAccountsTable();
-  updateQuickLoginAccountsList();
-  closeModalAkunPengurus();
-
-  if (typeof savePrivateAuthConfigNow === 'function') {
-    const saveRes = await savePrivateAuthConfigNow(
-      AppState.settings.pengurusAccounts,
-      AppState.settings.rolePermissions,
-      AppState.settings.isPinProtected
-    );
-    if (!saveRes.ok) {
-      showToast(`Peringatan Cloud: ${saveRes.message || 'Gagal sinkron daftar akun ke Firestore.'}`, "warning");
+  } catch (err) {
+    console.error('Error simpanAkunPengurus:', err);
+    showToast(`Terjadi kendala saat menyimpan akun: ${err && err.message ? err.message : err}`, "error");
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = oldBtnTxt;
     }
   }
 }

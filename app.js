@@ -580,9 +580,22 @@ function initStorage() {
   }
 }
 
-function saveToStorage() {
+function saveToStorage(skipCloudPush = false) {
   const safeSet = (k, v) => {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) { console.warn('[Storage] Gagal simpan ' + k + ':', err); }
+    try {
+      localStorage.setItem(k, JSON.stringify(v));
+    } catch (err) {
+      console.warn('[Storage] Gagal simpan ' + k + ':', err);
+      if (k === STORAGE_KEYS.SETTINGS && v && typeof v === 'object') {
+        try {
+          const slim = { ...v };
+          ['heroBannerPhoto', 'customBackground', 'fotoPengasuh', 'logoPondok'].forEach(mk => {
+            if (typeof slim[mk] === 'string' && slim[mk].length > 50000) slim[mk] = '';
+          });
+          localStorage.setItem(k, JSON.stringify(slim));
+        } catch (e2) {}
+      }
+    }
   };
   safeSet(STORAGE_KEYS.SETTINGS, AppState.settings);
   safeSet(STORAGE_KEYS.SANTRI, AppState.santri);
@@ -597,7 +610,7 @@ function saveToStorage() {
   safeSet(STORAGE_KEYS.UBUDIYAH_EKSKUL, AppState.ubudiyahEkskul);
   safeSet(STORAGE_KEYS.PSB, AppState.psbPendaftar || []);
 
-  if (typeof pushLocalToCloud === 'function') {
+  if (!skipCloudPush && typeof pushLocalToCloud === 'function') {
     pushLocalToCloud();
   }
 }
@@ -10528,7 +10541,11 @@ async function simpanAkunPengurus(e) {
     showToast(`Akun pengurus '${nama}' berhasil didaftarkan di Firebase Authentication!`, "success");
   }
 
-  saveToStorage();
+  saveToStorage(true);
+  renderPengurusAccountsTable();
+  updateQuickLoginAccountsList();
+  closeModalAkunPengurus();
+
   if (typeof savePrivateAuthConfigNow === 'function') {
     const saveRes = await savePrivateAuthConfigNow(
       AppState.settings.pengurusAccounts,
@@ -10539,9 +10556,6 @@ async function simpanAkunPengurus(e) {
       showToast(`Peringatan Cloud: ${saveRes.message || 'Gagal sinkron daftar akun ke Firestore.'}`, "warning");
     }
   }
-  renderPengurusAccountsTable();
-  updateQuickLoginAccountsList();
-  closeModalAkunPengurus();
 }
 
 async function toggleStatusAkunPengurus(accId) {
@@ -10552,12 +10566,12 @@ async function toggleStatusAkunPengurus(accId) {
     return;
   }
   acc.status = acc.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
-  saveToStorage();
+  saveToStorage(true);
+  renderPengurusAccountsTable();
+  updateQuickLoginAccountsList();
   if (typeof savePrivateAuthConfigNow === 'function') {
     await savePrivateAuthConfigNow(AppState.settings.pengurusAccounts, AppState.settings.rolePermissions, AppState.settings.isPinProtected);
   }
-  renderPengurusAccountsTable();
-  updateQuickLoginAccountsList();
   showToast(`Status akun '${acc.nama}' diubah menjadi ${acc.status}`, "info");
 }
 
@@ -10579,12 +10593,12 @@ async function hapusAkunPengurus(accId) {
 
   if (confirm(`Yakin ingin menghapus akun pengurus '${acc.nama}' (${acc.email})?\n\nAkun ini tidak akan dapat login lagi ke sistem.`)) {
     AppState.settings.pengurusAccounts = AppState.settings.pengurusAccounts.filter(a => a.id !== accId);
-    saveToStorage();
+    saveToStorage(true);
+    renderPengurusAccountsTable();
+    updateQuickLoginAccountsList();
     if (typeof savePrivateAuthConfigNow === 'function') {
       await savePrivateAuthConfigNow(AppState.settings.pengurusAccounts, AppState.settings.rolePermissions, AppState.settings.isPinProtected);
     }
-    renderPengurusAccountsTable();
-    updateQuickLoginAccountsList();
     showToast("Akun pengurus berhasil dihapus.", "success");
   }
 }

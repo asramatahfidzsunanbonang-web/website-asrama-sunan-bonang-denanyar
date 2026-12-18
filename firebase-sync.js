@@ -320,7 +320,17 @@ function applyPrivateAuthConfigToLocal(authData) {
       localSettings.isPinProtected = authData.isPinProtected;
     }
     localSettings.pengurusAuthV2Migrated = true;
-    localStorage.setItem('sitahfidz_settings', JSON.stringify(localSettings));
+    try {
+      localStorage.setItem('sitahfidz_settings', JSON.stringify(localSettings));
+    } catch (quotaErr) {
+      try {
+        const slim = { ...localSettings };
+        ['heroBannerPhoto', 'customBackground', 'fotoPengasuh', 'logoPondok'].forEach(k => {
+          if (typeof slim[k] === 'string' && slim[k].length > 50000) slim[k] = '';
+        });
+        localStorage.setItem('sitahfidz_settings', JSON.stringify(slim));
+      } catch (e2) {}
+    }
     if (typeof AppState !== 'undefined') {
       AppState.settings = { ...(AppState.settings || {}), ...localSettings };
       if (changed && typeof renderPengurusAccountsTable === 'function') {
@@ -1115,7 +1125,10 @@ function pushLocalToCloud(force = false) {
       }
     };
 
-    const rawSettings = parseOr('sitahfidz_settings', {});
+    const storedSettings = parseOr('sitahfidz_settings', {});
+    const rawSettings = (typeof AppState !== 'undefined' && AppState.settings && typeof AppState.settings === 'object')
+      ? { ...storedSettings, ...AppState.settings }
+      : storedSettings;
     const rawWebsiteContent = parseOr('sitahfidz_website_content', {});
     const rawSekolahFormal = parseOr('sitahfidz_sekolah_formal', []);
     const rawWebFacilities = parseOr('sitahfidz_web_facilities', []);

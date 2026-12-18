@@ -333,7 +333,7 @@ function getFacilityFallbackSvg(index) {
     <circle cx="400" cy="180" r="75" fill="none" stroke="${pair[2]}" stroke-width="2" opacity="0.4"/>
     <text x="400" y="195" font-size="64" text-anchor="middle">${f.icon}</text>
     <text x="400" y="260" font-family="system-ui, sans-serif" font-size="24" fill="#ffffff" font-weight="bold" text-anchor="middle">${escapeHtml(f.title.toUpperCase())}</text>
-    <text x="400" y="295" font-family="system-ui, sans-serif" font-size="14" fill="${pair[2]}" font-weight="600" text-anchor="middle">Fasilitas Pondok Pesantren Tahfidz Al-Barokah</text>
+    <text x="400" y="295" font-family="system-ui, sans-serif" font-size="14" fill="${pair[2]}" font-weight="600" text-anchor="middle">Fasilitas Asrama Tahfidz Sunan Bonang Denanyar</text>
   </svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
@@ -717,7 +717,7 @@ function initPondokIdentity() {
   telpElements.forEach(el => el.textContent = WebState.settings.noKontakPondok || "0812-3456-7890");
 
   const rawPhone = (WebState.settings.noKontakPondok || "0812-3456-7890").replace(/\D/g, '');
-  const cleanPhone = rawPhone.startsWith('0') ? '62' + rawPhone.slice(1) : (rawPhone.startsWith('62') ? rawPhone : '6281234567890');
+  const cleanPhone = rawPhone.startsWith('0') ? '62' + rawPhone.slice(1) : (rawPhone.startsWith('62') ? rawPhone : '6285668080888');
   const namaPondok = WebState.settings.namaPondok || defaultNama;
 
   const floatingWaBtn = document.getElementById('floatingWaBtn');
@@ -2467,9 +2467,9 @@ function renderGallery() {
         openLightbox(item);
       }
     };
-    const fallbackAttr = typeof FALLBACK_PHOTO_SVG !== 'undefined' ? `onerror="this.onerror=null; this.src='${FALLBACK_PHOTO_SVG}'"` : '';
+    const fallbackAttr = `onerror="this.onerror=null; if(typeof FALLBACK_PHOTO_SVG!=='undefined') this.src=FALLBACK_PHOTO_SVG;"`;
     el.innerHTML = `
-      <img src="${item.image}" alt="${escapeHtml(item.title)}" loading="lazy" ${fallbackAttr}>
+      <img src="${escapeHtml(item.image || '')}" alt="${escapeHtml(item.title)}" loading="lazy" ${fallbackAttr}>
       <div class="card-glare"></div>
       <div class="card-overlay">
         <span style="background:rgba(245,158,11,0.95); color:#78350f; font-weight:800; font-size:10.5px; padding:2px 8px; border-radius:999px; align-self:flex-start; margin-bottom:6px;">${escapeHtml(item.category)}</span>
@@ -3942,58 +3942,54 @@ function toggleHeroLogoPosition() {
   } catch (e) {}
 }
 
-// ================= CEK STATUS LOGIN SUPER ADMIN (KHUSUS PIMPINAN / SUPERADMIN) =================
-function isUserSuperAdmin() {
+// ================= CEK STATUS LOGIN SUPER ADMIN & PENULIS (BERBASIS FIREBASE AUTH) =================
+function getWebsiteFirebaseRole() {
   try {
-    const isWali = !!sessionStorage.getItem('sitahfidz_wali_nis');
-    const isUstadz = sessionStorage.getItem('sitahfidz_ustadz_unlocked') === 'true';
-    const activeRole = (sessionStorage.getItem('sitahfidz_active_role') || '').toUpperCase();
+    const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
+    if (!fbUser || !fbUser.email) return '';
+    const email = fbUser.email.toLowerCase().trim();
+    if (email === 'asatidz@sunanbonang.pondok.id') return 'USTADZ';
+    if (email === 'ghovar20@gmail.com') return 'ADMIN';
 
-    // Sembunyikan HANYA untuk pengunjung yang sedang login sebagai Wali Santri atau Asatidz
-    if (isWali || isUstadz || activeRole === 'USTADZ') {
-      return false;
-    }
-    // Pengelola website / Admin selalu memiliki akses kontrol
-    return true;
+    const ssEmail = (sessionStorage.getItem('sitahfidz_active_email') || '').toLowerCase().trim();
+    const ssRole = (sessionStorage.getItem('sitahfidz_active_role') || '').toUpperCase();
+    if (ssEmail === email && ssRole) return ssRole;
+
+    const list = (WebState && WebState.settings && Array.isArray(WebState.settings.pengurusAccounts))
+      ? WebState.settings.pengurusAccounts : [];
+    const found = list.find(a => a && a.email && a.email.toLowerCase().trim() === email && a.status === 'Aktif');
+    return found ? String(found.role || '').toUpperCase() : '';
   } catch (e) {
-    return true;
+    return '';
   }
 }
 
-function isUserArticleAuthorOrAdmin() {
-  try {
-    const ssUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
-    const ssRole = (sessionStorage.getItem('sitahfidz_active_role') || '').toUpperCase();
-    if (ssUnlocked && (ssRole === 'ADMIN' || ssRole === 'PENULIS')) {
-      return true;
-    }
+function isUserSuperAdmin() {
+  return getWebsiteFirebaseRole() === 'ADMIN';
+}
 
-    const raw = localStorage.getItem('sitahfidz_persistent_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const pRole = (parsed && parsed.role ? String(parsed.role) : '').toUpperCase();
-      if (parsed && parsed.unlocked && (pRole === 'ADMIN' || pRole === 'PENULIS')) {
-        return true;
-      }
-    }
-  } catch (e) {}
-  return false;
+function isUserArticleAuthorOrAdmin() {
+  const r = getWebsiteFirebaseRole();
+  return r === 'ADMIN' || r === 'PENULIS';
 }
 
 function isUserStrictAdmin() {
+  return getWebsiteFirebaseRole() === 'ADMIN';
+}
+
+window.onFirebaseAuthUserChanged = function() {
   try {
-    const ssUnlocked = sessionStorage.getItem('sitahfidz_unlocked') === 'true';
-    const ssRole = (sessionStorage.getItem('sitahfidz_active_role') || '').toUpperCase();
-    if (ssUnlocked && ssRole === 'ADMIN') return true;
-    const raw = localStorage.getItem('sitahfidz_persistent_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const pRole = (parsed && parsed.role ? String(parsed.role) : '').toUpperCase();
-      if (parsed && parsed.unlocked && pRole === 'ADMIN') return true;
+    if (typeof updateWebsiteWriterControls === 'function') updateWebsiteWriterControls();
+    if (typeof updateAlumniAdminUI === 'function') updateAlumniAdminUI();
+    const btnLogoPos = document.getElementById('btnToggleHeroLogoPos');
+    if (btnLogoPos) btnLogoPos.style.display = isUserSuperAdmin() ? 'inline-flex' : 'none';
+    const photoWrap = document.getElementById('heroFloatingPhoto');
+    if (photoWrap) {
+      photoWrap.classList.toggle('admin-draggable', isUserSuperAdmin());
+      photoWrap.title = isUserSuperAdmin() ? 'Klik foto untuk membuka menu pengaturan posisi' : '';
     }
   } catch (e) {}
-  return false;
-}
+};
 
 function updateWebsiteWriterControls() {
   const canWrite = isUserArticleAuthorOrAdmin();

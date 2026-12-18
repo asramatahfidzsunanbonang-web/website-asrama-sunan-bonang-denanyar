@@ -1189,6 +1189,13 @@ body::before {
 }
 
 @media (max-width: 768px) {
+  html, body {
+    max-width: 100% !important;
+    overflow-x: clip !important;
+  }
+  .hero-section {
+    overflow-x: clip !important;
+  }
   .hero-identity-bar {
     justify-content: flex-start;
     gap: 10px;
@@ -1196,14 +1203,14 @@ body::before {
     padding-right: 155px; /* Ruang bersih di kanan atas agar tidak bertabrakan dengan foto Masyayikh */
   }
   .hero-floating-photo {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    left: auto;
-    bottom: auto;
-    transform: none;
-    width: clamp(120px, 33vw, 150px);
-    max-width: 155px;
+    position: absolute !important;
+    top: 14px !important;
+    right: 14px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: clamp(110px, 32vw, 148px) !important;
+    max-width: 150px !important;
     z-index: 10;
     box-shadow: none !important;
     border: none !important;

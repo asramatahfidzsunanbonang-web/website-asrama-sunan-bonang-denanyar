@@ -384,21 +384,6 @@ function initStorage() {
   if (!AppState.settings.medsos) {
     AppState.settings.medsos = { ...(DEFAULT_SETTINGS.medsos || {}) };
   }
-  if (!AppState.settings.accessPin) {
-    AppState.settings.accessPin = DEFAULT_SETTINGS.accessPin || '123456';
-  }
-  if (!AppState.settings.pendidikanPin) {
-    AppState.settings.pendidikanPin = DEFAULT_SETTINGS.pendidikanPin || '111111';
-  }
-  if (!AppState.settings.keamananPin) {
-    AppState.settings.keamananPin = DEFAULT_SETTINGS.keamananPin || '222222';
-  }
-  if (!AppState.settings.ubudiyahPin) {
-    AppState.settings.ubudiyahPin = DEFAULT_SETTINGS.ubudiyahPin || '333333';
-  }
-  if (!AppState.settings.ustadzPin) {
-    AppState.settings.ustadzPin = DEFAULT_SETTINGS.ustadzPin || '888888';
-  }
   const defaultAccounts = (typeof DEFAULT_SETTINGS !== 'undefined' && DEFAULT_SETTINGS.pengurusAccounts) ? DEFAULT_SETTINGS.pengurusAccounts : [];
   if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
     AppState.settings.pengurusAccounts = JSON.parse(JSON.stringify(defaultAccounts));
@@ -9882,11 +9867,8 @@ function migratePengurusAccountsV2(settingsObj) {
       });
 
   const existing = Array.isArray(settingsObj.pengurusAccounts) ? settingsObj.pengurusAccounts : [];
-  // Hapus seluruh akun simulasi default lama (@sunanbonang.id) agar gerbang login aman
-  const cleaned = existing.filter(acc => {
-    const em = (acc && acc.email ? acc.email : '').toLowerCase().trim();
-    return em && !em.endsWith('@sunanbonang.id');
-  });
+  // Pertahankan seluruh akun pengurus yang valid (tanpa menghapus akun @sunanbonang.id milik pengurus aktif)
+  const cleaned = existing.filter(acc => acc && acc.email && String(acc.email).trim().includes('@'));
 
   const hasMainEmail = cleaned.some(acc => (acc.email || '').toLowerCase().trim() === fallbackAdmin.email.toLowerCase());
   const adminCount = cleaned.filter(acc => acc && acc.role === 'ADMIN').length;
@@ -13225,17 +13207,11 @@ function renderPengaturanTab() {
   setElVal('settingYoutube', medsos.youtube);
   setElVal('settingFacebook', medsos.facebook);
 
-  // PIN settings
-  const pinInput = document.getElementById('settingAccessPin');
-  if (pinInput) pinInput.value = AppState.settings.accessPin || '123456';
-  const pendPinInput = document.getElementById('settingPendidikanPin');
-  if (pendPinInput) pendPinInput.value = AppState.settings.pendidikanPin || '111111';
-  const keamPinInput = document.getElementById('settingKeamananPin');
-  if (keamPinInput) keamPinInput.value = AppState.settings.keamananPin || '222222';
-  const ubudPinInput = document.getElementById('settingUbudiyahPin');
-  if (ubudPinInput) ubudPinInput.value = AppState.settings.ubudiyahPin || '333333';
+  // PIN Asatidz dikelola langsung di Firebase Auth (jangan isi nilai bawaan lama di kolom input)
   const ustadzPinInput = document.getElementById('settingUstadzPin');
-  if (ustadzPinInput) ustadzPinInput.value = AppState.settings.ustadzPin || '888888';
+  if (ustadzPinInput) ustadzPinInput.value = '';
+  const ustadzPinOldInput = document.getElementById('settingUstadzPinLama');
+  if (ustadzPinOldInput) ustadzPinOldInput.value = '';
   const pinProtectedCheckbox = document.getElementById('settingIsPinProtected');
   if (pinProtectedCheckbox) pinProtectedCheckbox.checked = AppState.settings.isPinProtected !== false;
 

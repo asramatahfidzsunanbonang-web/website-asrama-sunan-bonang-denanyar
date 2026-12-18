@@ -140,8 +140,6 @@ function initUstadzStorage() {
     UstadzState.settings.daftarHalaqahPascaTahfidz = [ ...DEFAULT_SETTINGS.daftarHalaqahPascaTahfidz ];
     UstadzState.settings.daftarHalaqah = [ ...DEFAULT_SETTINGS.daftarHalaqah ];
   }
-  if (!UstadzState.settings.accessPin) UstadzState.settings.accessPin = '123456';
-  if (!UstadzState.settings.ustadzPin) UstadzState.settings.ustadzPin = '888888';
   if (!UstadzState.settings.hariAktifSetoran) {
     UstadzState.settings.hariAktifSetoran = [...(DEFAULT_SETTINGS.hariAktifSetoran || ["Sabtu", "Ahad", "Senin", "Selasa", "Rabu"])];
   }

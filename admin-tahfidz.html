@@ -2501,7 +2501,7 @@
               </button>
             </div>
 
-            <div style="display:grid; grid-template-columns: 1fr 2fr; gap:24px;">
+            <div style="display:grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap:24px;">
               <!-- Logo & Wallpaper Settings Column -->
               <div>
                 <label class="form-label">Logo Pondok Pesantren</label>
@@ -2936,9 +2936,11 @@
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                <!-- ================= KELOLA AKUN PENGURUS & HAK AKSES ================= -->
-                <div style="background:#fff; border:1.5px solid #cbd5e1; border-radius:14px; padding:20px; margin-top:20px; box-shadow:0 4px 12px rgba(0,0,0,0.03);">
+            <!-- ================= KELOLA AKUN PENGURUS & HAK AKSES (FULL WIDTH) ================= -->
+            <div style="background:#fff; border:1.5px solid #cbd5e1; border-radius:14px; padding:20px; margin-top:24px; box-shadow:0 4px 12px rgba(0,0,0,0.03); max-width:100%; box-sizing:border-box;">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                     <div>
                       <h4 style="font-size:15px; font-weight:800; color:#0f172a; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;">
@@ -3008,8 +3010,6 @@
                       <input type="checkbox" id="settingIsPinProtected"> Aktifkan Kunci Keamanan Gerbang Pengurus
                     </label>
                   </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -5431,7 +5431,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261218-auth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261218-auth"></script>
+  <script src="app.js?v=20261218-auth2"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

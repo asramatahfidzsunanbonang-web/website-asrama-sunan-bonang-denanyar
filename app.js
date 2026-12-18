@@ -10329,19 +10329,21 @@ function renderPengurusAccountsTable() {
         ${acc.divisi ? `<div style="font-size:11px; color:#64748b; margin-top:3px;">${escapeHtml(acc.divisi)}</div>` : ''}
       </td>
       <td>${statusBadge}</td>
-      <td style="text-align:center; white-space:nowrap;">
-        <button type="button" class="btn btn-secondary btn-sm" onclick="openModalAkunPengurus('${acc.id}')" title="Edit Akun & Peran" style="padding:3px 8px; font-size:11px;">
-          ✏️ Edit
-        </button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="kirimResetSandiPengurus('${escapeHtml(acc.email)}')" title="Kirim Email Reset Kata Sandi Firebase" style="padding:3px 8px; font-size:11px;">
-          🔑 Reset Sandi
-        </button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleStatusAkunPengurus('${acc.id}')" title="Ubah Status Aktif/Nonaktif" style="padding:3px 8px; font-size:11px;">
-          ${isAktif ? '⏸️ Nonaktifkan' : '▶️ Aktifkan'}
-        </button>
-        <button type="button" class="btn btn-danger btn-sm" onclick="hapusAkunPengurus('${acc.id}')" title="Hapus Akun Pengurus" style="padding:3px 8px; font-size:11px;">
-          🗑️
-        </button>
+      <td style="text-align:center;">
+        <div style="display:flex; flex-wrap:wrap; gap:4px; justify-content:center;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="openModalAkunPengurus('${acc.id}')" title="Edit Akun & Peran" style="padding:3px 8px; font-size:11px;">
+            ✏️ Edit
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="kirimResetSandiPengurus('${escapeHtml(acc.email)}')" title="Kirim Email Reset Kata Sandi Firebase" style="padding:3px 8px; font-size:11px;">
+            🔑 Reset Sandi
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleStatusAkunPengurus('${acc.id}')" title="Ubah Status Aktif/Nonaktif" style="padding:3px 8px; font-size:11px;">
+            ${isAktif ? '⏸️ Nonaktifkan' : '▶️ Aktifkan'}
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="hapusAkunPengurus('${acc.id}')" title="Hapus Akun Pengurus" style="padding:3px 8px; font-size:11px;">
+            🗑️
+          </button>
+        </div>
       </td>
     `;
     tbody.appendChild(tr);

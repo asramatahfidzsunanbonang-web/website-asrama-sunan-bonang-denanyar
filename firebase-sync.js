@@ -115,6 +115,7 @@ let currentFirebaseUser = null;
 let firebaseAuthReady = false;
 let isFirebaseInitialized = false;
 let isSyncingToCloud = false;
+let isSavingPrivateAuth = false;
 let isApplyingCloudUpdate = false;
 let cloudDebounceTimer = null;
 let latestCloudGaleriMedia = null;
@@ -253,6 +254,31 @@ async function sendFirebasePasswordReset(email) {
   return cloudAuth.sendPasswordResetEmail(String(email || '').trim().toLowerCase());
 }
 
+async function savePrivateAuthConfigNow(pengurusAccounts, rolePermissions, isPinProtected = true) {
+  if (!cloudDb || !isPengurusFirebaseUser()) {
+    return { ok: false, message: 'Belum terhubung sebagai Pengurus di Firebase Auth.' };
+  }
+  isSavingPrivateAuth = true;
+  try {
+    const sanitized = sanitizePengurusAccounts(pengurusAccounts);
+    const payload = {
+      pengurusAccounts: sanitized,
+      isPinProtected: isPinProtected !== false,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    };
+    if (rolePermissions && typeof rolePermissions === 'object') {
+      payload.rolePermissions = rolePermissions;
+    }
+    await cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).set(payload, { merge: true });
+    return { ok: true, count: sanitized.length };
+  } catch (err) {
+    console.warn('Gagal menyimpan auth_config privat:', err);
+    return { ok: false, code: err?.code || 'firestore/error', message: err?.message || 'Gagal menyimpan daftar akun ke Firestore.' };
+  } finally {
+    setTimeout(() => { isSavingPrivateAuth = false; }, 800);
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.sanitizePengurusAccounts = sanitizePengurusAccounts;
   window.getFirebaseAuthUser = getFirebaseAuthUser;
@@ -262,6 +288,7 @@ if (typeof window !== 'undefined') {
   window.registerFirebaseAuthUser = registerFirebaseAuthUser;
   window.updateUstadzPinInFirebase = updateUstadzPinInFirebase;
   window.sendFirebasePasswordReset = sendFirebasePasswordReset;
+  window.savePrivateAuthConfigNow = savePrivateAuthConfigNow;
 }
 
 function stopPrivateCloudListeners() {
@@ -363,6 +390,7 @@ function startPrivateCloudListeners() {
 
   // 1. Daftar akun pengurus & hak akses (Privat)
   unsubPrivateAuth = cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).onSnapshot((doc) => {
+    if (isSyncingToCloud || isSavingPrivateAuth) return;
     if (doc.exists) {
       applyPrivateAuthConfigToLocal(doc.data());
     }
@@ -861,14 +889,13 @@ function applyCloudDataToLocal(cloudData) {
                 incomingData[k] = localSettings[k];
               }
             });
-            if (!Array.isArray(incomingData.pengurusAccounts) || incomingData.pengurusAccounts.length === 0) {
-              if (Array.isArray(localSettings.pengurusAccounts) && localSettings.pengurusAccounts.length > 0) {
-                incomingData.pengurusAccounts = sanitizePengurusAccounts(localSettings.pengurusAccounts);
-              }
-            } else {
+            // Sumber kebenaran pengurusAccounts sekarang adalah sitahfidz_private/auth_config (bukan sitahfidz_data/main)
+            if (Array.isArray(localSettings.pengurusAccounts) && localSettings.pengurusAccounts.length > 0) {
+              incomingData.pengurusAccounts = sanitizePengurusAccounts(localSettings.pengurusAccounts);
+            } else if (Array.isArray(incomingData.pengurusAccounts) && incomingData.pengurusAccounts.length > 0) {
               incomingData.pengurusAccounts = sanitizePengurusAccounts(incomingData.pengurusAccounts);
             }
-            if (!incomingData.rolePermissions && localSettings.rolePermissions) {
+            if (localSettings.rolePermissions && !incomingData.rolePermissions) {
               incomingData.rolePermissions = localSettings.rolePermissions;
             }
             // Migrasi keamanan akun pengurus V2: hapus akun demo lama @sunanbonang.id jika cloud masih versi lama

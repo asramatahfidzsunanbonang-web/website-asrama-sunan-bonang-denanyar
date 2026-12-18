@@ -581,18 +581,21 @@ function initStorage() {
 }
 
 function saveToStorage() {
-  localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(AppState.settings));
-  localStorage.setItem(STORAGE_KEYS.SANTRI, JSON.stringify(AppState.santri));
-  localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(AppState.setoran));
-  localStorage.setItem(STORAGE_KEYS.ABSENSI, JSON.stringify(AppState.absensi));
-  localStorage.setItem(STORAGE_KEYS.USTADZ, JSON.stringify(AppState.ustadz));
-  localStorage.setItem(STORAGE_KEYS.ABSENSI_USTADZ, JSON.stringify(AppState.absensiUstadz));
-  localStorage.setItem(STORAGE_KEYS.UJIAN_SEMESTER, JSON.stringify(AppState.ujianSemester));
-  localStorage.setItem(STORAGE_KEYS.PELANGGARAN, JSON.stringify(AppState.pelanggaran));
-  localStorage.setItem(STORAGE_KEYS.PERIZINAN, JSON.stringify(AppState.perizinan));
-  localStorage.setItem(STORAGE_KEYS.UBUDIYAH_JAMAAH, JSON.stringify(AppState.ubudiyahJamaah));
-  localStorage.setItem(STORAGE_KEYS.UBUDIYAH_EKSKUL, JSON.stringify(AppState.ubudiyahEkskul));
-  localStorage.setItem(STORAGE_KEYS.PSB, JSON.stringify(AppState.psbPendaftar || []));
+  const safeSet = (k, v) => {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (err) { console.warn('[Storage] Gagal simpan ' + k + ':', err); }
+  };
+  safeSet(STORAGE_KEYS.SETTINGS, AppState.settings);
+  safeSet(STORAGE_KEYS.SANTRI, AppState.santri);
+  safeSet(STORAGE_KEYS.SETORAN, AppState.setoran);
+  safeSet(STORAGE_KEYS.ABSENSI, AppState.absensi);
+  safeSet(STORAGE_KEYS.USTADZ, AppState.ustadz);
+  safeSet(STORAGE_KEYS.ABSENSI_USTADZ, AppState.absensiUstadz);
+  safeSet(STORAGE_KEYS.UJIAN_SEMESTER, AppState.ujianSemester);
+  safeSet(STORAGE_KEYS.PELANGGARAN, AppState.pelanggaran);
+  safeSet(STORAGE_KEYS.PERIZINAN, AppState.perizinan);
+  safeSet(STORAGE_KEYS.UBUDIYAH_JAMAAH, AppState.ubudiyahJamaah);
+  safeSet(STORAGE_KEYS.UBUDIYAH_EKSKUL, AppState.ubudiyahEkskul);
+  safeSet(STORAGE_KEYS.PSB, AppState.psbPendaftar || []);
 
   if (typeof pushLocalToCloud === 'function') {
     pushLocalToCloud();
@@ -10526,26 +10529,46 @@ async function simpanAkunPengurus(e) {
   }
 
   saveToStorage();
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  if (typeof savePrivateAuthConfigNow === 'function') {
+    const saveRes = await savePrivateAuthConfigNow(
+      AppState.settings.pengurusAccounts,
+      AppState.settings.rolePermissions,
+      AppState.settings.isPinProtected
+    );
+    if (!saveRes.ok) {
+      showToast(`Peringatan Cloud: ${saveRes.message || 'Gagal sinkron daftar akun ke Firestore.'}`, "warning");
+    }
+  }
   renderPengurusAccountsTable();
   updateQuickLoginAccountsList();
   closeModalAkunPengurus();
 }
 
-function toggleStatusAkunPengurus(accId) {
+async function toggleStatusAkunPengurus(accId) {
   const acc = (AppState.settings.pengurusAccounts || []).find(a => a.id === accId);
   if (!acc) return;
+  if ((acc.email || '').toLowerCase().trim() === PRIMARY_ADMIN_EMAIL && acc.status === 'Aktif') {
+    showToast("Akun Administrator Utama tidak dapat dinonaktifkan demi keamanan sistem!", "error");
+    return;
+  }
   acc.status = acc.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
   saveToStorage();
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  if (typeof savePrivateAuthConfigNow === 'function') {
+    await savePrivateAuthConfigNow(AppState.settings.pengurusAccounts, AppState.settings.rolePermissions, AppState.settings.isPinProtected);
+  }
   renderPengurusAccountsTable();
   updateQuickLoginAccountsList();
   showToast(`Status akun '${acc.nama}' diubah menjadi ${acc.status}`, "info");
 }
 
-function hapusAkunPengurus(accId) {
+async function hapusAkunPengurus(accId) {
   const acc = (AppState.settings.pengurusAccounts || []).find(a => a.id === accId);
   if (!acc) return;
+
+  if ((acc.email || '').toLowerCase().trim() === PRIMARY_ADMIN_EMAIL) {
+    showToast("Akun Administrator Utama (" + PRIMARY_ADMIN_EMAIL + ") dilindungi dan tidak dapat dihapus!", "error");
+    return;
+  }
 
   // Jangan izinkan menghapus jika hanya tersisa 1 admin
   const totalAdmins = (AppState.settings.pengurusAccounts || []).filter(a => a.role === 'ADMIN').length;
@@ -10557,7 +10580,9 @@ function hapusAkunPengurus(accId) {
   if (confirm(`Yakin ingin menghapus akun pengurus '${acc.nama}' (${acc.email})?\n\nAkun ini tidak akan dapat login lagi ke sistem.`)) {
     AppState.settings.pengurusAccounts = AppState.settings.pengurusAccounts.filter(a => a.id !== accId);
     saveToStorage();
-    if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+    if (typeof savePrivateAuthConfigNow === 'function') {
+      await savePrivateAuthConfigNow(AppState.settings.pengurusAccounts, AppState.settings.rolePermissions, AppState.settings.isPinProtected);
+    }
     renderPengurusAccountsTable();
     updateQuickLoginAccountsList();
     showToast("Akun pengurus berhasil dihapus.", "success");

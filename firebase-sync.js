@@ -1,8 +1,25 @@
-// ========================================================
-// SiTahfidz - Sinkronisasi Cloud Multi-Device (Firebase Firestore)
+// =========================================================================
+// SiTahfidz - Sinkronisasi Cloud Multi-Device v2 (Firebase Firestore)
 // Proyek Resmi: website-utama-asrama
-// Koleksi: sitahfidz_data (Dokumen: main)
-// ========================================================
+// Arsitektur Storage v2:
+//   - sitahfidz_meta/schema            : Penanda versi skema (version: 2)
+//   - sitahfidz_v2_config/{doc}        : settings, website, ustadz
+//   - sitahfidz_v2_santri/{chunk_XXX}  : Data santri terpecah per 80 santri
+//   - sitahfidz_v2_setoran/{YYYY-MM}   : Setoran hafalan per bulan
+//   - sitahfidz_v2_absensi/{YYYY-MM}   : Presensi halaqah per bulan
+//   - sitahfidz_v2_absensi_ustadz/{MM} : Presensi asatidz per bulan
+//   - sitahfidz_v2_ujian/{YYYY-MM}     : Ujian semester per bulan
+//   - sitahfidz_v2_pelanggaran/{MM}    : Pelanggaran keamanan per bulan
+//   - sitahfidz_v2_perizinan/{YYYY-MM} : Perizinan santri per bulan
+//   - sitahfidz_v2_ubudiyah_jamaah/{M} : Shalat jamaah per bulan
+//   - sitahfidz_v2_ubudiyah_ekskul/{M} : Ekstrakurikuler per bulan
+//   - sitahfidz_v2_articles/{docId}    : 1 dokumen per artikel (+ foto sampul)
+//   - sitahfidz_v2_gallery/{docId}     : 1 dokumen per foto galeri
+//   - sitahfidz_v2_media/{docId}       : brand, profil, fac_*, brosur_*
+//   - sitahfidz_private/{docId}        : auth_config, psb_data (khusus pengurus)
+//   - psb_submissions/{regNo}          : Pendaftaran PSB online (1 doc/pendaftar)
+// Fallback read-only v1 (sitahfidz_data/*) & migrasi otomatis v1 -> v2
+// =========================================================================
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAdFsegVP0K-HsOf1lX1ZTgHDIf7GMihR4",
@@ -19,39 +36,74 @@ const CLOUD_DOC_ID = 'main';
 const PRIVATE_COLLECTION = 'sitahfidz_private';
 const PRIVATE_AUTH_DOC = 'auth_config';
 const PRIVATE_PSB_DOC = 'psb_data';
+const META_COLLECTION = 'sitahfidz_meta';
+const META_SCHEMA_DOC = 'schema';
 const USTADZ_SHARED_AUTH_EMAIL_SYNC = 'asatidz@sunanbonang.pondok.id';
 const SENSITIVE_SETTING_KEYS = ['pengurusAccounts', 'accessPin', 'pendidikanPin', 'keamananPin', 'ubudiyahPin', 'ustadzPin'];
 
-// ================= PENGELOLAAN ID SANTRI TERHAPUS (TOMBSTONE) =================
-function getDeletedSantriIds() {
-  try {
-    const raw = localStorage.getItem('sitahfidz_deleted_santri_ids');
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
+const V2_COLS = {
+  CONFIG: 'sitahfidz_v2_config',
+  SANTRI: 'sitahfidz_v2_santri',
+  SETORAN: 'sitahfidz_v2_setoran',
+  ABSENSI: 'sitahfidz_v2_absensi',
+  ABSENSI_USTADZ: 'sitahfidz_v2_absensi_ustadz',
+  UJIAN: 'sitahfidz_v2_ujian',
+  PELANGGARAN: 'sitahfidz_v2_pelanggaran',
+  PERIZINAN: 'sitahfidz_v2_perizinan',
+  UBUDIYAH_JAMAAH: 'sitahfidz_v2_ubudiyah_jamaah',
+  UBUDIYAH_EKSKUL: 'sitahfidz_v2_ubudiyah_ekskul',
+  ARTICLES: 'sitahfidz_v2_articles',
+  GALLERY: 'sitahfidz_v2_gallery',
+  MEDIA: 'sitahfidz_v2_media'
+};
 
+const PROFIL_MEDIA_KEYS = [
+  'fotoProfilPesantren',
+  'fotoBinnadzor',
+  'fotoMaqbul',
+  'fotoTahfidz',
+  'fotoPascaTahfidz'
+];
+
+const SANTRI_CHUNK_SIZE = 80;
+
+// ================= TOMBSTONE (ID TERHAPUS PERMANEN) =================
+function getDeletedSantriIds() {
+  try { return JSON.parse(localStorage.getItem('sitahfidz_deleted_santri_ids') || '[]') || []; } catch (e) { return []; }
+}
 function recordDeletedSantriId(id) {
   if (!id) return;
   try {
     const list = getDeletedSantriIds();
-    if (!list.includes(id)) {
-      list.push(id);
-      localStorage.setItem('sitahfidz_deleted_santri_ids', JSON.stringify(list));
-    }
+    if (!list.includes(id)) { list.push(id); localStorage.setItem('sitahfidz_deleted_santri_ids', JSON.stringify(list)); }
   } catch (e) {}
 }
-
 function unrecordDeletedSantriId(id) {
   if (!id) return;
   try {
     const list = getDeletedSantriIds();
     const idx = list.indexOf(id);
-    if (idx !== -1) {
-      list.splice(idx, 1);
-      localStorage.setItem('sitahfidz_deleted_santri_ids', JSON.stringify(list));
-    }
+    if (idx !== -1) { list.splice(idx, 1); localStorage.setItem('sitahfidz_deleted_santri_ids', JSON.stringify(list)); }
+  } catch (e) {}
+}
+function getDeletedArticleIds() {
+  try { return JSON.parse(localStorage.getItem('sitahfidz_deleted_article_ids') || '[]') || []; } catch (e) { return []; }
+}
+function recordDeletedArticleId(id) {
+  if (!id) return;
+  try {
+    const list = getDeletedArticleIds();
+    if (!list.includes(id)) { list.push(id); localStorage.setItem('sitahfidz_deleted_article_ids', JSON.stringify(list)); }
+  } catch (e) {}
+}
+function getDeletedGalleryIds() {
+  try { return JSON.parse(localStorage.getItem('sitahfidz_deleted_gallery_ids') || '[]') || []; } catch (e) { return []; }
+}
+function recordDeletedGalleryId(id) {
+  if (!id) return;
+  try {
+    const list = getDeletedGalleryIds();
+    if (!list.includes(id)) { list.push(id); localStorage.setItem('sitahfidz_deleted_gallery_ids', JSON.stringify(list)); }
   } catch (e) {}
 }
 
@@ -59,56 +111,13 @@ if (typeof window !== 'undefined') {
   window.getDeletedSantriIds = getDeletedSantriIds;
   window.recordDeletedSantriId = recordDeletedSantriId;
   window.unrecordDeletedSantriId = unrecordDeletedSantriId;
-}
-
-// ================= PENGELOLAAN ID ARTIKEL & GALERI TERHAPUS (TOMBSTONE) =================
-function getDeletedArticleIds() {
-  try {
-    const raw = localStorage.getItem('sitahfidz_deleted_article_ids');
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function recordDeletedArticleId(id) {
-  if (!id) return;
-  try {
-    const list = getDeletedArticleIds();
-    if (!list.includes(id)) {
-      list.push(id);
-      localStorage.setItem('sitahfidz_deleted_article_ids', JSON.stringify(list));
-    }
-  } catch (e) {}
-}
-
-function getDeletedGalleryIds() {
-  try {
-    const raw = localStorage.getItem('sitahfidz_deleted_gallery_ids');
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function recordDeletedGalleryId(id) {
-  if (!id) return;
-  try {
-    const list = getDeletedGalleryIds();
-    if (!list.includes(id)) {
-      list.push(id);
-      localStorage.setItem('sitahfidz_deleted_gallery_ids', JSON.stringify(list));
-    }
-  } catch (e) {}
-}
-
-if (typeof window !== 'undefined') {
   window.getDeletedArticleIds = getDeletedArticleIds;
   window.recordDeletedArticleId = recordDeletedArticleId;
   window.getDeletedGalleryIds = getDeletedGalleryIds;
   window.recordDeletedGalleryId = recordDeletedGalleryId;
 }
 
+// ================= STATE INTERNAL CLOUD SYNC =================
 let cloudDb = null;
 let cloudAuth = null;
 let currentFirebaseUser = null;
@@ -117,15 +126,127 @@ let isFirebaseInitialized = false;
 let isSyncingToCloud = false;
 let isSavingPrivateAuth = false;
 let isApplyingCloudUpdate = false;
+let isMigratingToV2 = false;
+let activeSchemaVersion = 0; // 0 = belum diketahui, 1 = legacy v1, 2 = Storage v2
 let cloudDebounceTimer = null;
+let uiRefreshTimer = null;
+let secondaryAuthApp = null;
+
+// Listener unsubscribe handles
+let v1Unsubs = [];
+let v2Unsubs = [];
+let unsubPrivateAuth = null;
+let unsubPrivatePsb = null;
+let unsubPsbSubmissions = null;
+
+// Dirty-hash cache (mencegah tulis ulang dokumen yang tidak berubah -> hemat kuota & anti timpa antar divisi)
+const v2PushedHashes = new Map();
+const v2KnownDocIds = {
+  santri: new Set(),
+  setoran: new Set(),
+  absensi: new Set(),
+  absensiUstadz: new Set(),
+  ujian: new Set(),
+  pelanggaran: new Set(),
+  perizinan: new Set(),
+  ubudiyahJamaah: new Set(),
+  ubudiyahEkskul: new Set(),
+  articles: new Set(),
+  gallery: new Set(),
+  facMedia: new Set(),
+  brosurMedia: new Set()
+};
+
+// Cache media v1 (hanya dipakai saat fallback v1)
 let latestCloudGaleriMedia = null;
 let latestCloudArtikelMedia = null;
 let hasLoadedGaleriMediaSnapshot = false;
 let hasLoadedArtikelMediaSnapshot = false;
-let unsubPrivateAuth = null;
-let unsubPrivatePsb = null;
-let unsubPsbSubmissions = null;
-let secondaryAuthApp = null;
+
+// ================= UTILITAS UMUM =================
+function safeLocalParse(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function safeLocalWrite(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (err) {
+    if (key === 'sitahfidz_settings' && value && typeof value === 'object') {
+      try {
+        const slim = { ...value };
+        ['heroBannerPhoto', 'customBackground', 'fotoPengasuh', 'logoPondok'].forEach(k => {
+          if (typeof slim[k] === 'string' && slim[k].length > 50000) slim[k] = '';
+        });
+        localStorage.setItem(key, JSON.stringify(slim));
+        return true;
+      } catch (e2) {}
+    }
+    return false;
+  }
+}
+
+function fastHashStr(str) {
+  let h = 2166136261;
+  const s = String(str || '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36) + '_' + s.length;
+}
+
+function makeSafeDocId(raw, prefix = 'doc') {
+  const cleaned = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 90);
+  return cleaned || (prefix + '_' + Math.random().toString(36).slice(2, 10));
+}
+
+function getMonthKeyFromItem(item) {
+  if (!item || typeof item !== 'object') return 'other';
+  const candidates = [item.tanggal, item.tgl, item.date, item.tanggalIzin, item.tanggalPulang, item.tanggalMulai, item.createdAt, item.waktu];
+  for (const c of candidates) {
+    if (!c) continue;
+    const m = String(c).match(/^(\d{4})-(\d{2})/);
+    if (m) return `${m[1]}-${m[2]}`;
+  }
+  if (item.tahun && item.bulan) {
+    const b = String(item.bulan).padStart(2, '0');
+    if (/^\d{4}$/.test(String(item.tahun)) && /^\d{2}$/.test(b)) return `${item.tahun}-${b}`;
+  }
+  return 'other';
+}
+
+function detectPageMode() {
+  const path = (typeof window !== 'undefined' && window.location && window.location.pathname)
+    ? window.location.pathname.toLowerCase() : '';
+  if (path.includes('admin')) return 'admin';
+  if (path.includes('ustadz')) return 'ustadz';
+  if (path.includes('wali')) return 'wali';
+  if (typeof AppState !== 'undefined') return 'admin';
+  if (typeof UstadzState !== 'undefined') return 'ustadz';
+  if (typeof initPortalSettings === 'function') return 'wali';
+  return 'public';
+}
+
+function isDummyAbsUstadzRecord(r) {
+  if (!r) return true;
+  if (r.id && (r.id.startsWith('ABSUST-00') || r.id.startsWith('ABSUST-01'))) return true;
+  if (r.ustadzNama && (
+    r.ustadzNama.includes('Muhammad Ridwan') ||
+    r.ustadzNama.includes('Zainal Abidin') ||
+    r.ustadzNama.includes('Miftah Faridl') ||
+    r.ustadzNama.includes('Maryam Ulfah') ||
+    r.ustadzNama.includes('Wildan') ||
+    r.ustadzNama.includes('Nurul Hidayah')
+  )) return true;
+  return false;
+}
 
 function sanitizePengurusAccounts(list) {
   if (!Array.isArray(list)) return [];
@@ -141,6 +262,7 @@ function sanitizePengurusAccounts(list) {
     }));
 }
 
+// ================= FIREBASE AUTHENTICATION HELPERS =================
 function getFirebaseAuthUser() {
   return (cloudAuth && cloudAuth.currentUser) ? cloudAuth.currentUser : currentFirebaseUser;
 }
@@ -154,6 +276,10 @@ function isFirebaseAuthReady() {
   return firebaseAuthReady;
 }
 
+function getStorageSchemaVersion() {
+  return activeSchemaVersion;
+}
+
 async function signInFirebaseEmail(email, password, remember = true) {
   if (!cloudAuth) {
     throw { code: 'auth/unavailable', message: 'Layanan Firebase Authentication belum termuat.' };
@@ -161,9 +287,7 @@ async function signInFirebaseEmail(email, password, remember = true) {
   const persistence = remember
     ? firebase.auth.Auth.Persistence.LOCAL
     : firebase.auth.Auth.Persistence.SESSION;
-  try {
-    await cloudAuth.setPersistence(persistence);
-  } catch (e) {}
+  try { await cloudAuth.setPersistence(persistence); } catch (e) {}
   const cred = await cloudAuth.signInWithEmailAndPassword(String(email || '').trim().toLowerCase(), String(password || ''));
   currentFirebaseUser = cred.user || cloudAuth.currentUser;
   return cred;
@@ -220,7 +344,6 @@ async function updateUstadzPinInFirebase(oldPin, newPin) {
     }
     const secAuth = secondaryAuthApp.auth();
     if (!cleanOld) {
-      // Pembuatan pertama kali jika akun PIN Asatidz belum pernah dibuat
       try {
         await secAuth.createUserWithEmailAndPassword(USTADZ_SHARED_AUTH_EMAIL_SYNC, cleanNew);
         try { await secAuth.signOut(); } catch (e) {}
@@ -248,9 +371,7 @@ async function updateUstadzPinInFirebase(oldPin, newPin) {
 }
 
 async function sendFirebasePasswordReset(email) {
-  if (!cloudAuth) {
-    throw { code: 'auth/unavailable', message: 'Firebase Auth belum siap.' };
-  }
+  if (!cloudAuth) throw { code: 'auth/unavailable', message: 'Firebase Auth belum siap.' };
   return cloudAuth.sendPasswordResetEmail(String(email || '').trim().toLowerCase());
 }
 
@@ -283,6 +404,7 @@ if (typeof window !== 'undefined') {
   window.sanitizePengurusAccounts = sanitizePengurusAccounts;
   window.getFirebaseAuthUser = getFirebaseAuthUser;
   window.isFirebaseAuthReady = isFirebaseAuthReady;
+  window.getStorageSchemaVersion = getStorageSchemaVersion;
   window.signInFirebaseEmail = signInFirebaseEmail;
   window.signOutFirebaseAuth = signOutFirebaseAuth;
   window.registerFirebaseAuthUser = registerFirebaseAuthUser;
@@ -291,6 +413,108 @@ if (typeof window !== 'undefined') {
   window.savePrivateAuthConfigNow = savePrivateAuthConfigNow;
 }
 
+// ================= STATUS BADGE UI =================
+function updateSyncStatusBadge(status, text) {
+  const badge = document.getElementById('cloudSyncBadge');
+  const txt = document.getElementById('syncText');
+  const cardBadge = document.getElementById('cloudStatusBadgeCard');
+  const cardLastSync = document.getElementById('cloudLastSyncText');
+  const verSuffix = activeSchemaVersion === 2 ? ' v2' : '';
+  const displayText = text || ('Cloud Sync' + verSuffix);
+
+  if (txt) txt.textContent = displayText;
+  if (badge) {
+    badge.title = `Status Sinkronisasi Cloud${verSuffix}: ${displayText}`;
+    if (status === 'online') {
+      badge.style.background = '#ecfdf5';
+      badge.style.color = '#047857';
+      badge.style.borderColor = '#bbf7d0';
+    } else if (status === 'syncing') {
+      badge.style.background = '#fffbeb';
+      badge.style.color = '#b45309';
+      badge.style.borderColor = '#fde68a';
+    } else {
+      badge.style.background = '#fef2f2';
+      badge.style.color = '#b91c1c';
+      badge.style.borderColor = '#fca5a5';
+    }
+  }
+  if (cardBadge) {
+    if (status === 'online') {
+      cardBadge.style.background = '#ecfdf5';
+      cardBadge.style.color = '#047857';
+      cardBadge.innerHTML = activeSchemaVersion === 2
+        ? '🟢 Tersinkron Cloud v2 (Modular)'
+        : '🟢 Terhubung ke Cloud (v1)';
+    } else if (status === 'syncing') {
+      cardBadge.style.background = '#fffbeb';
+      cardBadge.style.color = '#b45309';
+      cardBadge.innerHTML = '🟡 Menyinkronkan...';
+    } else {
+      cardBadge.style.background = '#fef2f2';
+      cardBadge.style.color = '#b91c1c';
+      cardBadge.innerHTML = '🔴 Belum Terhubung (Offline)';
+    }
+  }
+  if (cardLastSync && status === 'online') {
+    const modeLabel = activeSchemaVersion === 2 ? 'Storage v2 aktif (anti-limit 1 MB & anti-timpa)' : 'Storage v1 aktif';
+    cardLastSync.textContent = `${modeLabel} • Terakhir sinkron pukul ${new Date().toLocaleTimeString('id-ID')}`;
+  }
+}
+
+// ================= REFRESH UI AMAN (DEBOUNCED) =================
+function schedulePageUIRefresh() {
+  clearTimeout(uiRefreshTimer);
+  uiRefreshTimer = setTimeout(() => {
+    try {
+      const isUserTyping = document.activeElement &&
+        (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
+      const hasOpenModal = Array.from(document.querySelectorAll('.modal-overlay.active')).some(el => el.id !== 'pinLockOverlay');
+      const hasPendingDraft = (typeof window.hasPendingAbsensiDraft === 'function') && window.hasPendingAbsensiDraft();
+      const prevScrollY = window.scrollY;
+
+      if (typeof AppState !== 'undefined') {
+        const latestSet = safeLocalParse('sitahfidz_settings', null);
+        if (latestSet) AppState.settings = { ...(AppState.settings || {}), ...latestSet };
+      }
+
+      if (typeof initStorage === 'function' && typeof renderAll === 'function' && typeof AppState !== 'undefined' && !isUserTyping && !hasOpenModal && !hasPendingDraft) {
+        initStorage();
+        renderAll();
+        if (typeof initHeader === 'function') initHeader();
+        window.scrollTo(0, prevScrollY);
+      }
+
+      if (typeof initUstadzStorage === 'function' && typeof renderUstadzAll === 'function' && !isUserTyping && !hasPendingDraft) {
+        initUstadzStorage();
+        renderUstadzAll();
+        window.scrollTo(0, prevScrollY);
+      }
+
+      if (typeof initPortalSettings === 'function' && typeof cariDataSantriWali === 'function' && !isUserTyping) {
+        initPortalSettings();
+        cariDataSantriWali();
+      }
+
+      if (typeof WebState !== 'undefined') {
+        if (typeof initStorage === 'function') initStorage();
+        if (typeof initPondokIdentity === 'function') initPondokIdentity();
+        if (typeof renderDynamicWebContent === 'function') renderDynamicWebContent();
+        if (typeof renderFormalSchools === 'function') renderFormalSchools();
+        if (typeof renderEkstrakurikuler === 'function') renderEkstrakurikuler();
+        if (typeof renderWebsitePembayaran === 'function') renderWebsitePembayaran();
+        if (typeof renderArticles === 'function') renderArticles();
+        if (typeof renderWebsitePhotoSlider === 'function') renderWebsitePhotoSlider();
+        if (typeof renderGallery === 'function') renderGallery();
+        if (typeof updateHeroStats === 'function') updateHeroStats();
+      }
+    } catch (e) {
+      console.warn('[CloudSync] UI refresh notice:', e);
+    }
+  }, 120);
+}
+
+// ================= LISTENER DATA PRIVAT (PENGURUS) =================
 function stopPrivateCloudListeners() {
   if (typeof unsubPrivateAuth === 'function') { try { unsubPrivateAuth(); } catch (e) {} unsubPrivateAuth = null; }
   if (typeof unsubPrivatePsb === 'function') { try { unsubPrivatePsb(); } catch (e) {} unsubPrivatePsb = null; }
@@ -300,8 +524,7 @@ function stopPrivateCloudListeners() {
 function applyPrivateAuthConfigToLocal(authData) {
   if (!authData || typeof authData !== 'object') return;
   try {
-    const raw = localStorage.getItem('sitahfidz_settings');
-    const localSettings = raw ? JSON.parse(raw) : {};
+    const localSettings = safeLocalParse('sitahfidz_settings', {});
     let changed = false;
     if (Array.isArray(authData.pengurusAccounts) && authData.pengurusAccounts.length > 0) {
       const sanitized = sanitizePengurusAccounts(authData.pengurusAccounts);
@@ -320,22 +543,10 @@ function applyPrivateAuthConfigToLocal(authData) {
       localSettings.isPinProtected = authData.isPinProtected;
     }
     localSettings.pengurusAuthV2Migrated = true;
-    try {
-      localStorage.setItem('sitahfidz_settings', JSON.stringify(localSettings));
-    } catch (quotaErr) {
-      try {
-        const slim = { ...localSettings };
-        ['heroBannerPhoto', 'customBackground', 'fotoPengasuh', 'logoPondok'].forEach(k => {
-          if (typeof slim[k] === 'string' && slim[k].length > 50000) slim[k] = '';
-        });
-        localStorage.setItem('sitahfidz_settings', JSON.stringify(slim));
-      } catch (e2) {}
-    }
+    safeLocalWrite('sitahfidz_settings', localSettings);
     if (typeof AppState !== 'undefined') {
       AppState.settings = { ...(AppState.settings || {}), ...localSettings };
-      if (changed && typeof renderPengurusAccountsTable === 'function') {
-        renderPengurusAccountsTable();
-      }
+      if (changed && typeof renderPengurusAccountsTable === 'function') renderPengurusAccountsTable();
     }
   } catch (e) {
     console.warn('Error menerapkan auth_config privat:', e);
@@ -345,8 +556,7 @@ function applyPrivateAuthConfigToLocal(authData) {
 function mergePsbIntoLocal(incomingItems, replaceBase = false) {
   if (!Array.isArray(incomingItems)) return;
   try {
-    const raw = localStorage.getItem('psb_pendaftar_list');
-    const existing = raw ? JSON.parse(raw) : [];
+    const existing = safeLocalParse('psb_pendaftar_list', []);
     const baseList = Array.isArray(existing) ? existing : [];
     const byKey = new Map();
 
@@ -379,14 +589,13 @@ function mergePsbIntoLocal(incomingItems, replaceBase = false) {
     });
 
     const merged = Array.from(byKey.values());
+    const oldRaw = localStorage.getItem('psb_pendaftar_list');
     const mergedRaw = JSON.stringify(merged);
-    if (raw !== mergedRaw) {
-      localStorage.setItem('psb_pendaftar_list', mergedRaw);
+    if (oldRaw !== mergedRaw) {
+      safeLocalWrite('psb_pendaftar_list', merged);
       if (typeof AppState !== 'undefined') {
         AppState.psbPendaftar = merged;
-        if (typeof renderPsbTable === 'function') {
-          try { renderPsbTable(); } catch (e) {}
-        }
+        if (typeof renderPsbTable === 'function') { try { renderPsbTable(); } catch (e) {} }
       }
     }
   } catch (e) {
@@ -398,423 +607,449 @@ function startPrivateCloudListeners() {
   if (!cloudDb || !isPengurusFirebaseUser()) return;
   stopPrivateCloudListeners();
 
-  // 1. Daftar akun pengurus & hak akses (Privat)
   unsubPrivateAuth = cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).onSnapshot((doc) => {
     if (isSyncingToCloud || isSavingPrivateAuth) return;
-    if (doc.exists) {
-      applyPrivateAuthConfigToLocal(doc.data());
-    }
+    if (doc.exists) applyPrivateAuthConfigToLocal(doc.data());
   }, (err) => {
     console.warn('Firestore private auth_config notice:', err?.code || err);
   });
 
-  // 2. Daftar pendaftar PSB terkelola (Privat)
   unsubPrivatePsb = cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_PSB_DOC).onSnapshot((doc) => {
     if (isSyncingToCloud) return;
     if (doc.exists) {
       const d = doc.data();
-      if (d && Array.isArray(d.psbPendaftar)) {
-        mergePsbIntoLocal(d.psbPendaftar, true);
-      }
+      if (d && Array.isArray(d.psbPendaftar)) mergePsbIntoLocal(d.psbPendaftar, true);
     }
   }, (err) => {
     console.warn('Firestore private psb_data notice:', err?.code || err);
   });
 
-  // 3. Pendaftaran PSB online baru dari pengunjung website (psb_submissions)
   unsubPsbSubmissions = cloudDb.collection('psb_submissions').onSnapshot((snap) => {
     const items = [];
     snap.forEach(doc => {
       const d = doc.data();
-      if (d && (d.noRegistrasi || doc.id)) {
-        items.push({ ...d, noRegistrasi: d.noRegistrasi || doc.id });
-      }
+      if (d && (d.noRegistrasi || doc.id)) items.push({ ...d, noRegistrasi: d.noRegistrasi || doc.id });
     });
-    if (items.length > 0) {
-      mergePsbIntoLocal(items, false);
-    }
+    if (items.length > 0) mergePsbIntoLocal(items, false);
   }, (err) => {
     console.warn('Firestore psb_submissions listener notice:', err?.code || err);
   });
 }
 
-function initFirebaseSync() {
-  if (typeof firebase === 'undefined') {
-    updateSyncStatusBadge('offline', 'Firebase Offline');
-    return;
-  }
-
-  try {
-    if (!firebase.apps || !firebase.apps.length) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-    }
-    cloudDb = firebase.firestore();
-    cloudAuth = (typeof firebase.auth === 'function') ? firebase.auth() : null;
-    isFirebaseInitialized = true;
-    updateSyncStatusBadge('syncing', 'Menghubungkan Cloud...');
-
-    // Pantau status login Firebase Authentication
-    if (cloudAuth) {
-      cloudAuth.onAuthStateChanged((user) => {
-        currentFirebaseUser = user || null;
-        firebaseAuthReady = true;
-        if (user) {
-          startPrivateCloudListeners();
-        } else {
-          stopPrivateCloudListeners();
-        }
-        if (typeof window.onFirebaseAuthUserChanged === 'function') {
-          try { window.onFirebaseAuthUserChanged(user || null); } catch (e) {}
-        }
-      });
-    } else {
-      firebaseAuthReady = true;
-    }
-
-    // Real-Time Listener (Multi-Device Auto Sync)
-    cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).onSnapshot((doc) => {
-      if (isSyncingToCloud) return;
-
-      if (doc.exists) {
-        const cloudData = doc.data();
-        applyCloudDataToLocal(cloudData);
-        updateSyncStatusBadge('online', 'Tersinkron Cloud');
-      } else if (getFirebaseAuthUser()) {
-        // Dokumen pertama kali dibuat: unggah data lokal awal ke Cloud (hanya jika sudah login Firebase Auth)
-        console.log('Dokumen sitahfidz_data/main belum ada di Cloud, inisialisasi unggah data awal...');
-        pushLocalToCloud(true);
-      } else {
-        updateSyncStatusBadge('online', 'Terhubung Cloud');
-      }
-    }, (error) => {
-      console.warn('Firestore snapshot notice:', error);
-      updateSyncStatusBadge('offline', 'Koneksi Cloud Terputus');
-    });
-
-    // Real-Time Listener untuk Media (Foto/Logo Pondok Terpisah)
-    cloudDb.collection(CLOUD_COLLECTION).doc('media').onSnapshot((doc) => {
-      if (doc.exists) {
-        applyMediaToLocal(doc.data());
-      }
-    }, (error) => {
-      console.warn('Firestore media snapshot notice:', error);
-    });
-
-    // Real-Time Listener untuk Foto Profil Pesantren
-    cloudDb.collection(CLOUD_COLLECTION).doc('media_profil').onSnapshot((doc) => {
-      if (doc.exists) {
-        applyProfilMediaToLocal(doc.data());
-      }
-    }, (error) => {
-      console.warn('Firestore media_profil snapshot notice:', error);
-    });
-
-    // Real-Time Listener untuk Media Fasilitas
-    cloudDb.collection(CLOUD_COLLECTION).doc('media_fasilitas').onSnapshot((doc) => {
-      if (doc.exists) {
-        applyFasilitasMediaToLocal(doc.data());
-      }
-    }, (error) => {
-      console.warn('Firestore media_fasilitas snapshot notice:', error);
-    });
-
-    // Real-Time Listener untuk Brosur Sekolah Formal
-    cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah').onSnapshot((doc) => {
-      if (doc.exists) {
-        applyBrosurSekolahToLocal(doc.data());
-      }
-    }, (error) => {
-      console.warn('Firestore brosur_sekolah snapshot notice:', error);
-    });
-
-    // Real-Time Listener untuk Media Foto Galeri (Terpisah agar dokumen main tetap ringan)
-    cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').onSnapshot((doc) => {
-      hasLoadedGaleriMediaSnapshot = true;
-      if (doc.exists) {
-        applyGaleriMediaToLocal(doc.data());
-      }
-    }, (error) => {
-      console.warn('Firestore media_galeri snapshot notice:', error);
-    });
-
-    // Real-Time Listener untuk Media Foto Sampul Artikel (Terpisah agar dokumen main tetap ringan)
-    cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').onSnapshot((doc) => {
-      hasLoadedArtikelMediaSnapshot = true;
-      if (doc.exists) {
-        applyArtikelMediaToLocal(doc.data());
-      }
-    }, (error) => {
-      console.warn('Firestore media_artikel snapshot notice:', error);
-    });
-  } catch (err) {
-    console.error('Firebase init error:', err);
-    updateSyncStatusBadge('offline', 'Gagal Inisialisasi Cloud');
-  }
+// ================= STOP LISTENERS =================
+function stopV1Listeners() {
+  v1Unsubs.forEach(fn => { try { fn(); } catch (e) {} });
+  v1Unsubs = [];
 }
 
-function updateSyncStatusBadge(status, text) {
-  const badge = document.getElementById('cloudSyncBadge');
-  const txt = document.getElementById('syncText');
-  const cardBadge = document.getElementById('cloudStatusBadgeCard');
-  const cardLastSync = document.getElementById('cloudLastSyncText');
-
-  if (txt) {
-    txt.textContent = text || 'Cloud Sync';
-  }
-
-  if (badge) {
-    badge.title = `Status Sinkronisasi Cloud: ${text || status}`;
-    if (status === 'online') {
-      badge.style.background = '#ecfdf5';
-      badge.style.color = '#047857';
-      badge.style.borderColor = '#bbf7d0';
-    } else if (status === 'syncing') {
-      badge.style.background = '#fffbeb';
-      badge.style.color = '#b45309';
-      badge.style.borderColor = '#fde68a';
-    } else {
-      badge.style.background = '#fef2f2';
-      badge.style.color = '#b91c1c';
-      badge.style.borderColor = '#fca5a5';
-    }
-  }
-
-  if (cardBadge) {
-    if (status === 'online') {
-      cardBadge.style.background = '#ecfdf5';
-      cardBadge.style.color = '#047857';
-      cardBadge.innerHTML = '🟢 Terhubung ke Cloud (Online)';
-    } else if (status === 'syncing') {
-      cardBadge.style.background = '#fffbeb';
-      cardBadge.style.color = '#b45309';
-      cardBadge.innerHTML = '🟡 Menyinkronkan...';
-    } else {
-      cardBadge.style.background = '#fef2f2';
-      cardBadge.style.color = '#b91c1c';
-      cardBadge.innerHTML = '🔴 Belum Terhubung (Offline)';
-    }
-  }
-
-  if (cardLastSync && status === 'online') {
-    cardLastSync.textContent = `Sinkronisasi aktif: Terakhir terhubung pukul ${new Date().toLocaleTimeString('id-ID')}`;
-  }
+function stopV2Listeners() {
+  v2Unsubs.forEach(fn => { try { fn(); } catch (e) {} });
+  v2Unsubs = [];
 }
 
-const PROFIL_MEDIA_KEYS = [
-  'fotoProfilPesantren',
-  'fotoBinnadzor',
-  'fotoMaqbul',
-  'fotoTahfidz',
-  'fotoPascaTahfidz'
-];
-
+// ================= APPLY MEDIA HELPERS (V1 & V2) =================
 function applyMediaToLocal(media) {
   if (!media) return;
   try {
-    const sRaw = localStorage.getItem('sitahfidz_settings');
-    const s = sRaw ? JSON.parse(sRaw) : {};
+    const s = safeLocalParse('sitahfidz_settings', {});
     let sChanged = false;
     ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
-      if (media[k] && s[k] !== media[k]) {
-        s[k] = media[k];
-        sChanged = true;
-      }
+      if (media[k] && s[k] !== media[k]) { s[k] = media[k]; sChanged = true; }
     });
-    if (sChanged) localStorage.setItem('sitahfidz_settings', JSON.stringify(s));
-
-    const wcRaw = localStorage.getItem('sitahfidz_website_content');
-    const wc = wcRaw ? JSON.parse(wcRaw) : {};
-    let wcChanged = false;
-    PROFIL_MEDIA_KEYS.forEach(k => {
-      if (media[k] && wc[k] !== media[k]) {
-        wc[k] = media[k];
-        wcChanged = true;
-      }
-    });
-    if (wcChanged) {
-      localStorage.setItem('sitahfidz_website_content', JSON.stringify(wc));
+    if (sChanged) safeLocalWrite('sitahfidz_settings', s);
+    if (typeof AppState !== 'undefined' && AppState.settings) {
+      ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => { if (media[k]) AppState.settings[k] = media[k]; });
     }
-  } catch (e) {
-    console.warn('Error applying media to local:', e);
-  }
+    if (typeof WebState !== 'undefined' && WebState.settings) {
+      ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => { if (media[k]) WebState.settings[k] = media[k]; });
+    }
+    if (sChanged) {
+      if (typeof renderHeaderLogo === 'function') renderHeaderLogo();
+      if (typeof renderPengaturanLogoPreview === 'function') renderPengaturanLogoPreview();
+      if (typeof renderPengaturanHeroBannerPreview === 'function') renderPengaturanHeroBannerPreview();
+      if (typeof renderPengaturanFotoPengasuhPreview === 'function') renderPengaturanFotoPengasuhPreview();
+      if (typeof initPondokIdentity === 'function') initPondokIdentity();
+      if (typeof initUstadzHeader === 'function') initUstadzHeader();
+      if (typeof initPortalSettings === 'function') initPortalSettings();
+    }
+  } catch (e) {}
 }
 
 function applyProfilMediaToLocal(media) {
   if (!media) return;
   try {
-    const wcRaw = localStorage.getItem('sitahfidz_website_content');
-    const wc = wcRaw ? JSON.parse(wcRaw) : {};
+    const wc = safeLocalParse('sitahfidz_website_content', {});
     let changed = false;
     PROFIL_MEDIA_KEYS.forEach(k => {
-      if (media[k] !== undefined && wc[k] !== media[k]) {
-        wc[k] = media[k];
-        changed = true;
-      }
+      if (media[k] !== undefined && wc[k] !== media[k]) { wc[k] = media[k]; changed = true; }
     });
     if (changed) {
-      localStorage.setItem('sitahfidz_website_content', JSON.stringify(wc));
+      safeLocalWrite('sitahfidz_website_content', wc);
+      if (typeof loadAdminWebsiteSettings === 'function') loadAdminWebsiteSettings();
       if (typeof renderDynamicWebContent === 'function') renderDynamicWebContent();
-      if (typeof renderWebContentForm === 'function' && typeof AppState !== 'undefined' && AppState.currentTab === 'website') {
-        renderWebContentForm();
-      }
     }
-  } catch (e) {
-    console.warn('Error applying profil media to local:', e);
-  }
+  } catch (e) {}
 }
 
 function applyFasilitasMediaToLocal(data) {
   if (!data || !Array.isArray(data.fasilitasMedia)) return;
   try {
-    const raw = localStorage.getItem('sitahfidz_web_facilities');
-    let facilities = raw ? JSON.parse(raw) : [];
+    let facilities = safeLocalParse('sitahfidz_web_facilities', []);
     if (!Array.isArray(facilities) || facilities.length === 0) {
-      if (typeof DEFAULT_WEB_FACILITIES !== 'undefined') {
-        facilities = JSON.parse(JSON.stringify(DEFAULT_WEB_FACILITIES));
-      } else {
-        return;
-      }
+      if (typeof DEFAULT_WEB_FACILITIES !== 'undefined') facilities = JSON.parse(JSON.stringify(DEFAULT_WEB_FACILITIES));
+      else return;
     }
-
     let changed = false;
     data.fasilitasMedia.forEach((m) => {
       if (!m) return;
       const fac = facilities.find((f, idx) => (m.id && f.id === m.id) || (m.title && f.title === m.title) || idx === m.index);
-      if (fac) {
-        if (m.image !== undefined && fac.image !== m.image) {
-          fac.image = m.image;
-          changed = true;
-        }
-      }
+      if (fac && m.image !== undefined && fac.image !== m.image) { fac.image = m.image; changed = true; }
     });
-
     if (changed) {
-      localStorage.setItem('sitahfidz_web_facilities', JSON.stringify(facilities));
+      safeLocalWrite('sitahfidz_web_facilities', facilities);
       if (typeof renderWebFacilitiesAdmin === 'function') renderWebFacilitiesAdmin();
       if (typeof renderWebsiteFacilities === 'function') renderWebsiteFacilities();
       if (typeof renderDynamicWebContent === 'function') renderDynamicWebContent();
     }
-  } catch (e) {
-    console.warn('Error applying fasilitas media to local:', e);
-  }
+  } catch (e) {}
 }
 
 function applyBrosurSekolahToLocal(data) {
   if (!data || !Array.isArray(data.brosurList)) return;
   try {
-    const raw = localStorage.getItem('sitahfidz_sekolah_formal');
-    let schools = raw ? JSON.parse(raw) : [];
+    let schools = safeLocalParse('sitahfidz_sekolah_formal', []);
     if (!Array.isArray(schools) || schools.length === 0) {
-      if (typeof DEFAULT_FORMAL_SCHOOLS !== 'undefined') {
-        schools = JSON.parse(JSON.stringify(DEFAULT_FORMAL_SCHOOLS));
-      } else {
-        return;
-      }
+      if (typeof DEFAULT_FORMAL_SCHOOLS !== 'undefined') schools = JSON.parse(JSON.stringify(DEFAULT_FORMAL_SCHOOLS));
+      else return;
     }
-
     let changed = false;
     data.brosurList.forEach((b) => {
       if (!b) return;
       const sch = schools.find((s, idx) => (b.id && s.id === b.id) || (b.name && s.name === b.name) || idx === b.index);
-      if (sch) {
-        if (b.brosurImage !== undefined && sch.brosurImage !== b.brosurImage) {
-          sch.brosurImage = b.brosurImage;
-          changed = true;
-        }
-      }
+      if (sch && b.brosurImage !== undefined && sch.brosurImage !== b.brosurImage) { sch.brosurImage = b.brosurImage; changed = true; }
     });
-
     if (changed) {
-      localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
+      safeLocalWrite('sitahfidz_sekolah_formal', schools);
       if (typeof renderAdminFormalSchools === 'function') renderAdminFormalSchools();
       if (typeof renderFormalSchools === 'function') renderFormalSchools();
     }
-  } catch (e) {
-    console.warn('Error applying brosur sekolah to local:', e);
-  }
+  } catch (e) {}
 }
 
 function applyGaleriMediaToLocal(data) {
   if (!data || !Array.isArray(data.galleryMedia)) return;
   latestCloudGaleriMedia = data.galleryMedia;
   try {
-    const raw = localStorage.getItem('pondok_gallery_data');
-    let gallery = raw ? JSON.parse(raw) : [];
+    const gallery = safeLocalParse('pondok_gallery_data', []);
     if (!Array.isArray(gallery) || gallery.length === 0) return;
-
     let changed = false;
     data.galleryMedia.forEach((m) => {
       if (!m || !m.image) return;
       const item = gallery.find((g, idx) => (m.id && g && g.id === m.id) || (m.title && g && g.title === m.title) || idx === m.index);
-      if (item && item.image !== m.image) {
-        item.image = m.image;
-        changed = true;
-      }
+      if (item && item.image !== m.image) { item.image = m.image; changed = true; }
     });
-
     if (changed) {
-      localStorage.setItem('pondok_gallery_data', JSON.stringify(gallery));
+      safeLocalWrite('pondok_gallery_data', gallery);
       if (typeof WebState !== 'undefined') WebState.gallery = gallery;
       if (typeof renderAdminGalleryGrid === 'function') renderAdminGalleryGrid();
       if (typeof renderWebsitePhotoSlider === 'function') renderWebsitePhotoSlider();
       if (typeof renderGallery === 'function') renderGallery();
     }
-  } catch (e) {
-    console.warn('Error applying galeri media to local:', e);
-  }
+  } catch (e) {}
 }
 
 function applyArtikelMediaToLocal(data) {
   if (!data || !Array.isArray(data.articleMedia)) return;
   latestCloudArtikelMedia = data.articleMedia;
   try {
-    const raw = localStorage.getItem('pondok_articles_data');
-    let articles = raw ? JSON.parse(raw) : [];
+    const articles = safeLocalParse('pondok_articles_data', []);
     if (!Array.isArray(articles) || articles.length === 0) return;
-
     let changed = false;
     data.articleMedia.forEach((m) => {
       if (!m || !m.image) return;
       const item = articles.find((a, idx) => (m.id && a && a.id === m.id) || (m.title && a && a.title === m.title) || idx === m.index);
-      if (item && item.image !== m.image) {
-        item.image = m.image;
-        changed = true;
-      }
+      if (item && item.image !== m.image) { item.image = m.image; changed = true; }
     });
-
     if (changed) {
-      localStorage.setItem('pondok_articles_data', JSON.stringify(articles));
+      safeLocalWrite('pondok_articles_data', articles);
       if (typeof WebState !== 'undefined') WebState.articles = articles;
       if (typeof renderWebArticlesTable === 'function') renderWebArticlesTable();
       if (typeof renderArticles === 'function') renderArticles();
     }
-  } catch (e) {
-    console.warn('Error applying artikel media to local:', e);
+  } catch (e) {}
+}
+
+// ================= APPLY STORAGE V2 SNAPSHOTS =================
+function startV2Listeners() {
+  if (!cloudDb) return;
+  stopV1Listeners();
+  stopV2Listeners();
+  activeSchemaVersion = 2;
+
+  const pageMode = detectPageMode();
+  updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
+
+  // Helper: pasang listener koleksi ber-shard (chunk/bulanan -> digabung menjadi 1 array lokal)
+  const watchShardedArray = (colName, localKey, knownSetKey, postFilter = null) => {
+    const unsub = cloudDb.collection(colName).onSnapshot((snap) => {
+      if (isSyncingToCloud) return;
+      const allItems = [];
+      const docIds = new Set();
+      const sortedDocs = [];
+      snap.forEach(doc => { docIds.add(doc.id); sortedDocs.push({ id: doc.id, data: doc.data() }); });
+      sortedDocs.sort((a, b) => a.id.localeCompare(b.id));
+      sortedDocs.forEach(entry => {
+        if (entry.data && Array.isArray(entry.data.items)) {
+          entry.data.items.forEach(it => { if (it) allItems.push(it); });
+          const seedObj = colName === V2_COLS.SANTRI
+            ? { chunkIndex: entry.data.chunkIndex ?? 0, items: entry.data.items }
+            : { month: entry.id, items: entry.data.items };
+          v2PushedHashes.set(`${colName}/${entry.id}`, fastHashStr(JSON.stringify(seedObj)));
+        }
+      });
+      v2KnownDocIds[knownSetKey] = docIds;
+
+      const finalItems = postFilter ? postFilter(allItems) : allItems;
+      const prevRaw = localStorage.getItem(localKey);
+      const nextRaw = JSON.stringify(finalItems);
+      if (prevRaw !== nextRaw) {
+        safeLocalWrite(localKey, finalItems);
+        schedulePageUIRefresh();
+      }
+      updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
+    }, (err) => {
+      console.warn(`[CloudSync v2] Listener ${colName} notice:`, err?.code || err);
+    });
+    v2Unsubs.push(unsub);
+  };
+
+  // 1. Config (settings, website, ustadz) — dibutuhkan semua halaman
+  v2Unsubs.push(
+    cloudDb.collection(V2_COLS.CONFIG).onSnapshot((snap) => {
+      if (isSyncingToCloud) return;
+      let changed = false;
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (!d) return;
+        if (doc.id === 'settings' && d.settings && typeof d.settings === 'object') {
+          const localSet = safeLocalParse('sitahfidz_settings', {});
+          const merged = { ...localSet, ...d.settings };
+          ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
+            if (!merged[k] && localSet[k]) merged[k] = localSet[k];
+          });
+          if (Array.isArray(localSet.pengurusAccounts) && localSet.pengurusAccounts.length > 0) {
+            merged.pengurusAccounts = sanitizePengurusAccounts(localSet.pengurusAccounts);
+          }
+          if (localSet.rolePermissions && !merged.rolePermissions) {
+            merged.rolePermissions = localSet.rolePermissions;
+          }
+          if (JSON.stringify(localSet) !== JSON.stringify(merged)) {
+            safeLocalWrite('sitahfidz_settings', merged);
+            changed = true;
+          }
+        } else if (doc.id === 'website') {
+          if (d.websiteContent && typeof d.websiteContent === 'object') {
+            const localWc = safeLocalParse('sitahfidz_website_content', {});
+            const mergedWc = { ...d.websiteContent };
+            PROFIL_MEDIA_KEYS.forEach(k => { if (!mergedWc[k] && localWc[k]) mergedWc[k] = localWc[k]; });
+            if (JSON.stringify(localWc) !== JSON.stringify(mergedWc)) {
+              safeLocalWrite('sitahfidz_website_content', mergedWc);
+              changed = true;
+            }
+          }
+          if (Array.isArray(d.webFacilities)) {
+            const localFac = safeLocalParse('sitahfidz_web_facilities', []);
+            const mergedFac = d.webFacilities.map((f, idx) => {
+              const lf = localFac.find((x, i) => (x && f.id && x.id === f.id) || (x && f.title && x.title === f.title) || i === idx);
+              return { ...f, image: f.image || (lf && lf.image) || '' };
+            });
+            if (JSON.stringify(localFac) !== JSON.stringify(mergedFac)) {
+              safeLocalWrite('sitahfidz_web_facilities', mergedFac);
+              changed = true;
+            }
+          }
+          if (Array.isArray(d.sekolahFormal)) {
+            const localSch = safeLocalParse('sitahfidz_sekolah_formal', []);
+            const mergedSch = d.sekolahFormal.map((s, idx) => {
+              const ls = localSch.find((x, i) => (x && s.id && x.id === s.id) || (x && s.name && x.name === s.name) || i === idx);
+              return { ...s, image: '', brosurImage: s.brosurImage || (ls && ls.brosurImage) || '' };
+            });
+            if (JSON.stringify(localSch) !== JSON.stringify(mergedSch)) {
+              safeLocalWrite('sitahfidz_sekolah_formal', mergedSch);
+              changed = true;
+            }
+          }
+          if (Array.isArray(d.ekstrakurikuler)) {
+            if (localStorage.getItem('sitahfidz_ekstrakurikuler') !== JSON.stringify(d.ekstrakurikuler)) {
+              safeLocalWrite('sitahfidz_ekstrakurikuler', d.ekstrakurikuler);
+              changed = true;
+            }
+          }
+          if (Array.isArray(d.biaya)) {
+            if (localStorage.getItem('sitahfidz_web_biaya') !== JSON.stringify(d.biaya)) {
+              safeLocalWrite('sitahfidz_web_biaya', d.biaya);
+              changed = true;
+            }
+          }
+          if (Array.isArray(d.rekening)) {
+            if (localStorage.getItem('sitahfidz_web_rekening') !== JSON.stringify(d.rekening)) {
+              safeLocalWrite('sitahfidz_web_rekening', d.rekening);
+              changed = true;
+            }
+          }
+        } else if (doc.id === 'ustadz') {
+          if (Array.isArray(d.ustadz)) {
+            if (localStorage.getItem('sitahfidz_ustadz') !== JSON.stringify(d.ustadz)) {
+              safeLocalWrite('sitahfidz_ustadz', d.ustadz);
+              changed = true;
+            }
+          }
+          if (Array.isArray(d.deletedSantriIds)) {
+            const merged = Array.from(new Set([...getDeletedSantriIds(), ...d.deletedSantriIds]));
+            safeLocalWrite('sitahfidz_deleted_santri_ids', merged);
+          }
+          if (Array.isArray(d.deletedArticleIds)) {
+            const merged = Array.from(new Set([...getDeletedArticleIds(), ...d.deletedArticleIds]));
+            safeLocalWrite('sitahfidz_deleted_article_ids', merged);
+          }
+          if (Array.isArray(d.deletedGalleryIds)) {
+            const merged = Array.from(new Set([...getDeletedGalleryIds(), ...d.deletedGalleryIds]));
+            safeLocalWrite('sitahfidz_deleted_gallery_ids', merged);
+          }
+        }
+      });
+      if (changed) schedulePageUIRefresh();
+      updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
+    }, (err) => {
+      console.warn('[CloudSync v2] Config listener notice:', err?.code || err);
+    })
+  );
+
+  // 2. Media v2 (brand, profil, fac_*, brosur_*)
+  if (pageMode === 'admin' || pageMode === 'public') {
+    v2Unsubs.push(
+      cloudDb.collection(V2_COLS.MEDIA).onSnapshot((snap) => {
+        if (isSyncingToCloud) return;
+        const facList = [];
+        const brosurList = [];
+        const facIds = new Set();
+        const brosurIds = new Set();
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (!d) return;
+          if (doc.id === 'brand') applyMediaToLocal(d);
+          else if (doc.id === 'profil') applyProfilMediaToLocal(d);
+          else if (doc.id.startsWith('fac_')) { facIds.add(doc.id); facList.push(d); }
+          else if (doc.id.startsWith('brosur_')) { brosurIds.add(doc.id); brosurList.push(d); }
+        });
+        v2KnownDocIds.facMedia = facIds;
+        v2KnownDocIds.brosurMedia = brosurIds;
+        if (facList.length > 0) applyFasilitasMediaToLocal({ fasilitasMedia: facList });
+        if (brosurList.length > 0) applyBrosurSekolahToLocal({ brosurList });
+      }, (err) => {
+        console.warn('[CloudSync v2] Media listener notice:', err?.code || err);
+      })
+    );
+  } else {
+    // Ustadz & Portal Wali hanya butuh logo/brand
+    v2Unsubs.push(
+      cloudDb.collection(V2_COLS.MEDIA).doc('brand').onSnapshot((doc) => {
+        if (doc.exists) applyMediaToLocal(doc.data());
+      }, () => {})
+    );
+  }
+
+  // 3. Artikel & Galeri v2 (1 dokumen per item, bebas batas 1 MB!) — hanya halaman publik & admin
+  if (pageMode === 'admin' || pageMode === 'public') {
+    v2Unsubs.push(
+      cloudDb.collection(V2_COLS.ARTICLES).onSnapshot((snap) => {
+        if (isSyncingToCloud) return;
+        const deletedIds = getDeletedArticleIds();
+        const items = [];
+        const ids = new Set();
+        snap.forEach(doc => {
+          ids.add(doc.id);
+          const d = doc.data();
+          if (d && (!d.id || !deletedIds.includes(d.id))) items.push(d);
+        });
+        v2KnownDocIds.articles = ids;
+        items.sort((a, b) => (a._order ?? 9999) - (b._order ?? 9999));
+        const clean = items.map(({ _order, _updatedAt, ...rest }) => rest);
+        if (localStorage.getItem('pondok_articles_data') !== JSON.stringify(clean)) {
+          safeLocalWrite('pondok_articles_data', clean);
+          if (typeof WebState !== 'undefined') WebState.articles = clean;
+          if (typeof renderWebArticlesTable === 'function') { try { renderWebArticlesTable(); } catch (e) {} }
+          if (typeof renderArticles === 'function') { try { renderArticles(); } catch (e) {} }
+        }
+      }, (err) => { console.warn('[CloudSync v2] Articles listener notice:', err?.code || err); })
+    );
+
+    v2Unsubs.push(
+      cloudDb.collection(V2_COLS.GALLERY).onSnapshot((snap) => {
+        if (isSyncingToCloud) return;
+        const deletedIds = getDeletedGalleryIds();
+        const items = [];
+        const ids = new Set();
+        snap.forEach(doc => {
+          ids.add(doc.id);
+          const d = doc.data();
+          if (d && (!d.id || !deletedIds.includes(d.id))) items.push(d);
+        });
+        v2KnownDocIds.gallery = ids;
+        items.sort((a, b) => (a._order ?? 9999) - (b._order ?? 9999));
+        const clean = items.map(({ _order, _updatedAt, ...rest }) => rest);
+        if (localStorage.getItem('pondok_gallery_data') !== JSON.stringify(clean)) {
+          safeLocalWrite('pondok_gallery_data', clean);
+          if (typeof WebState !== 'undefined') WebState.gallery = clean;
+          if (typeof renderAdminGalleryGrid === 'function') { try { renderAdminGalleryGrid(); } catch (e) {} }
+          if (typeof renderWebsitePhotoSlider === 'function') { try { renderWebsitePhotoSlider(); } catch (e) {} }
+          if (typeof renderGallery === 'function') { try { renderGallery(); } catch (e) {} }
+        }
+      }, (err) => { console.warn('[CloudSync v2] Gallery listener notice:', err?.code || err); })
+    );
+  }
+
+  // 4. Data Santri (dipecah per 80 santri/dokumen) — dibutuhkan semua halaman (termasuk statistik hero)
+  watchShardedArray(V2_COLS.SANTRI, 'sitahfidz_santri', 'santri', (list) => {
+    const deleted = getDeletedSantriIds();
+    return list.filter(s => s && s.id && !deleted.includes(s.id));
+  });
+
+  // 5. Data Operasional Tahfidz & Presensi — TIDAK perlu diunduh halaman publik index.html!
+  if (pageMode === 'admin' || pageMode === 'ustadz' || pageMode === 'wali') {
+    watchShardedArray(V2_COLS.SETORAN, 'sitahfidz_setoran', 'setoran');
+    watchShardedArray(V2_COLS.ABSENSI, 'sitahfidz_absensi', 'absensi');
+  }
+
+  if (pageMode === 'admin' || pageMode === 'ustadz') {
+    watchShardedArray(V2_COLS.ABSENSI_USTADZ, 'sitahfidz_absensi_ustadz', 'absensiUstadz', (list) => {
+      return list.filter(r => r && r.id && !isDummyAbsUstadzRecord(r));
+    });
+  }
+
+  if (pageMode === 'admin' || pageMode === 'wali') {
+    watchShardedArray(V2_COLS.UJIAN, 'sitahfidz_ujian_semester', 'ujian');
+    watchShardedArray(V2_COLS.PELANGGARAN, 'sitahfidz_pelanggaran', 'pelanggaran');
+    watchShardedArray(V2_COLS.PERIZINAN, 'sitahfidz_perizinan', 'perizinan');
+    watchShardedArray(V2_COLS.UBUDIYAH_JAMAAH, 'sitahfidz_ubudiyah_jamaah', 'ubudiyahJamaah');
+    watchShardedArray(V2_COLS.UBUDIYAH_EKSKUL, 'sitahfidz_ubudiyah_ekskul', 'ubudiyahEkskul');
   }
 }
 
+// ================= FALLBACK LISTENER V1 (READ-ONLY SEBELUM MIGRASI V2) =================
 function applyCloudDataToLocal(cloudData) {
   if (!cloudData) return;
   isApplyingCloudUpdate = true;
-
   try {
     let hasChanges = false;
-
-    // 0. Sinkronisasi daftar ID santri, artikel, & galeri yang sudah dihapus permanen (tombstone)
     if (Array.isArray(cloudData.deletedSantriIds)) {
-      const currentDeleted = getDeletedSantriIds();
-      const merged = Array.from(new Set([...currentDeleted, ...cloudData.deletedSantriIds]));
-      localStorage.setItem('sitahfidz_deleted_santri_ids', JSON.stringify(merged));
+      safeLocalWrite('sitahfidz_deleted_santri_ids', Array.from(new Set([...getDeletedSantriIds(), ...cloudData.deletedSantriIds])));
     }
     if (Array.isArray(cloudData.deletedArticleIds)) {
-      const currentDeletedArt = getDeletedArticleIds();
-      const mergedArt = Array.from(new Set([...currentDeletedArt, ...cloudData.deletedArticleIds]));
-      localStorage.setItem('sitahfidz_deleted_article_ids', JSON.stringify(mergedArt));
+      safeLocalWrite('sitahfidz_deleted_article_ids', Array.from(new Set([...getDeletedArticleIds(), ...cloudData.deletedArticleIds])));
     }
     if (Array.isArray(cloudData.deletedGalleryIds)) {
-      const currentDeletedGal = getDeletedGalleryIds();
-      const mergedGal = Array.from(new Set([...currentDeletedGal, ...cloudData.deletedGalleryIds]));
-      localStorage.setItem('sitahfidz_deleted_gallery_ids', JSON.stringify(mergedGal));
+      safeLocalWrite('sitahfidz_deleted_gallery_ids', Array.from(new Set([...getDeletedGalleryIds(), ...cloudData.deletedGalleryIds])));
     }
 
     const syncMap = {
@@ -841,552 +1076,560 @@ function applyCloudDataToLocal(cloudData) {
     };
 
     for (const [cloudKey, localKey] of Object.entries(syncMap)) {
-      if (cloudData[cloudKey] !== undefined) {
-        let incomingData = cloudData[cloudKey];
-        const localRaw = localStorage.getItem(localKey);
+      if (cloudData[cloudKey] === undefined) continue;
+      let incomingData = cloudData[cloudKey];
+      const localRaw = localStorage.getItem(localKey);
 
-        // Jika data santri, filter keluar santri yang telah dihapus permanen
-        if (cloudKey === 'santri') {
-          const deletedIds = getDeletedSantriIds();
-          if (deletedIds.length > 0) {
-            if (Array.isArray(incomingData)) {
-              const beforeCount = incomingData.length;
-              incomingData = incomingData.filter(s => s && s.id && !deletedIds.includes(s.id));
-              if (incomingData.length < beforeCount) {
-                console.log(`[CloudSync] Memfilter ${beforeCount - incomingData.length} santri yang telah dihapus.`);
-                setTimeout(() => { pushLocalToCloud(true); }, 1500);
-              }
-            }
-            if (localRaw) {
-              try {
-                const localArr = JSON.parse(localRaw);
-                if (Array.isArray(localArr)) {
-                  const cleanedLocal = localArr.filter(s => s && s.id && !deletedIds.includes(s.id));
-                  if (cleanedLocal.length < localArr.length) {
-                    localStorage.setItem(localKey, JSON.stringify(cleanedLocal));
-                    hasChanges = true;
-                  }
-                }
-              } catch (e) {}
-            }
-          }
+      if (cloudKey === 'santri' && Array.isArray(incomingData)) {
+        const del = getDeletedSantriIds();
+        incomingData = incomingData.filter(s => s && s.id && !del.includes(s.id));
+      }
+      if (cloudKey === 'absensiUstadz' && Array.isArray(incomingData)) {
+        incomingData = incomingData.filter(r => r && r.id && !isDummyAbsUstadzRecord(r));
+      }
+      if (cloudKey === 'settings' && incomingData && typeof incomingData === 'object') {
+        const localSettings = safeLocalParse('sitahfidz_settings', {});
+        ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
+          if (!incomingData[k] && localSettings[k]) incomingData[k] = localSettings[k];
+        });
+        if (Array.isArray(localSettings.pengurusAccounts) && localSettings.pengurusAccounts.length > 0) {
+          incomingData.pengurusAccounts = sanitizePengurusAccounts(localSettings.pengurusAccounts);
+        } else if (Array.isArray(incomingData.pengurusAccounts) && incomingData.pengurusAccounts.length > 0) {
+          incomingData.pengurusAccounts = sanitizePengurusAccounts(incomingData.pengurusAccounts);
         }
-
-        // Jika data absensi ustadz, filter keluar data simulasi / dummy lama
-        if (cloudKey === 'absensiUstadz' && Array.isArray(incomingData)) {
-          const isDummyAbsRecord = r => {
-            if (!r) return true;
-            if (r.id && (r.id.startsWith('ABSUST-00') || r.id.startsWith('ABSUST-01'))) return true;
-            if (r.ustadzNama && (
-              r.ustadzNama.includes('Muhammad Ridwan') ||
-              r.ustadzNama.includes('Zainal Abidin') ||
-              r.ustadzNama.includes('Miftah Faridl') ||
-              r.ustadzNama.includes('Maryam Ulfah') ||
-              r.ustadzNama.includes('Wildan') ||
-              r.ustadzNama.includes('Nurul Hidayah')
-            )) return true;
-            return false;
-          };
-          incomingData = incomingData.filter(r => r && r.id && !isDummyAbsRecord(r));
+        if (localSettings.rolePermissions && !incomingData.rolePermissions) {
+          incomingData.rolePermissions = localSettings.rolePermissions;
         }
+      }
+      if (cloudKey === 'websiteContent' && incomingData && typeof incomingData === 'object') {
+        const localWc = safeLocalParse('sitahfidz_website_content', {});
+        PROFIL_MEDIA_KEYS.forEach(k => { if (!incomingData[k] && localWc[k]) incomingData[k] = localWc[k]; });
+      }
+      if (cloudKey === 'sekolahFormal' && Array.isArray(incomingData)) {
+        const localSchools = safeLocalParse('sitahfidz_sekolah_formal', []);
+        incomingData.forEach((s, idx) => {
+          if (!s) return;
+          s.image = '';
+          const ls = localSchools.find((x, i) => (x && s.id && x.id === s.id) || (x && s.name && x.name === s.name) || i === idx);
+          s.brosurImage = s.brosurImage || (ls && ls.brosurImage) || '';
+        });
+      }
+      if (cloudKey === 'webFacilities' && Array.isArray(incomingData)) {
+        const localFacs = safeLocalParse('sitahfidz_web_facilities', []);
+        incomingData.forEach((f, idx) => {
+          const lf = localFacs.find((x, i) => (x && f.id && x.id === f.id) || (x && f.title && x.title === f.title) || i === idx);
+          if (lf && !f.image && lf.image) f.image = lf.image;
+        });
+      }
+      if (cloudKey === 'gallery' && Array.isArray(incomingData)) {
+        const delG = getDeletedGalleryIds();
+        incomingData = incomingData.filter(g => g && (!g.id || !delG.includes(g.id)));
+        const localGal = safeLocalParse('pondok_gallery_data', []);
+        const cloudGalMedia = Array.isArray(latestCloudGaleriMedia) ? latestCloudGaleriMedia : [];
+        incomingData.forEach((g, idx) => {
+          if (!g || g.image) return;
+          const cm = cloudGalMedia.find(m => m && m.image && ((m.id && g.id && m.id === g.id) || (m.title && g.title && m.title === g.title) || m.index === idx));
+          if (cm) { g.image = cm.image; return; }
+          const lg = localGal.find((x, i) => (x && g.id && x.id === g.id) || (x && g.title && x.title === g.title) || i === idx);
+          if (lg && lg.image) g.image = lg.image;
+        });
+      }
+      if (cloudKey === 'articles' && Array.isArray(incomingData)) {
+        const delA = getDeletedArticleIds();
+        incomingData = incomingData.filter(a => a && (!a.id || !delA.includes(a.id)));
+        const localArt = safeLocalParse('pondok_articles_data', []);
+        const cloudArtMedia = Array.isArray(latestCloudArtikelMedia) ? latestCloudArtikelMedia : [];
+        incomingData.forEach((a, idx) => {
+          if (!a || a.image) return;
+          const cm = cloudArtMedia.find(m => m && m.image && ((m.id && a.id && m.id === a.id) || (m.title && a.title && m.title === a.title) || m.index === idx));
+          if (cm) { a.image = cm.image; return; }
+          const la = localArt.find((x, i) => (x && a.id && x.id === a.id) || (x && a.title && x.title === a.title) || i === idx);
+          if (la && la.image) a.image = la.image;
+        });
+      }
 
-        // Pertahankan foto/logo & akun pengurus lokal jika di incoming cloud kosong (karena tersimpan di doc media & sitahfidz_private/auth_config)
-        if (cloudKey === 'settings' && incomingData && typeof incomingData === 'object') {
-          try {
-            const localSettings = localRaw ? JSON.parse(localRaw) : {};
-            ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
-              if (!incomingData[k] && localSettings[k]) {
-                incomingData[k] = localSettings[k];
-              }
-            });
-            // Sumber kebenaran pengurusAccounts sekarang adalah sitahfidz_private/auth_config (bukan sitahfidz_data/main)
-            if (Array.isArray(localSettings.pengurusAccounts) && localSettings.pengurusAccounts.length > 0) {
-              incomingData.pengurusAccounts = sanitizePengurusAccounts(localSettings.pengurusAccounts);
-            } else if (Array.isArray(incomingData.pengurusAccounts) && incomingData.pengurusAccounts.length > 0) {
-              incomingData.pengurusAccounts = sanitizePengurusAccounts(incomingData.pengurusAccounts);
-            }
-            if (localSettings.rolePermissions && !incomingData.rolePermissions) {
-              incomingData.rolePermissions = localSettings.rolePermissions;
-            }
-            // Migrasi keamanan akun pengurus V2: hapus akun demo lama @sunanbonang.id jika cloud masih versi lama
-            if (incomingData.pengurusAuthV2Migrated !== true && typeof migratePengurusAccountsV2 === 'function') {
-              const migrated = migratePengurusAccountsV2(incomingData);
-              if (migrated && getFirebaseAuthUser()) {
-                setTimeout(() => { pushLocalToCloud(true); }, 1500);
-              }
-            }
-          } catch (e) {}
-        }
-        if (cloudKey === 'websiteContent' && incomingData && typeof incomingData === 'object') {
-          try {
-            const localWc = localRaw ? JSON.parse(localRaw) : {};
-            PROFIL_MEDIA_KEYS.forEach(k => {
-              if (!incomingData[k] && localWc[k]) {
-                incomingData[k] = localWc[k];
-              }
-            });
-          } catch (e) {}
-        }
-
-        // Pastikan image kosong di sekolah formal (agar dokumen main tetap ringan), namun pertahankan brosurImage lokal jika di cloud main kosong
-        if (cloudKey === 'sekolahFormal' && Array.isArray(incomingData)) {
-          try {
-            const localSchools = localRaw ? JSON.parse(localRaw) : [];
-            incomingData.forEach((s, idx) => {
-              if (s) {
-                s.image = '';
-                const localS = localSchools.find((ls, lidx) => (ls && s.id && ls.id === s.id) || (ls && s.name && ls.name === s.name) || lidx === idx);
-                s.brosurImage = s.brosurImage || (localS && localS.brosurImage) || '';
-              }
-            });
-          } catch (e) {
-            incomingData.forEach(s => { if (s) { s.image = ''; s.brosurImage = s.brosurImage || ''; } });
-          }
-        }
-
-        // Pertahankan foto fasilitas lokal jika di incoming cloud kosong (karena tersimpan di doc media_fasilitas)
-        if (cloudKey === 'webFacilities' && Array.isArray(incomingData)) {
-          try {
-            const localFacs = localRaw ? JSON.parse(localRaw) : [];
-            incomingData.forEach((f, idx) => {
-              const localF = localFacs.find((lf, lidx) => (lf && f.id && lf.id === f.id) || (lf && f.title && lf.title === f.title) || lidx === idx);
-              if (localF) {
-                if (!f.image && localF.image) f.image = localF.image;
-              }
-            });
-          } catch (e) {}
-        }
-
-        // Pertahankan foto galeri lokal / cache media_galeri jika di incoming cloud main kosong, serta filter ID galeri terhapus
-        if (cloudKey === 'gallery' && Array.isArray(incomingData)) {
-          const deletedGalIds = getDeletedGalleryIds();
-          if (deletedGalIds.length > 0) {
-            const beforeCount = incomingData.length;
-            incomingData = incomingData.filter(g => g && (!g.id || !deletedGalIds.includes(g.id)));
-            if (incomingData.length < beforeCount) {
-              setTimeout(() => { pushLocalToCloud(true); }, 1500);
-            }
-          }
-          try {
-            const localGal = localRaw ? JSON.parse(localRaw) : [];
-            const cloudGalMedia = Array.isArray(latestCloudGaleriMedia) ? latestCloudGaleriMedia : [];
-            incomingData.forEach((g, idx) => {
-              if (!g || g.image) return;
-              const cloudM = cloudGalMedia.find((m) => m && m.image && ((m.id && g.id && m.id === g.id) || (m.title && g.title && m.title === g.title) || m.index === idx));
-              if (cloudM && cloudM.image) {
-                g.image = cloudM.image;
-                return;
-              }
-              const localG = localGal.find((lg, lidx) => (lg && g.id && lg.id === g.id) || (lg && g.title && lg.title === g.title) || lidx === idx);
-              if (localG && localG.image) {
-                g.image = localG.image;
-              }
-            });
-          } catch (e) {}
-        }
-
-        // Pertahankan foto sampul artikel lokal / cache media_artikel jika di incoming cloud main kosong, serta filter ID artikel terhapus
-        if (cloudKey === 'articles' && Array.isArray(incomingData)) {
-          const deletedArtIds = getDeletedArticleIds();
-          if (deletedArtIds.length > 0) {
-            const beforeCount = incomingData.length;
-            incomingData = incomingData.filter(a => a && (!a.id || !deletedArtIds.includes(a.id)));
-            if (incomingData.length < beforeCount) {
-              setTimeout(() => { pushLocalToCloud(true); }, 1500);
-            }
-          }
-          try {
-            const localArt = localRaw ? JSON.parse(localRaw) : [];
-            const cloudArtMedia = Array.isArray(latestCloudArtikelMedia) ? latestCloudArtikelMedia : [];
-            incomingData.forEach((a, idx) => {
-              if (!a || a.image) return;
-              const cloudM = cloudArtMedia.find((m) => m && m.image && ((m.id && a.id && m.id === a.id) || (m.title && a.title && m.title === a.title) || m.index === idx));
-              if (cloudM && cloudM.image) {
-                a.image = cloudM.image;
-                return;
-              }
-              const localA = localArt.find((la, lidx) => (la && a.id && la.id === a.id) || (la && a.title && la.title === a.title) || lidx === idx);
-              if (localA && localA.image) {
-                a.image = localA.image;
-              }
-            });
-          } catch (e) {}
-        }
-
-        const cloudRaw = JSON.stringify(incomingData);
-        if (localRaw !== cloudRaw) {
-          // Jangan menimpa data default lokal dengan array/object kosong dari cloud baru
-          // Kecuali articles & gallery (admin boleh menghapus semua artikel / foto contoh)
-          const isCloudEmpty = Array.isArray(incomingData) ? incomingData.length === 0 : (incomingData && typeof incomingData === 'object' && Object.keys(incomingData).length === 0);
-          const hasLocalPopulated = localRaw && localRaw !== '[]' && localRaw !== '{}' && localRaw !== 'null';
-          if (isCloudEmpty && hasLocalPopulated && cloudKey !== 'articles' && cloudKey !== 'gallery') {
-            continue;
-          }
-
-          // Proteksi cerdas untuk daftar data (biaya, rekening):
-          // Jika lokal memiliki data yang lebih banyak/lengkap dari Cloud, pertahankan lokal dan perbarui Cloud!
-          // Kecuali santri, articles, gallery yang memang mendukung penghapusan item.
-          if (Array.isArray(incomingData) && hasLocalPopulated && cloudKey !== 'santri' && cloudKey !== 'articles' && cloudKey !== 'gallery') {
-            try {
-              const localArr = JSON.parse(localRaw);
-              if (Array.isArray(localArr) && localArr.length > incomingData.length) {
-                console.log(`[CloudSync] Data lokal ${localKey} memiliki ${localArr.length} item (Cloud: ${incomingData.length}). Mempertahankan lokal.`);
-                continue;
-              }
-            } catch (e) {}
-          }
-
-          localStorage.setItem(localKey, cloudRaw);
-          hasChanges = true;
-        }
+      const cloudRaw = JSON.stringify(incomingData);
+      if (localRaw !== cloudRaw) {
+        const isCloudEmpty = Array.isArray(incomingData) ? incomingData.length === 0 : (incomingData && typeof incomingData === 'object' && Object.keys(incomingData).length === 0);
+        const hasLocalPopulated = localRaw && localRaw !== '[]' && localRaw !== '{}' && localRaw !== 'null';
+        if (isCloudEmpty && hasLocalPopulated && cloudKey !== 'articles' && cloudKey !== 'gallery') continue;
+        safeLocalWrite(localKey, incomingData);
+        hasChanges = true;
       }
     }
-
-    if (hasChanges) {
-      // Selalu sinkronkan AppState.settings (termasuk daftar akun pengurus / penulis baru) meski layar login (#pinLockOverlay) sedang terbuka
-      if (typeof AppState !== 'undefined' && cloudData.settings) {
-        try {
-          const latestSetRaw = localStorage.getItem('sitahfidz_settings');
-          if (latestSetRaw) {
-            const latestSet = JSON.parse(latestSetRaw);
-            AppState.settings = { ...(AppState.settings || {}), ...latestSet };
-          }
-        } catch (e) {}
-      }
-
-      // Cek apakah admin/ustadz sedang mengetik, membuka modal form (selain layar login), atau memiliki draft absensi
-      const isUserTyping = document.activeElement &&
-        (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
-      const hasOpenModal = Array.from(document.querySelectorAll('.modal-overlay.active')).some(el => el.id !== 'pinLockOverlay');
-      const hasPendingDraft = (typeof window.hasPendingAbsensiDraft === 'function') && window.hasPendingAbsensiDraft();
-      const prevScrollY = window.scrollY;
-
-      // 1. Update Admin Panel jika sedang terbuka (jangan ganggu jika sedang mengetik / buka modal form / mengisi draft absensi)
-      if (typeof initStorage === 'function' && typeof renderAll === 'function' && !isUserTyping && !hasOpenModal && !hasPendingDraft) {
-        initStorage();
-        renderAll();
-        if (typeof initHeader === 'function') initHeader();
-        window.scrollTo(0, prevScrollY);
-      }
-
-      // 2. Update Panel Ustadz jika sedang terbuka
-      if (typeof initUstadzStorage === 'function' && typeof renderUstadzAll === 'function' && !isUserTyping && !hasPendingDraft) {
-        initUstadzStorage();
-        renderUstadzAll();
-        window.scrollTo(0, prevScrollY);
-      }
-
-      // 3. Update Portal Wali jika sedang terbuka
-      if (typeof initPortalSettings === 'function' && typeof cariDataSantriWali === 'function' && !isUserTyping) {
-        initPortalSettings();
-        cariDataSantriWali();
-      }
-
-      // 4. Update Website Publik (index.html) jika sedang terbuka
-      if (typeof WebState !== 'undefined') {
-        if (typeof initStorage === 'function') initStorage();
-        if (typeof initPondokIdentity === 'function') initPondokIdentity();
-        if (typeof renderDynamicWebContent === 'function') renderDynamicWebContent();
-        if (typeof renderFormalSchools === 'function') renderFormalSchools();
-        if (typeof renderEkstrakurikuler === 'function') renderEkstrakurikuler();
-        if (typeof renderWebsitePembayaran === 'function') renderWebsitePembayaran();
-        if (typeof renderArticles === 'function') renderArticles();
-        if (typeof renderWebsitePhotoSlider === 'function') renderWebsitePhotoSlider();
-        if (typeof renderGallery === 'function') renderGallery();
-        if (typeof updateHeroStats === 'function') updateHeroStats();
-      }
-    }
+    if (hasChanges) schedulePageUIRefresh();
   } catch (err) {
-    console.error('Error menerapkan data cloud ke lokal:', err);
+    console.error('Error menerapkan data cloud v1 ke lokal:', err);
   } finally {
     isApplyingCloudUpdate = false;
   }
 }
 
+function startV1FallbackListeners() {
+  if (!cloudDb) return;
+  stopV1Listeners();
+  activeSchemaVersion = 1;
+
+  v1Unsubs.push(
+    cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).onSnapshot((doc) => {
+      if (isSyncingToCloud || activeSchemaVersion === 2) return;
+      if (doc.exists) {
+        applyCloudDataToLocal(doc.data());
+        updateSyncStatusBadge('online', 'Tersinkron Cloud (v1)');
+      } else {
+        updateSyncStatusBadge('online', 'Terhubung Cloud');
+      }
+    }, (error) => {
+      console.warn('Firestore v1 snapshot notice:', error);
+      updateSyncStatusBadge('offline', 'Koneksi Cloud Terputus');
+    })
+  );
+  v1Unsubs.push(cloudDb.collection(CLOUD_COLLECTION).doc('media').onSnapshot(d => { if (d.exists && activeSchemaVersion !== 2) applyMediaToLocal(d.data()); }, () => {}));
+  v1Unsubs.push(cloudDb.collection(CLOUD_COLLECTION).doc('media_profil').onSnapshot(d => { if (d.exists && activeSchemaVersion !== 2) applyProfilMediaToLocal(d.data()); }, () => {}));
+  v1Unsubs.push(cloudDb.collection(CLOUD_COLLECTION).doc('media_fasilitas').onSnapshot(d => { if (d.exists && activeSchemaVersion !== 2) applyFasilitasMediaToLocal(d.data()); }, () => {}));
+  v1Unsubs.push(cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah').onSnapshot(d => { if (d.exists && activeSchemaVersion !== 2) applyBrosurSekolahToLocal(d.data()); }, () => {}));
+  v1Unsubs.push(cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').onSnapshot(d => { hasLoadedGaleriMediaSnapshot = true; if (d.exists && activeSchemaVersion !== 2) applyGaleriMediaToLocal(d.data()); }, () => {}));
+  v1Unsubs.push(cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').onSnapshot(d => { hasLoadedArtikelMediaSnapshot = true; if (d.exists && activeSchemaVersion !== 2) applyArtikelMediaToLocal(d.data()); }, () => {}));
+}
+
+// ================= MIGRASI OTOMATIS V1 -> V2 (TANPA KEHILANGAN DATA) =================
+async function migrateV1ToV2IfNeeded() {
+  if (!cloudDb || !isPengurusFirebaseUser() || isMigratingToV2 || activeSchemaVersion === 2) return;
+  isMigratingToV2 = true;
+  try {
+    // 1. Cek apakah sitahfidz_meta/schema sudah v2
+    let metaSnap = null;
+    try {
+      metaSnap = await cloudDb.collection(META_COLLECTION).doc(META_SCHEMA_DOC).get();
+    } catch (permErr) {
+      // Rules v2 belum di-publish di Firebase Console -> tetap berjalan aman di v1
+      console.info('[CloudSync] Firestore Rules v2 belum aktif di Firebase Console, tetap berjalan di v1.');
+      return;
+    }
+
+    if (metaSnap && metaSnap.exists && metaSnap.data() && metaSnap.data().version === 2) {
+      startV2Listeners();
+      return;
+    }
+
+    // 2. Tarik seluruh data v1 terbaru dari Firestore agar migrasi 100% utuh
+    updateSyncStatusBadge('syncing', 'Migrasi ke Cloud v2...');
+    const [mainDoc, mediaDoc, profilDoc, facDoc, brosurDoc, galDoc, artDoc] = await Promise.all([
+      cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('media').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('media_profil').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('media_fasilitas').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').get().catch(() => null)
+    ]);
+
+    if (galDoc && galDoc.exists) latestCloudGaleriMedia = galDoc.data()?.galleryMedia || [];
+    if (artDoc && artDoc.exists) latestCloudArtikelMedia = artDoc.data()?.articleMedia || [];
+    if (mainDoc && mainDoc.exists) applyCloudDataToLocal(mainDoc.data());
+    if (mediaDoc && mediaDoc.exists) applyMediaToLocal(mediaDoc.data());
+    if (profilDoc && profilDoc.exists) applyProfilMediaToLocal(profilDoc.data());
+    if (facDoc && facDoc.exists) applyFasilitasMediaToLocal(facDoc.data());
+    if (brosurDoc && brosurDoc.exists) applyBrosurSekolahToLocal(brosurDoc.data());
+    if (galDoc && galDoc.exists) applyGaleriMediaToLocal(galDoc.data());
+    if (artDoc && artDoc.exists) applyArtikelMediaToLocal(artDoc.data());
+
+    // 3. Tulis seluruh data yang sudah digabung ke koleksi Storage v2
+    v2PushedHashes.clear();
+    await pushLocalToCloudV2Internal(true);
+
+    // 4. Tandai skema v2 resmi aktif di sitahfidz_meta/schema
+    const u = getFirebaseAuthUser();
+    await cloudDb.collection(META_COLLECTION).doc(META_SCHEMA_DOC).set({
+      version: 2,
+      migratedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      migratedBy: (u && u.email) ? u.email : 'admin',
+      source: 'v1_auto_migration'
+    }, { merge: true });
+
+    startV2Listeners();
+    if (typeof showToast === 'function') {
+      showToast('✅ Penyimpanan Cloud berhasil ditingkatkan ke Storage v2 (bebas batas 1 MB & anti-timpa)!', 'success');
+    }
+  } catch (err) {
+    console.warn('[CloudSync] Migrasi v2 tertunda (akan dicoba ulang setelah Rules v2 aktif):', err?.code || err);
+  } finally {
+    isMigratingToV2 = false;
+  }
+}
+
+// ================= PUSH KE CLOUD V2 (DIRTY-HASH DIFFING PER MODUL/BULAN/ITEM) =================
+function getLiveArray(localKey, appStateProp = null, ustadzStateProp = null) {
+  if (appStateProp && typeof AppState !== 'undefined' && Array.isArray(AppState[appStateProp])) {
+    return AppState[appStateProp];
+  }
+  if (ustadzStateProp && typeof UstadzState !== 'undefined' && Array.isArray(UstadzState[ustadzStateProp])) {
+    return UstadzState[ustadzStateProp];
+  }
+  const parsed = safeLocalParse(localKey, []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+async function writeIfChanged(docRef, hashKey, dataObj, forceAll = false) {
+  const hash = fastHashStr(JSON.stringify(dataObj));
+  if (!forceAll && v2PushedHashes.get(hashKey) === hash) return false;
+  await docRef.set({
+    ...dataObj,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: false });
+  v2PushedHashes.set(hashKey, hash);
+  return true;
+}
+
+async function syncShardedByMonth(colName, knownSetKey, items, forceAll = false) {
+  const buckets = new Map();
+  (Array.isArray(items) ? items : []).forEach(it => {
+    if (!it) return;
+    const mk = getMonthKeyFromItem(it);
+    if (!buckets.has(mk)) buckets.set(mk, []);
+    buckets.get(mk).push(it);
+  });
+
+  const ops = [];
+  for (const [monthKey, arr] of buckets.entries()) {
+    const docRef = cloudDb.collection(colName).doc(monthKey);
+    ops.push(writeIfChanged(docRef, `${colName}/${monthKey}`, { month: monthKey, items: arr }, forceAll));
+  }
+
+  // Hapus bulan yang sebelumnya ada di cloud tapi sekarang kosong semua
+  const prevIds = v2KnownDocIds[knownSetKey] || new Set();
+  for (const oldId of prevIds) {
+    if (!buckets.has(oldId)) {
+      ops.push(
+        cloudDb.collection(colName).doc(oldId).delete().then(() => {
+          v2PushedHashes.delete(`${colName}/${oldId}`);
+        }).catch(() => {})
+      );
+    }
+  }
+  v2KnownDocIds[knownSetKey] = new Set(buckets.keys());
+  await Promise.all(ops);
+}
+
+async function syncShardedByChunk(colName, knownSetKey, items, chunkSize, forceAll = false) {
+  const arr = Array.isArray(items) ? items : [];
+  const nextIds = new Set();
+  const ops = [];
+
+  for (let i = 0; i < arr.length; i += chunkSize) {
+    const chunkIdx = Math.floor(i / chunkSize);
+    const chunkId = 'chunk_' + String(chunkIdx).padStart(3, '0');
+    nextIds.add(chunkId);
+    const slice = arr.slice(i, i + chunkSize);
+    ops.push(writeIfChanged(
+      cloudDb.collection(colName).doc(chunkId),
+      `${colName}/${chunkId}`,
+      { chunkIndex: chunkIdx, items: slice },
+      forceAll
+    ));
+  }
+
+  // Jika array santri kosong sama sekali, bersihkan chunk lama
+  const prevIds = v2KnownDocIds[knownSetKey] || new Set();
+  for (const oldId of prevIds) {
+    if (!nextIds.has(oldId)) {
+      ops.push(
+        cloudDb.collection(colName).doc(oldId).delete().then(() => {
+          v2PushedHashes.delete(`${colName}/${oldId}`);
+        }).catch(() => {})
+      );
+    }
+  }
+  v2KnownDocIds[knownSetKey] = nextIds;
+  await Promise.all(ops);
+}
+
+async function syncPerItemCollection(colName, knownSetKey, items, idPrefix, forceAll = false) {
+  const arr = Array.isArray(items) ? items : [];
+  const nextIds = new Set();
+  const ops = [];
+
+  arr.forEach((item, idx) => {
+    if (!item || typeof item !== 'object') return;
+    const docId = makeSafeDocId(item.id || `${idPrefix}_${idx}`, idPrefix);
+    nextIds.add(docId);
+    const payload = { ...item, id: item.id || docId, _order: idx };
+    ops.push(writeIfChanged(
+      cloudDb.collection(colName).doc(docId),
+      `${colName}/${docId}`,
+      payload,
+      forceAll
+    ));
+  });
+
+  const prevIds = v2KnownDocIds[knownSetKey] || new Set();
+  for (const oldId of prevIds) {
+    if (!nextIds.has(oldId)) {
+      ops.push(
+        cloudDb.collection(colName).doc(oldId).delete().then(() => {
+          v2PushedHashes.delete(`${colName}/${oldId}`);
+        }).catch(() => {})
+      );
+    }
+  }
+  v2KnownDocIds[knownSetKey] = nextIds;
+  await Promise.all(ops);
+}
+
+async function pushLocalToCloudV2Internal(forceAll = false) {
+  const isPengurus = isPengurusFirebaseUser();
+  const deletedSantriIds = getDeletedSantriIds();
+  const cleanSantriList = getLiveArray('sitahfidz_santri', 'santri', 'santri')
+    .filter(s => s && s.id && !deletedSantriIds.includes(s.id));
+
+  const setoranList = getLiveArray('sitahfidz_setoran', 'setoran', 'setoran');
+  const absensiList = getLiveArray('sitahfidz_absensi', 'absensi', 'absensi');
+  const absensiUstadzList = getLiveArray('sitahfidz_absensi_ustadz', 'absensiUstadz', null)
+    .filter(r => r && r.id && !isDummyAbsUstadzRecord(r));
+
+  // Tugas yang boleh dijalankan baik oleh Pengurus maupun Akun PIN Asatidz
+  const tasks = [
+    syncShardedByChunk(V2_COLS.SANTRI, 'santri', cleanSantriList, SANTRI_CHUNK_SIZE, forceAll),
+    syncShardedByMonth(V2_COLS.SETORAN, 'setoran', setoranList, forceAll),
+    syncShardedByMonth(V2_COLS.ABSENSI, 'absensi', absensiList, forceAll),
+    syncShardedByMonth(V2_COLS.ABSENSI_USTADZ, 'absensiUstadz', absensiUstadzList, forceAll)
+  ];
+
+  // Tugas khusus Pengurus & Admin (tidak boleh ditulis oleh akun PIN Asatidz)
+  if (isPengurus) {
+    const storedSettings = safeLocalParse('sitahfidz_settings', {});
+    const rawSettings = (typeof AppState !== 'undefined' && AppState.settings && typeof AppState.settings === 'object')
+      ? { ...storedSettings, ...AppState.settings }
+      : storedSettings;
+
+    const sanitizedAccounts = sanitizePengurusAccounts(rawSettings.pengurusAccounts);
+    const lightSettings = { ...rawSettings };
+    SENSITIVE_SETTING_KEYS.forEach(k => { delete lightSettings[k]; });
+
+    const brandMedia = {};
+    ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
+      if (rawSettings[k] && typeof rawSettings[k] === 'string' && rawSettings[k].startsWith('data:')) {
+        brandMedia[k] = rawSettings[k];
+        lightSettings[k] = '';
+      }
+    });
+
+    const rawWebsiteContent = safeLocalParse('sitahfidz_website_content', {});
+    const lightWebsiteContent = { ...rawWebsiteContent };
+    const profilMedia = {};
+    let hasProfilMedia = false;
+    PROFIL_MEDIA_KEYS.forEach(k => {
+      const val = rawWebsiteContent[k];
+      if (typeof val === 'string') {
+        if (val.startsWith('data:')) {
+          profilMedia[k] = val;
+          lightWebsiteContent[k] = '';
+          hasProfilMedia = true;
+        } else if (val === '') {
+          profilMedia[k] = '';
+        }
+      }
+    });
+
+    const rawWebFacilities = safeLocalParse('sitahfidz_web_facilities', []);
+    const lightWebFacilities = (Array.isArray(rawWebFacilities) ? rawWebFacilities : []).map(f => ({
+      ...f,
+      image: (f && f.image && String(f.image).startsWith('data:')) ? '' : (f?.image || '')
+    }));
+
+    const rawSekolahFormal = safeLocalParse('sitahfidz_sekolah_formal', []);
+    const cleanSekolahFormal = (Array.isArray(rawSekolahFormal) ? rawSekolahFormal : []).map(s => ({
+      ...s,
+      image: '',
+      brosurImage: ''
+    }));
+
+    const deletedArtIds = getDeletedArticleIds();
+    const deletedGalIds = getDeletedGalleryIds();
+    const rawArticles = safeLocalParse('pondok_articles_data', []).filter(a => a && (!a.id || !deletedArtIds.includes(a.id)));
+    const rawGallery = safeLocalParse('pondok_gallery_data', []).filter(g => g && (!g.id || !deletedGalIds.includes(g.id)));
+
+    const rawPsbList = getLiveArray('psb_pendaftar_list', 'psbPendaftar', null);
+    const lightPsbList = rawPsbList.map(p => ({
+      ...p,
+      fotoSantri: (p && p.fotoSantri && String(p.fotoSantri).startsWith('data:')) ? 'ada' : (p?.fotoSantri || ''),
+      fotoKK: (p && p.fotoKK && String(p.fotoKK).startsWith('data:')) ? 'ada' : (p?.fotoKK || ''),
+      fotoKTP: (p && p.fotoKTP && String(p.fotoKTP).startsWith('data:')) ? 'ada' : (p?.fotoKTP || ''),
+      fotoAkta: (p && p.fotoAkta && String(p.fotoAkta).startsWith('data:')) ? 'ada' : (p?.fotoAkta || '')
+    }));
+
+    // Config docs
+    tasks.push(writeIfChanged(
+      cloudDb.collection(V2_COLS.CONFIG).doc('settings'),
+      `${V2_COLS.CONFIG}/settings`,
+      { settings: lightSettings },
+      forceAll
+    ));
+    tasks.push(writeIfChanged(
+      cloudDb.collection(V2_COLS.CONFIG).doc('website'),
+      `${V2_COLS.CONFIG}/website`,
+      {
+        websiteContent: lightWebsiteContent,
+        webFacilities: lightWebFacilities,
+        sekolahFormal: cleanSekolahFormal,
+        ekstrakurikuler: safeLocalParse('sitahfidz_ekstrakurikuler', []),
+        biaya: safeLocalParse('sitahfidz_web_biaya', []),
+        rekening: safeLocalParse('sitahfidz_web_rekening', [])
+      },
+      forceAll
+    ));
+    tasks.push(writeIfChanged(
+      cloudDb.collection(V2_COLS.CONFIG).doc('ustadz'),
+      `${V2_COLS.CONFIG}/ustadz`,
+      {
+        ustadz: getLiveArray('sitahfidz_ustadz', 'ustadz', 'ustadz'),
+        deletedSantriIds,
+        deletedArticleIds: deletedArtIds,
+        deletedGalleryIds: deletedGalIds
+      },
+      forceAll
+    ));
+
+    // Modul Pendidikan / Keamanan / Ubudiyah (sharded per bulan)
+    tasks.push(syncShardedByMonth(V2_COLS.UJIAN, 'ujian', getLiveArray('sitahfidz_ujian_semester', 'ujianSemester', null), forceAll));
+    tasks.push(syncShardedByMonth(V2_COLS.PELANGGARAN, 'pelanggaran', getLiveArray('sitahfidz_pelanggaran', 'pelanggaran', null), forceAll));
+    tasks.push(syncShardedByMonth(V2_COLS.PERIZINAN, 'perizinan', getLiveArray('sitahfidz_perizinan', 'perizinan', null), forceAll));
+    tasks.push(syncShardedByMonth(V2_COLS.UBUDIYAH_JAMAAH, 'ubudiyahJamaah', getLiveArray('sitahfidz_ubudiyah_jamaah', 'ubudiyahJamaah', null), forceAll));
+    tasks.push(syncShardedByMonth(V2_COLS.UBUDIYAH_EKSKUL, 'ubudiyahEkskul', getLiveArray('sitahfidz_ubudiyah_ekskul', 'ubudiyahEkskul', null), forceAll));
+
+    // Artikel & Galeri (1 doc per item + foto sampul/galeri langsung di dalam doc item tersebut)
+    tasks.push(syncPerItemCollection(V2_COLS.ARTICLES, 'articles', rawArticles, 'art', forceAll));
+    tasks.push(syncPerItemCollection(V2_COLS.GALLERY, 'gallery', rawGallery, 'gal', forceAll));
+
+    // Media terpisah (brand, profil, 1 doc per fasilitas, 1 doc per brosur sekolah)
+    if (Object.keys(brandMedia).length > 0) {
+      tasks.push(writeIfChanged(cloudDb.collection(V2_COLS.MEDIA).doc('brand'), `${V2_COLS.MEDIA}/brand`, brandMedia, forceAll));
+    }
+    if (hasProfilMedia) {
+      tasks.push(writeIfChanged(cloudDb.collection(V2_COLS.MEDIA).doc('profil'), `${V2_COLS.MEDIA}/profil`, profilMedia, forceAll));
+    }
+    (Array.isArray(rawWebFacilities) ? rawWebFacilities : []).forEach((f, idx) => {
+      if (f && f.image && String(f.image).startsWith('data:')) {
+        const docId = 'fac_' + makeSafeDocId(f.id || idx, 'fac');
+        v2KnownDocIds.facMedia.add(docId);
+        tasks.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId),
+          `${V2_COLS.MEDIA}/${docId}`,
+          { id: f.id || `fac_${idx}`, title: f.title || '', index: idx, image: f.image },
+          forceAll
+        ));
+      }
+    });
+    (Array.isArray(rawSekolahFormal) ? rawSekolahFormal : []).forEach((s, idx) => {
+      if (s && s.brosurImage && String(s.brosurImage).startsWith('data:')) {
+        const docId = 'brosur_' + makeSafeDocId(s.id || idx, 'sch');
+        v2KnownDocIds.brosurMedia.add(docId);
+        tasks.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId),
+          `${V2_COLS.MEDIA}/${docId}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage: s.brosurImage },
+          forceAll
+        ));
+      }
+    });
+
+    // Data Privat (PSB & Auth Config)
+    tasks.push(writeIfChanged(
+      cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_PSB_DOC),
+      `${PRIVATE_COLLECTION}/${PRIVATE_PSB_DOC}`,
+      { psbPendaftar: lightPsbList },
+      forceAll
+    ));
+    if (sanitizedAccounts.length > 0 || rawSettings.rolePermissions) {
+      const privAuthObj = { isPinProtected: rawSettings.isPinProtected !== false };
+      if (sanitizedAccounts.length > 0) privAuthObj.pengurusAccounts = sanitizedAccounts;
+      if (rawSettings.rolePermissions) privAuthObj.rolePermissions = rawSettings.rolePermissions;
+      tasks.push(writeIfChanged(
+        cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC),
+        `${PRIVATE_COLLECTION}/${PRIVATE_AUTH_DOC}`,
+        privAuthObj,
+        forceAll
+      ));
+    }
+  }
+
+  await Promise.all(tasks);
+}
+
+// ================= FALLBACK PUSH V1 (HANYA JIKA RULES V2 BELUM DI-PUBLISH) =================
+async function pushLocalToCloudV1Legacy() {
+  const storedSettings = safeLocalParse('sitahfidz_settings', {});
+  const rawSettings = (typeof AppState !== 'undefined' && AppState.settings && typeof AppState.settings === 'object')
+    ? { ...storedSettings, ...AppState.settings }
+    : storedSettings;
+  const lightSettings = { ...rawSettings };
+  const sanitizedAccounts = sanitizePengurusAccounts(rawSettings.pengurusAccounts);
+  SENSITIVE_SETTING_KEYS.forEach(k => { lightSettings[k] = firebase.firestore.FieldValue.delete(); });
+  ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
+    if (rawSettings[k] && typeof rawSettings[k] === 'string' && rawSettings[k].startsWith('data:')) lightSettings[k] = '';
+  });
+
+  const deletedSantriIds = getDeletedSantriIds();
+  const payload = {
+    settings: lightSettings,
+    santri: getLiveArray('sitahfidz_santri', 'santri', 'santri').filter(s => s && s.id && !deletedSantriIds.includes(s.id)),
+    deletedSantriIds,
+    setoran: getLiveArray('sitahfidz_setoran', 'setoran', 'setoran'),
+    absensi: getLiveArray('sitahfidz_absensi', 'absensi', 'absensi'),
+    ustadz: getLiveArray('sitahfidz_ustadz', 'ustadz', 'ustadz'),
+    absensiUstadz: getLiveArray('sitahfidz_absensi_ustadz', 'absensiUstadz', null).filter(r => r && r.id && !isDummyAbsUstadzRecord(r)),
+    ujianSemester: getLiveArray('sitahfidz_ujian_semester', 'ujianSemester', null),
+    pelanggaran: getLiveArray('sitahfidz_pelanggaran', 'pelanggaran', null),
+    perizinan: getLiveArray('sitahfidz_perizinan', 'perizinan', null),
+    ubudiyahJamaah: getLiveArray('sitahfidz_ubudiyah_jamaah', 'ubudiyahJamaah', null),
+    ubudiyahEkskul: getLiveArray('sitahfidz_ubudiyah_ekskul', 'ubudiyahEkskul', null),
+    psbPendaftar: firebase.firestore.FieldValue.delete(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedDevice: navigator.userAgent.includes('Mobile') ? 'HP' : 'Laptop'
+  };
+
+  const promises = [cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).set(payload, { merge: true })];
+  if (isPengurusFirebaseUser() && sanitizedAccounts.length > 0) {
+    promises.push(cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).set({
+      pengurusAccounts: sanitizedAccounts,
+      isPinProtected: rawSettings.isPinProtected !== false,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }));
+  }
+  await Promise.all(promises);
+}
+
+// ================= PUBLIC SYNC ENTRYPOINTS =================
 function pushLocalToCloud(force = false) {
-  if (!cloudDb || !isFirebaseInitialized || isApplyingCloudUpdate) return;
+  if (!cloudDb || !isFirebaseInitialized || isApplyingCloudUpdate || isMigratingToV2) return;
   if (!getFirebaseAuthUser()) {
     console.log('[CloudSync] Lewati unggah ke Cloud karena belum login Firebase Auth.');
     return;
   }
   clearTimeout(cloudDebounceTimer);
 
-  const doPush = () => {
+  const doPush = async () => {
     if (!getFirebaseAuthUser()) return;
     isSyncingToCloud = true;
     updateSyncStatusBadge('syncing', 'Menyimpan ke Cloud...');
-
-    const parseOr = (key, fallback) => {
-      try {
-        const v = localStorage.getItem(key);
-        return v ? JSON.parse(v) : fallback;
-      } catch (e) {
-        return fallback;
+    try {
+      if (activeSchemaVersion === 2) {
+        await pushLocalToCloudV2Internal(false);
+        updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
+      } else {
+        await pushLocalToCloudV1Legacy();
+        updateSyncStatusBadge('online', 'Tersinkron Cloud (v1)');
       }
-    };
-
-    const storedSettings = parseOr('sitahfidz_settings', {});
-    const rawSettings = (typeof AppState !== 'undefined' && AppState.settings && typeof AppState.settings === 'object')
-      ? { ...storedSettings, ...AppState.settings }
-      : storedSettings;
-    const rawWebsiteContent = parseOr('sitahfidz_website_content', {});
-    const rawSekolahFormal = parseOr('sitahfidz_sekolah_formal', []);
-    const rawWebFacilities = parseOr('sitahfidz_web_facilities', []);
-
-    // Pisahkan foto/media besar ke dokumen terpisah ('media', 'media_sekolah', 'media_fasilitas')
-    // agar dokumen utama 'main' selalu sangat ringan (< 50 KB) dan bebas dari batas 1 MB Firestore!
-    const mediaPayload = {};
-    const lightSettings = { ...rawSettings };
-    const lightWebsiteContent = { ...rawWebsiteContent };
-
-    // Simpan daftar akun pengurus (TANPA kata sandi) ke dokumen privat sitahfidz_private/auth_config
-    // dan hapus kredensial/PIN dari dokumen publik sitahfidz_data/main
-    const sanitizedAccounts = sanitizePengurusAccounts(rawSettings.pengurusAccounts);
-    SENSITIVE_SETTING_KEYS.forEach(k => {
-      lightSettings[k] = firebase.firestore.FieldValue.delete();
-    });
-
-    ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
-      if (rawSettings[k] && typeof rawSettings[k] === 'string' && rawSettings[k].startsWith('data:')) {
-        mediaPayload[k] = rawSettings[k];
-        lightSettings[k] = '';
-      }
-    });
-
-    let mediaProfilPayload = null;
-    const profilMediaFields = {};
-    let hasProfilMediaChange = false;
-    PROFIL_MEDIA_KEYS.forEach(k => {
-      const val = rawWebsiteContent[k];
-      if (typeof val === 'string') {
-        if (val.startsWith('data:')) {
-          profilMediaFields[k] = val;
-          lightWebsiteContent[k] = '';
-          hasProfilMediaChange = true;
-        } else if (val === '') {
-          profilMediaFields[k] = '';
-          hasProfilMediaChange = true;
-        }
-      }
-    });
-    if (hasProfilMediaChange) {
-      mediaProfilPayload = {
-        ...profilMediaFields,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
+    } catch (err) {
+      console.warn('Gagal menyimpan ke Cloud Firestore:', err);
+      updateSyncStatusBadge('offline', 'Gagal Simpan Cloud');
+    } finally {
+      setTimeout(() => { isSyncingToCloud = false; }, 500);
     }
-
-    // Pastikan sekolah formal bersih dari gambar di doc main agar sistem sangat ringan & bebas error
-    const cleanSekolahFormal = rawSekolahFormal.map(s => ({
-      ...s,
-      image: '',
-      brosurImage: ''
-    }));
-
-    // Pisahkan brosur sekolah formal ke dokumen terpisah 'brosur_sekolah'
-    const brosurSekolahList = rawSekolahFormal.map((s, idx) => ({
-      id: s.id || `sekolah_${idx}`,
-      name: s.name || '',
-      index: idx,
-      brosurImage: s.brosurImage || ''
-    }));
-    const hasBrosurMedia = brosurSekolahList.some(s => s.brosurImage && s.brosurImage.startsWith('data:'));
-
-    // Pisahkan foto fasilitas ke media_fasilitas
-    const lightWebFacilities = rawWebFacilities.map(f => ({
-      ...f,
-      image: (f.image && f.image.startsWith('data:')) ? '' : (f.image || '')
-    }));
-    const fasilitasMediaList = rawWebFacilities.map((f, idx) => ({
-      id: f.id || `fac_${idx}`,
-      title: f.title || '',
-      index: idx,
-      image: f.image || ''
-    }));
-    const hasFasilitasMedia = fasilitasMediaList.some(f => f.image && f.image.startsWith('data:'));
-
-    const currentDeletedSantriIds = getDeletedSantriIds();
-    const cleanSantriList = parseOr('sitahfidz_santri', []).filter(s => s && s.id && !currentDeletedSantriIds.includes(s.id));
-
-    const isDummyAbsRecord = r => {
-      if (!r) return true;
-      if (r.id && (r.id.startsWith('ABSUST-00') || r.id.startsWith('ABSUST-01'))) return true;
-      if (r.ustadzNama && (
-        r.ustadzNama.includes('Muhammad Ridwan') ||
-        r.ustadzNama.includes('Zainal Abidin') ||
-        r.ustadzNama.includes('Miftah Faridl') ||
-        r.ustadzNama.includes('Maryam Ulfah') ||
-        r.ustadzNama.includes('Wildan') ||
-        r.ustadzNama.includes('Nurul Hidayah')
-      )) return true;
-      return false;
-    };
-    const cleanAbsensiUstadz = parseOr('sitahfidz_absensi_ustadz', []).filter(r => r && r.id && !isDummyAbsRecord(r));
-
-    const currentDeletedArticleIds = getDeletedArticleIds();
-    const currentDeletedGalleryIds = getDeletedGalleryIds();
-    const rawArticles = parseOr('pondok_articles_data', []).filter(a => a && (!a.id || !currentDeletedArticleIds.includes(a.id)));
-    const rawGallery = parseOr('pondok_gallery_data', []).filter(g => g && (!g.id || !currentDeletedGalleryIds.includes(g.id)));
-
-    // Pisahkan foto sampul artikel (data:) ke dokumen terpisah 'media_artikel'
-    const lightArticles = Array.isArray(rawArticles) ? rawArticles.map(a => ({
-      ...a,
-      image: (a && typeof a.image === 'string' && a.image.startsWith('data:')) ? '' : (a?.image || '')
-    })) : [];
-    const articleMediaList = Array.isArray(rawArticles) ? rawArticles.map((a, idx) => ({
-      id: a?.id || `art_${idx}`,
-      title: a?.title || '',
-      index: idx,
-      image: (a && typeof a.image === 'string' && a.image.startsWith('data:')) ? a.image : ''
-    })).filter(m => m.image) : [];
-
-    // Pisahkan foto galeri (data:) ke dokumen terpisah 'media_galeri'
-    const lightGallery = Array.isArray(rawGallery) ? rawGallery.map(g => ({
-      ...g,
-      image: (g && typeof g.image === 'string' && g.image.startsWith('data:')) ? '' : (g?.image || '')
-    })) : [];
-    const galleryMediaList = Array.isArray(rawGallery) ? rawGallery.map((g, idx) => ({
-      id: g?.id || `gal_${idx}`,
-      title: g?.title || '',
-      index: idx,
-      image: (g && typeof g.image === 'string' && g.image.startsWith('data:')) ? g.image : ''
-    })).filter(m => m.image) : [];
-
-    const rawPsbList = parseOr('psb_pendaftar_list', []);
-    const lightPsbList = Array.isArray(rawPsbList) ? rawPsbList.map(p => ({
-      ...p,
-      fotoSantri: (p && p.fotoSantri && String(p.fotoSantri).startsWith('data:')) ? 'ada' : (p?.fotoSantri || ''),
-      fotoKK: (p && p.fotoKK && String(p.fotoKK).startsWith('data:')) ? 'ada' : (p?.fotoKK || ''),
-      fotoKTP: (p && p.fotoKTP && String(p.fotoKTP).startsWith('data:')) ? 'ada' : (p?.fotoKTP || ''),
-      fotoAkta: (p && p.fotoAkta && String(p.fotoAkta).startsWith('data:')) ? 'ada' : (p?.fotoAkta || '')
-    })) : [];
-
-    const payload = {
-      settings: lightSettings,
-      santri: cleanSantriList,
-      deletedSantriIds: currentDeletedSantriIds,
-      setoran: parseOr('sitahfidz_setoran', []),
-      absensi: parseOr('sitahfidz_absensi', []),
-      ustadz: parseOr('sitahfidz_ustadz', []),
-      absensiUstadz: cleanAbsensiUstadz,
-      ujianSemester: parseOr('sitahfidz_ujian_semester', []),
-      pelanggaran: parseOr('sitahfidz_pelanggaran', []),
-      perizinan: parseOr('sitahfidz_perizinan', []),
-      ubudiyahJamaah: parseOr('sitahfidz_ubudiyah_jamaah', []),
-      ubudiyahEkskul: parseOr('sitahfidz_ubudiyah_ekskul', []),
-      websiteContent: lightWebsiteContent,
-      webFacilities: lightWebFacilities,
-      sekolahFormal: cleanSekolahFormal,
-      ekstrakurikuler: parseOr('sitahfidz_ekstrakurikuler', []),
-      biaya: parseOr('sitahfidz_web_biaya', []),
-      rekening: parseOr('sitahfidz_web_rekening', []),
-      articles: lightArticles,
-      deletedArticleIds: currentDeletedArticleIds,
-      gallery: lightGallery,
-      deletedGalleryIds: currentDeletedGalleryIds,
-      // Hapus data pendaftar PSB sensitif dari dokumen publik main (dipindah ke sitahfidz_private/psb_data)
-      psbPendaftar: firebase.firestore.FieldValue.delete(),
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedDevice: navigator.userAgent.includes('Mobile') ? 'HP' : 'Laptop'
-    };
-
-    const promises = [
-      cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).set(payload, { merge: true })
-    ];
-
-    if (isPengurusFirebaseUser()) {
-      promises.push(
-        cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_PSB_DOC).set({
-          psbPendaftar: lightPsbList,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true })
-      );
-
-      if (sanitizedAccounts.length > 0 || rawSettings.rolePermissions) {
-        const privateAuthPayload = {
-          isPinProtected: rawSettings.isPinProtected !== false,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        };
-        if (sanitizedAccounts.length > 0) {
-          privateAuthPayload.pengurusAccounts = sanitizedAccounts;
-        }
-        if (rawSettings.rolePermissions) {
-          privateAuthPayload.rolePermissions = rawSettings.rolePermissions;
-        }
-        promises.push(
-          cloudDb.collection(PRIVATE_COLLECTION).doc(PRIVATE_AUTH_DOC).set(privateAuthPayload, { merge: true })
-        );
-      }
-    }
-
-    if (Object.keys(mediaPayload).length > 0) {
-      promises.push(
-        cloudDb.collection(CLOUD_COLLECTION).doc('media').set(mediaPayload, { merge: true })
-      );
-    }
-
-    if (mediaProfilPayload) {
-      promises.push(
-        cloudDb.collection(CLOUD_COLLECTION).doc('media_profil').set(mediaProfilPayload, { merge: true })
-      );
-    }
-
-    if (hasFasilitasMedia || rawWebFacilities.length > 0) {
-      promises.push(
-        cloudDb.collection(CLOUD_COLLECTION).doc('media_fasilitas').set({
-          fasilitasMedia: fasilitasMediaList,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true })
-      );
-    }
-
-    if (hasBrosurMedia || rawSekolahFormal.length > 0) {
-      promises.push(
-        cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah').set({
-          brosurList: brosurSekolahList,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true })
-      );
-    }
-
-    if (galleryMediaList.length > 0 || (hasLoadedGaleriMediaSnapshot && Array.isArray(rawGallery) && localStorage.getItem('pondok_gallery_data') !== null)) {
-      promises.push(
-        cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').set({
-          galleryMedia: galleryMediaList,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true })
-      );
-    }
-
-    if (articleMediaList.length > 0 || (hasLoadedArtikelMediaSnapshot && Array.isArray(rawArticles) && localStorage.getItem('pondok_articles_data') !== null)) {
-      promises.push(
-        cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').set({
-          articleMedia: articleMediaList,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true })
-      );
-    }
-
-    Promise.all(promises)
-      .then(() => {
-        updateSyncStatusBadge('online', 'Tersinkron Cloud');
-      })
-      .catch((err) => {
-        console.warn('Gagal menyimpan ke Cloud Firestore:', err);
-        updateSyncStatusBadge('offline', 'Gagal Simpan Cloud');
-      })
-      .finally(() => {
-        setTimeout(() => {
-          isSyncingToCloud = false;
-        }, 500);
-      });
   };
 
-  if (force) {
-    doPush();
-  } else {
-    cloudDebounceTimer = setTimeout(doPush, 1000);
-  }
+  if (force) doPush();
+  else cloudDebounceTimer = setTimeout(doPush, 900);
 }
 
 function paksaUnggahKeCloud() {
@@ -1398,7 +1641,14 @@ function paksaUnggahKeCloud() {
     if (typeof showToast === 'function') showToast('Silakan login dengan akun pengurus/ustadz terlebih dahulu sebelum mengunggah ke Cloud.', 'warning');
     return;
   }
-  pushLocalToCloud(true);
+  v2PushedHashes.clear();
+  if (activeSchemaVersion !== 2 && isPengurusFirebaseUser()) {
+    migrateV1ToV2IfNeeded().then(() => {
+      if (activeSchemaVersion !== 2) pushLocalToCloud(true);
+    });
+  } else {
+    pushLocalToCloud(true);
+  }
   if (typeof showToast === 'function') showToast('Sedang mengunggah seluruh data ke Cloud Firestore...', 'info');
 }
 
@@ -1408,11 +1658,16 @@ function paksaTarikDariCloud() {
     return;
   }
   updateSyncStatusBadge('syncing', 'Menarik data Cloud...');
+  if (activeSchemaVersion === 2) {
+    startV2Listeners();
+    if (isPengurusFirebaseUser()) startPrivateCloudListeners();
+    if (typeof showToast === 'function') showToast('Berhasil menyegarkan data terbaru dari Cloud Firestore v2!', 'success');
+    return;
+  }
   cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).get()
     .then((doc) => {
       if (doc.exists) {
         applyCloudDataToLocal(doc.data());
-        // Tarik juga dokumen media terpisah agar foto galeri & artikel langsung ikut ter-update
         cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').get().then(d => { if (d.exists) applyGaleriMediaToLocal(d.data()); }).catch(() => {});
         cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').get().then(d => { if (d.exists) applyArtikelMediaToLocal(d.data()); }).catch(() => {});
         if (isPengurusFirebaseUser()) {
@@ -1421,11 +1676,8 @@ function paksaTarikDariCloud() {
             if (d.exists && Array.isArray(d.data().psbPendaftar)) mergePsbIntoLocal(d.data().psbPendaftar, true);
           }).catch(() => {});
         }
-        updateSyncStatusBadge('online', 'Tersinkron Cloud');
+        updateSyncStatusBadge('online', 'Tersinkron Cloud (v1)');
         if (typeof showToast === 'function') showToast('Berhasil menarik data terbaru dari Cloud Firestore!', 'success');
-      } else if (getFirebaseAuthUser()) {
-        if (typeof showToast === 'function') showToast('Belum ada dokumen data di Cloud, mengunggah data lokal...', 'info');
-        pushLocalToCloud(true);
       }
     })
     .catch((err) => {
@@ -1435,7 +1687,70 @@ function paksaTarikDariCloud() {
     });
 }
 
-// Inisialisasi otomatis saat dokumen siap
+// ================= INISIALISASI UTAMA =================
+async function detectSchemaAndStartListeners() {
+  if (!cloudDb) return;
+  try {
+    const metaSnap = await cloudDb.collection(META_COLLECTION).doc(META_SCHEMA_DOC).get();
+    if (metaSnap && metaSnap.exists && metaSnap.data() && metaSnap.data().version === 2) {
+      startV2Listeners();
+      return;
+    }
+    // Belum v2: mulai fallback v1 dulu agar halaman langsung tampil, lalu migrasi otomatis bila Pengurus login
+    startV1FallbackListeners();
+    if (isPengurusFirebaseUser()) {
+      setTimeout(() => migrateV1ToV2IfNeeded(), 1200);
+    }
+  } catch (err) {
+    // Rules v2 belum di-publish -> fallback mulus ke v1 tanpa error
+    startV1FallbackListeners();
+  }
+}
+
+function initFirebaseSync() {
+  if (typeof firebase === 'undefined') {
+    updateSyncStatusBadge('offline', 'Firebase Offline');
+    return;
+  }
+
+  try {
+    if (!firebase.apps || !firebase.apps.length) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+    }
+    cloudDb = firebase.firestore();
+    cloudAuth = (typeof firebase.auth === 'function') ? firebase.auth() : null;
+    isFirebaseInitialized = true;
+    updateSyncStatusBadge('syncing', 'Menghubungkan Cloud...');
+
+    if (cloudAuth) {
+      cloudAuth.onAuthStateChanged((user) => {
+        currentFirebaseUser = user || null;
+        firebaseAuthReady = true;
+        if (user) {
+          if (isPengurusFirebaseUser()) {
+            startPrivateCloudListeners();
+            if (activeSchemaVersion !== 2) {
+              setTimeout(() => migrateV1ToV2IfNeeded(), 1200);
+            }
+          }
+        } else {
+          stopPrivateCloudListeners();
+        }
+        if (typeof window.onFirebaseAuthUserChanged === 'function') {
+          try { window.onFirebaseAuthUserChanged(user || null); } catch (e) {}
+        }
+      });
+    } else {
+      firebaseAuthReady = true;
+    }
+
+    detectSchemaAndStartListeners();
+  } catch (err) {
+    console.error('Firebase init error:', err);
+    updateSyncStatusBadge('offline', 'Gagal Inisialisasi Cloud');
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initFirebaseSync();
 });

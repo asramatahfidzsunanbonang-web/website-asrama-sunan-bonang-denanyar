@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory6">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory7">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -313,9 +313,6 @@
             </div>
             <div class="quick-launcher-controls">
               <span class="quick-launcher-hint" id="quickLauncherHint">Geser →</span>
-              <button type="button" class="btn-toggle-launcher-view" id="btnToggleLauncherView" onclick="toggleLauncherViewMode()" title="Beralih Tampilan: Geser ke Kanan atau Susun ke Bawah">
-                <span id="launcherToggleIcon">Susun</span>
-              </button>
             </div>
           </div>
           <div class="quick-launcher-grid" id="quickLauncherGrid">
@@ -400,11 +397,6 @@
             <!-- Petunjuk Geser & Tombol Navigasi Geser Kanan-Kiri / Toggle Susun ke Bawah -->
             <div class="hero-portals-nav">
               <span class="portals-swipe-hint" id="portalsSwipeHint">Geser →</span>
-              <button type="button" class="btn-toggle-portals-view" id="btnTogglePortalsView" onclick="togglePortalsViewMode()" title="Beralih Tampilan: Geser ke Samping atau Susun ke Bawah">
-                <span id="portalsToggleIcon">Susun</span>
-              </button>
-              <button type="button" class="portal-nav-arrow" id="btnPortalsPrev" onclick="scrollPortalsTrack(-1)" aria-label="Geser ke kiri" title="Geser ke kiri" style="display:none;">◀</button>
-              <button type="button" class="portal-nav-arrow" id="btnPortalsNext" onclick="scrollPortalsTrack(1)" aria-label="Geser ke kanan" title="Geser ke kanan" style="display:none;">▶</button>
             </div>
           </div>
 
@@ -458,33 +450,9 @@
             </div>
           </div>
         </div>
-
-        <!-- Angka Kunci Statistik Ringkas -->
-        <div class="hero-stats reveal-on-scroll reveal-up reveal-delay-5" style="margin-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.18); padding-top: 20px;">
-          <div class="hero-stat-item">
-            <h3 id="heroStatSantri">200+</h3>
-            <p>Santri Putra &amp; Putri</p>
-          </div>
-          <div class="hero-stat-item" id="heroStatItemAlumni" style="display:none;">
-            <h3 id="heroStatAlumni">0</h3>
-            <p>Alumni &amp; Lulusan</p>
-          </div>
-          <div class="hero-stat-item">
-            <h3>30 Juz</h3>
-            <p>Target Mutqin Bil-Ghaib</p>
-          </div>
-          <div class="hero-stat-item">
-            <h3><span class="bind-school-count">6</span> Lembaga</h3>
-            <p>Sekolah &amp; Ma'had Aly Terpadu</p>
-          </div>
-          <div class="hero-stat-item">
-            <h3>15+</h3>
-            <p>Asatidz Musyrif Bersanad</p>
-          </div>
-        </div>
       </div>
 
-      <!-- Hero Interactive Card: Quick Parent Check & PSB -->
+      <!-- Hero Interactive Card: Quick Parent Check & Key Stats -->
       <div class="hero-card-banner reveal-on-scroll reveal-right" id="webHeroCardBanner">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px;">
           <h3 style="font-size:15.5px; font-weight:700; color:#faf7f0; margin:0; letter-spacing:-0.2px;">
@@ -497,7 +465,7 @@
 
         <div id="heroCardBannerBody">
           <!-- Quick Check NIS Form -->
-          <div style="background:#ffffff; border-radius:13px; padding:16px; margin-bottom:12px; color:#1c1f1d; border:1px solid #e6e1d6;">
+          <div style="background:#ffffff; border-radius:13px; padding:16px; margin-bottom:0; color:#1c1f1d; border:1px solid #e6e1d6;">
             <h4 style="font-size:14px; font-weight:700; color:#0f4c3a; margin-bottom:4px;">
               Pantau Perkembangan Santri
             </h4>
@@ -510,30 +478,29 @@
             </form>
           </div>
 
-          <!-- Quick Links -->
-          <a href="#program" class="hero-feature-box" onclick="navigateToView('program'); return false;">
-            <div class="hero-feature-icon">📖</div>
-            <div>
-              <h4 style="font-size:14px; font-weight:700; color:#0f172a;">2 Jalur Pendidikan Tahfidz</h4>
-              <p style="font-size:12px; color:#64748b;">Kurikulum Binnadzor &amp; Tahfidz 30 Juz</p>
+          <!-- Angka Kunci Statistik Ringkas (Di Bawah Pantau Perkembangan Santri) -->
+          <div class="hero-stats hero-stats-in-card reveal-on-scroll reveal-up">
+            <div class="hero-stat-item">
+              <h3 id="heroStatSantri">200+</h3>
+              <p>Santri Putra &amp; Putri</p>
             </div>
-          </a>
-
-          <a href="#sekolah-formal" class="hero-feature-box" onclick="navigateToView('sekolah-formal'); return false;">
-            <div class="hero-feature-icon" style="background:#e0f2fe; color:#0284c7;">🏫</div>
-            <div>
-              <h4 style="font-size:14px; font-weight:700; color:#0f172a;"><span class="bind-school-count">6</span> Pilihan Sekolah &amp; Kampus</h4>
-              <p id="heroSchoolsSummaryList" style="font-size:12px; color:#64748b;">MTsN 4, MTs MM, MAN 4, MAMM, SMP MM, SMK Bisri</p>
+            <div class="hero-stat-item" id="heroStatItemAlumni" style="display:none;">
+              <h3 id="heroStatAlumni">0</h3>
+              <p>Alumni &amp; Lulusan</p>
             </div>
-          </a>
-
-          <a href="#psb" class="hero-feature-box" onclick="navigateToView('psb'); return false;">
-            <div class="hero-feature-icon" style="background:#fef3c7; color:#b45309;">🎓</div>
-            <div>
-              <h4 style="font-size:14px; font-weight:700; color:#0f172a;">Penerimaan Santri Baru (PSB)</h4>
-              <p style="font-size:12px; color:#64748b;">Tahun Ajaran 2027/2028 Telah Dibuka</p>
+            <div class="hero-stat-item">
+              <h3>30 Juz</h3>
+              <p>Target Mutqin Bil-Ghaib</p>
             </div>
-          </a>
+            <div class="hero-stat-item">
+              <h3><span class="bind-school-count">6</span> Lembaga</h3>
+              <p>Sekolah &amp; Ma'had Aly Terpadu</p>
+            </div>
+            <div class="hero-stat-item">
+              <h3>15+</h3>
+              <p>Asatidz Musyrif Bersanad</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

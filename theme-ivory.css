@@ -489,20 +489,37 @@ textarea.form-control:focus {
   border-color: var(--primary-800) !important;
 }
 
-/* Hero Stats — Bright Gold & Crisp White on Dark Emerald */
+/* Hero Stats — Bright Gold & Crisp White (2x2 Grid inside Layanan Cepat Card) */
 .hero-stats {
-  border-top: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+.hero-stats.hero-stats-in-card {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px !important;
+  margin-top: 14px !important;
+  padding-top: 14px !important;
+}
+.hero-stats.hero-stats-in-card .hero-stat-item {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 12px !important;
+  padding: 12px 12px !important;
+  text-align: left !important;
 }
 .hero-stat-item h3 {
   color: #fef08a !important;
-  font-size: 26px !important;
+  font-size: 22px !important;
   font-weight: 800 !important;
+  line-height: 1.15 !important;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
 }
 .hero-stat-item p {
   color: rgba(255, 255, 255, 0.94) !important;
-  font-size: 12.5px !important;
+  font-size: 11.5px !important;
   font-weight: 600 !important;
+  margin-top: 4px !important;
+  line-height: 1.35 !important;
 }
 
 /* Hero Right Panel (Layanan Cepat) — Frosted Emerald Container + Crisp White Cards */

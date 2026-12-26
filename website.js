@@ -3680,11 +3680,11 @@ function updateToggleModeButton() {
   document.querySelectorAll('.btn-mode-toggle').forEach(btn => {
     const isMobile = btn.closest('.mobile-actions-bar') || window.innerWidth <= 768;
     if (isPortalSimpleMode) {
-      btn.innerHTML = isMobile ? '<span>⚡ Simpel</span>' : '<span>⚡ Mode Simpel</span>';
+      btn.innerHTML = isMobile ? '<span>Simpel</span>' : '<span>Mode Simpel</span>';
       btn.className = 'btn btn-gold btn-sm btn-mode-toggle';
       btn.title = 'Sedang aktif: Mode Simpel (Fokus Beranda). Klik untuk Mode Gulir Penuh.';
     } else {
-      btn.innerHTML = isMobile ? '<span>📜 Penuh</span>' : '<span>📜 Mode Gulir Penuh</span>';
+      btn.innerHTML = isMobile ? '<span>Penuh</span>' : '<span>Mode Gulir Penuh</span>';
       btn.className = 'btn btn-secondary btn-sm btn-mode-toggle';
       btn.title = 'Sedang aktif: Mode Gulir Penuh. Klik untuk kembali ke Mode Simpel.';
     }
@@ -4359,7 +4359,7 @@ function toggleHeroCardBanner() {
   if (!banner) return;
   const isCollapsed = banner.classList.toggle('is-collapsed');
   if (txt) {
-    txt.textContent = isCollapsed ? '▶ Tampilkan' : '🔽 Sembunyikan';
+    txt.textContent = isCollapsed ? 'Tampilkan' : 'Sembunyikan';
   }
 }
 

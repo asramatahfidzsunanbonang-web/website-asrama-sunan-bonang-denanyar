@@ -4,7 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Wali Santri - Cek Perkembangan Hafalan & Absensi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-v6">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory1">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     body {
@@ -203,16 +207,16 @@
   <!-- ================= PORTAL HEADER ================= -->
   <header class="portal-header">
     <div style="position:absolute; top:16px; right:16px; display:flex; gap:8px;">
-      <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none; font-size:12px; background:rgba(255,255,255,0.9);">
-        🏠 Website Utama
+      <a href="index.html" class="btn btn-secondary btn-sm" style="text-decoration:none; font-size:12px; font-weight:600; background:rgba(255,255,255,0.92); border-radius:999px; padding:6px 14px;">
+        ← Website Utama
       </a>
     </div>
     <div class="portal-logo" id="portalLogoWrap">🕌</div>
-    <h1 style="font-size:22px; font-weight:800; letter-spacing:-0.5px;" id="portalPondokName">
-      Pondok Pesantren Tahfidz Al-Qur'an Al-Barokah
+    <h1 style="font-size:22px; font-weight:800; letter-spacing:-0.4px;" id="portalPondokName">
+      Asrama Tahfidz Sunan Bonang
     </h1>
-    <p style="font-size:13.5px; color:rgba(255,255,255,0.85); margin-top:4px;">
-      Portal Resmi Wali Santri: Pantauan Harian Setoran Hafalan & Kehadiran Ananda
+    <p style="font-size:13px; color:rgba(247,245,240,0.84); margin-top:4px;">
+      Portal Resmi Wali Santri • Pantauan Harian Setoran Hafalan &amp; Kehadiran
     </p>
   </header>
 
@@ -221,35 +225,35 @@
     
     <!-- SEARCH FORM CARD (VERIFIKASI AKSES WALI SANTRI) -->
     <div class="search-card" id="loginWaliCard">
-      <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-        <span style="font-size:24px;">🔐</span>
-        <h2 style="font-size:17px; font-weight:800; color:#0f172a; margin:0;">
-          Akses Khusus Wali Santri Resmi
+      <div style="margin-bottom:8px;">
+        <span style="display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.6px; color:#8c6626; background:#fbf7ee; border:1px solid #e8d8b8; padding:3px 10px; border-radius:999px; margin-bottom:8px;">AKSES KHUSUS WALI SANTRI</span>
+        <h2 style="font-size:18px; font-weight:800; color:#1c1f1d; margin:0; letter-spacing:-0.3px;">
+          Verifikasi Data Wali Santri
         </h2>
       </div>
-      <p style="font-size:12.5px; color:#64748b; margin-bottom:18px; line-height:1.5;">
-        Demi menjaga privasi dan keamanan data santri, akses kehadiran dan capaian hafalan <strong>hanya dapat dibuka oleh Wali Santri resmi</strong>. Publik atau pihak luar tidak diizinkan mengakses data ini.
+      <p style="font-size:12.5px; color:#6e736f; margin-bottom:18px; line-height:1.55;">
+        Demi menjaga privasi data santri, riwayat kehadiran dan capaian hafalan hanya dapat diakses oleh <strong>Wali Santri resmi</strong> menggunakan Nomor WhatsApp yang terdaftar.
       </p>
 
       <form id="formCariSantri" onsubmit="handleCariSantri(event)">
         <!-- Choice: NIS atau NAMA LENGKAP -->
         <div style="margin-bottom: 16px;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:6px;">
-            Pilih Metode Pencarian Ananda:
+          <label style="display:block; font-size:12px; font-weight:700; color:#3f4541; margin-bottom:6px;">
+            Metode Pencarian Ananda:
           </label>
-          <div style="display:inline-flex; background:#f1f5f9; padding:4px; border-radius:10px; border:1px solid #cbd5e1; gap:4px; flex-wrap:wrap;">
+          <div style="display:inline-flex; background:#f1ede4; padding:4px; border-radius:10px; border:1px solid #e6e1d6; gap:4px; flex-wrap:wrap;">
             <button type="button" id="btnModeNis" class="search-mode-pill active" onclick="setSearchMode('nis')">
-              <span>🔢</span> Nomor Induk Santri (NIS)
+              Nomor Induk Santri (NIS)
             </button>
             <button type="button" id="btnModeNama" class="search-mode-pill" onclick="setSearchMode('nama')">
-              <span>👤</span> Nama Lengkap Santri
+              Nama Lengkap Santri
             </button>
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin-bottom:14px;">
           <div>
-            <label id="labelIdentifier" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+            <label id="labelIdentifier" style="display:block; font-size:12px; font-weight:700; color:#3f4541; margin-bottom:4px;">
               1. Nomor Induk Santri (NIS) <span style="color:#dc2626;">*</span>
             </label>
             <input 
@@ -262,7 +266,7 @@
               required>
           </div>
           <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:4px;">
+            <label style="display:block; font-size:12px; font-weight:700; color:#3f4541; margin-bottom:4px;">
               2. No. WhatsApp / HP Wali Terdaftar <span style="color:#dc2626;">*</span>
             </label>
             <input 
@@ -275,11 +279,11 @@
           </div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <small id="helpIdentifier" style="color:#64748b; font-size:11.5px;">
-            ℹ️ Masukkan NIS ananda (atau pilih Nama Lengkap) dan No. WhatsApp Wali yang terdaftar di pondok.
+          <small id="helpIdentifier" style="color:#6e736f; font-size:11.5px;">
+            Masukkan NIS ananda (atau pilih Nama Lengkap) dan No. WhatsApp Wali yang terdaftar.
           </small>
-          <button type="submit" class="btn btn-primary" style="padding:10px 22px; font-size:13.5px; font-weight:700;">
-            <span>Verifikasi & Buka Data Ananda</span> →
+          <button type="submit" class="btn btn-primary" style="padding:10px 22px; font-size:13.5px; font-weight:700; border-radius:10px;">
+            <span>Verifikasi &amp; Buka Data</span> →
           </button>
         </div>
       </form>

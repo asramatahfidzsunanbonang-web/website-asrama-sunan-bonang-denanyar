@@ -7,7 +7,11 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Asrama Tahfidz Sunan Bonang - Yayasan PP. Mamba'ul Ma'arif Denanyar Jombang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory1">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -65,15 +69,15 @@
     <div class="top-notice-left">
       <span class="top-status-indicator"><span class="top-status-dot"></span> Layanan Pesantren Aktif</span>
       <span>•</span>
-      <span>📍 <span class="bind-alamat-pondok">Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur</span></span>
+      <span class="bind-alamat-pondok">Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur</span>
       <span>•</span>
-      <span>📞 <span class="bind-kontak-pondok">0812-3456-7890</span></span>
+      <span class="bind-kontak-pondok">0856-6808-0888</span>
     </div>
     <div class="top-notice-right">
-      <span style="color:#fde047; font-weight:700;">🎓 Tahun Ajaran 2025/2026 (PSB Online Dibuka)</span>
+      <span style="color:#e8d4a6; font-weight:600;">Tahun Ajaran 2025/2026 • PSB Online Dibuka</span>
       <span>•</span>
       <a href="https://wa.me/6285668080888" target="_blank" class="top-wa-pill">
-        <span>💬</span> Hubungi WhatsApp Sekretariat
+        WhatsApp Sekretariat
       </a>
     </div>
   </div>
@@ -96,40 +100,37 @@
         <button type="button" class="nav-track-btn nav-track-prev" id="btnNavTrackPrev" onclick="scrollNavTrack(-1)" title="Geser ke kiri" aria-label="Geser ke kiri">‹</button>
 
         <div class="navbar-scrollable-track" id="navbarScrollableTrack">
-          <!-- Action Items & Gate Access (Mode Simpel, Cek Ananda, Gerbang Akses) - PINDAH KE DEPAN (DEKAT NAMA PONDOK) -->
+          <!-- Action Items & Gate Access -->
           <div class="nav-actions">
             <!-- Switcher Mode Tampilan: Simpel (Default) vs Gulir Penuh -->
-            <button type="button" class="btn btn-gold btn-sm btn-mode-toggle" id="btnTogglePortalMode" onclick="togglePortalDisplayMode()" style="font-size:11px; padding:6px 11px; font-weight:800; border-radius:999px;" title="Beralih antara Mode Simpel (Fokus Beranda) atau Mode Gulir Penuh">
-              <span>⚡ Mode Simpel</span>
+            <button type="button" class="btn btn-gold btn-sm btn-mode-toggle" id="btnTogglePortalMode" onclick="togglePortalDisplayMode()" style="font-size:11px; padding:6px 12px; font-weight:600; border-radius:999px;" title="Beralih antara Mode Simpel (Fokus Beranda) atau Mode Gulir Penuh">
+              <span>Mode Simpel</span>
             </button>
 
             <!-- Cek Perkembangan Santri Button -->
-            <a href="portal-wali.html" class="btn btn-primary btn-sm btn-nav-wali" style="font-weight:700; border-radius:999px; padding:6px 12px; font-size:11.5px;" title="Cek Perkembangan Santri (Wali)">
-              <span>🔍</span> Cek Perkembangan Santri
+            <a href="portal-wali.html" class="btn btn-primary btn-sm btn-nav-wali" style="font-weight:700; border-radius:999px; padding:6px 13px; font-size:11.5px;" title="Cek Perkembangan Santri (Wali)">
+              Cek Santri
             </a>
 
             <!-- Dropdown Akses Gerbang Pengurus & Asatidz -->
             <div class="portal-dropdown">
-              <button type="button" class="btn btn-gold btn-sm portal-dropdown-btn" onclick="togglePortalDropdown(event)" style="font-weight:800; font-size:11.5px; padding:6px 12px; border-radius:999px;" title="Akses Gerbang Pengurus, Asatidz, dan Wali">
-                <span>🔐</span> Gerbang Akses <span style="font-size:9px; margin-left:2px;">▼</span>
+              <button type="button" class="btn btn-gold btn-sm portal-dropdown-btn" onclick="togglePortalDropdown(event)" style="font-weight:600; font-size:11.5px; padding:6px 13px; border-radius:999px;" title="Akses Gerbang Pengurus, Asatidz, dan Wali">
+                Portal Akses <span style="font-size:9px; margin-left:3px;">▾</span>
               </button>
               <div class="portal-dropdown-menu" id="portalDropdownMenu">
                 <a href="admin-tahfidz.html" class="portal-dropdown-item">
-                  <span class="pdi-icon">🔐</span>
                   <div>
                     <strong>Gerbang Pengurus (Admin)</strong>
                     <small>Pengaturan lembaga, setoran &amp; santri</small>
                   </div>
                 </a>
                 <a href="panel-ustadz.html" class="portal-dropdown-item">
-                  <span class="pdi-icon">👳‍♂️</span>
                   <div>
                     <strong>Panel Asatidz Musyrif</strong>
                     <small>Presensi halaqah &amp; setoran harian</small>
                   </div>
                 </a>
                 <a href="portal-wali.html" class="portal-dropdown-item">
-                  <span class="pdi-icon">🔍</span>
                   <div>
                     <strong>Portal Khusus Wali Santri</strong>
                     <small>Cek perkembangan hafalan &amp; riwayat santri</small>
@@ -161,11 +162,11 @@
 
       <!-- Mobile Action Bar (< 1024px) -->
       <div class="mobile-actions-bar" id="mobileActionsBar">
-        <button type="button" class="btn btn-gold btn-sm btn-mode-toggle" id="btnTogglePortalModeMobile" onclick="togglePortalDisplayMode()" style="font-size:10px; padding:4px 7px; font-weight:800; border-radius:999px; white-space:nowrap;" title="Ganti Mode Tampilan (Simpel / Gulir Penuh)">
-          <span>⚡ Simpel</span>
+        <button type="button" class="btn btn-gold btn-sm btn-mode-toggle" id="btnTogglePortalModeMobile" onclick="togglePortalDisplayMode()" style="font-size:10.5px; padding:4px 9px; font-weight:600; border-radius:999px; white-space:nowrap;" title="Ganti Mode Tampilan (Simpel / Gulir Penuh)">
+          <span>Simpel</span>
         </button>
-        <a href="portal-wali.html" class="btn btn-primary btn-sm" id="btnNavWaliMobile" style="font-size:10px; padding:4px 7px; font-weight:700; border-radius:999px; white-space:nowrap;" title="Cek Perkembangan Santri">
-          <span>🔍 Wali</span>
+        <a href="portal-wali.html" class="btn btn-primary btn-sm" id="btnNavWaliMobile" style="font-size:10.5px; padding:4px 9px; font-weight:700; border-radius:999px; white-space:nowrap;" title="Cek Perkembangan Santri">
+          Wali
         </a>
         <button type="button" class="nav-hamburger-btn" onclick="toggleMobileNav()" aria-label="Buka Menu Navigasi">
           <span></span>
@@ -178,17 +179,17 @@
 
   <!-- Mobile / Tablet Horizontal Category Scroll Strip (Bisa Digeser Ke Kanan Secara Mulus) -->
   <div class="mobile-nav-chips-bar" id="mobileNavChipsBar">
-    <a href="#beranda" class="mobile-chip active" onclick="navigateToView('beranda'); return false;">🏠 Beranda</a>
-    <a href="#profil" class="mobile-chip" onclick="navigateToView('profil'); return false;">🕌 Profil</a>
-    <a href="#program" class="mobile-chip" onclick="navigateToView('program'); return false;">📖 Program Tahfidz</a>
-    <a href="#ekstrakurikuler" class="mobile-chip" onclick="navigateToView('ekstrakurikuler'); return false;">🎨 Ekstrakurikuler</a>
-    <a href="#sekolah-formal" class="mobile-chip" onclick="navigateToView('sekolah-formal'); return false;">🏫 <span class="bind-school-count">6</span> Sekolah &amp; Kampus</a>
-    <a href="#alumni" class="mobile-chip" onclick="navigateToView('alumni'); return false;">🎓 Data Alumni</a>
-    <a href="#psb" class="mobile-chip" onclick="navigateToView('psb'); return false;">📝 PSB Online</a>
-    <a href="#artikel" class="mobile-chip" onclick="navigateToView('artikel'); return false;">📰 Berita</a>
-    <a href="admin-tahfidz.html#tulis-artikel" id="mobileChipTulisArtikel" class="mobile-chip web-writer-only-el" style="display:none; background:#f5f3ff; color:#6d28d9; border-color:#c4b5fd; font-weight:800;">✍️ Tulis Artikel</a>
-    <a href="#galeri" class="mobile-chip" onclick="navigateToView('galeri'); return false;">📸 Galeri</a>
-    <a href="#kontak" class="mobile-chip" onclick="navigateToView('kontak'); return false;">📞 Kontak</a>
+    <a href="#beranda" class="mobile-chip active" onclick="navigateToView('beranda'); return false;">Beranda</a>
+    <a href="#profil" class="mobile-chip" onclick="navigateToView('profil'); return false;">Profil</a>
+    <a href="#program" class="mobile-chip" onclick="navigateToView('program'); return false;">Program Tahfidz</a>
+    <a href="#ekstrakurikuler" class="mobile-chip" onclick="navigateToView('ekstrakurikuler'); return false;">Ekstrakurikuler</a>
+    <a href="#sekolah-formal" class="mobile-chip" onclick="navigateToView('sekolah-formal'); return false;"><span class="bind-school-count">6</span> Sekolah &amp; Kampus</a>
+    <a href="#alumni" class="mobile-chip" onclick="navigateToView('alumni'); return false;">Data Alumni</a>
+    <a href="#psb" class="mobile-chip" onclick="navigateToView('psb'); return false;">PSB Online</a>
+    <a href="#artikel" class="mobile-chip" onclick="navigateToView('artikel'); return false;">Berita</a>
+    <a href="admin-tahfidz.html#tulis-artikel" id="mobileChipTulisArtikel" class="mobile-chip web-writer-only-el" style="display:none; background:#f5f3ff; color:#6d28d9; border-color:#c4b5fd; font-weight:700;">Tulis Artikel</a>
+    <a href="#galeri" class="mobile-chip" onclick="navigateToView('galeri'); return false;">Galeri</a>
+    <a href="#kontak" class="mobile-chip" onclick="navigateToView('kontak'); return false;">Kontak</a>
   </div>
 
   <!-- Mobile Navigation Drawer -->
@@ -196,38 +197,37 @@
     <div class="mobile-nav-content" onclick="event.stopPropagation()">
       <div class="mobile-nav-header">
         <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:24px;">🕌</span>
           <div>
-            <h4 style="font-size:14px; font-weight:800; margin:0;" class="bind-nama-pondok">Al-Barokah</h4>
-            <span style="font-size:11px; color:#64748b;">Navigasi Cepat Website</span>
+            <h4 style="font-size:14px; font-weight:800; margin:0; color:#1c1f1d;" class="bind-nama-pondok">Asrama Tahfidz Sunan Bonang</h4>
+            <span style="font-size:11px; color:#6e736f;">Navigasi Website</span>
           </div>
         </div>
-        <button type="button" onclick="toggleMobileNav(true)" style="background:none; border:none; font-size:24px; cursor:pointer; color:#64748b;">&times;</button>
+        <button type="button" onclick="toggleMobileNav(true)" style="background:none; border:none; font-size:24px; cursor:pointer; color:#6e736f;">&times;</button>
       </div>
 
       <ul class="mobile-nav-list">
-        <li><a href="#beranda" class="mobile-nav-item active" onclick="navigateToView('beranda'); toggleMobileNav(true); return false;"><span>🏠</span> Beranda</a></li>
-        <li><a href="#profil" class="mobile-nav-item" onclick="navigateToView('profil'); toggleMobileNav(true); return false;"><span>🕌</span> Profil &amp; Fasilitas</a></li>
-        <li><a href="#program" class="mobile-nav-item" onclick="navigateToView('program'); toggleMobileNav(true); return false;"><span>📖</span> Program Tahfidz</a></li>
-        <li><a href="#ekstrakurikuler" class="mobile-nav-item" onclick="navigateToView('ekstrakurikuler'); toggleMobileNav(true); return false;"><span>🎨</span> Ekstrakurikuler Santri</a></li>
-        <li><a href="#sekolah-formal" class="mobile-nav-item" onclick="navigateToView('sekolah-formal'); toggleMobileNav(true); return false;"><span>🏫</span> <span class="bind-school-count">6</span> Sekolah Formal &amp; Kampus</a></li>
-        <li><a href="#alumni" class="mobile-nav-item" onclick="navigateToView('alumni'); toggleMobileNav(true); return false;"><span>🎓</span> Data Lulusan / Alumni</a></li>
-        <li><a href="#psb" class="mobile-nav-item" onclick="navigateToView('psb'); toggleMobileNav(true); return false;"><span>📝</span> Pendaftaran Santri (PSB)</a></li>
-        <li><a href="#artikel" class="mobile-nav-item" onclick="navigateToView('artikel'); toggleMobileNav(true); return false;"><span>📰</span> Berita &amp; Artikel</a></li>
-        <li><a href="#galeri" class="mobile-nav-item" onclick="navigateToView('galeri'); toggleMobileNav(true); return false;"><span>📸</span> Galeri Foto</a></li>
-        <li><a href="#kontak" class="mobile-nav-item" onclick="navigateToView('kontak'); toggleMobileNav(true); return false;"><span>📞</span> Kontak Sekretariat</a></li>
+        <li><a href="#beranda" class="mobile-nav-item active" onclick="navigateToView('beranda'); toggleMobileNav(true); return false;">Beranda</a></li>
+        <li><a href="#profil" class="mobile-nav-item" onclick="navigateToView('profil'); toggleMobileNav(true); return false;">Profil &amp; Fasilitas</a></li>
+        <li><a href="#program" class="mobile-nav-item" onclick="navigateToView('program'); toggleMobileNav(true); return false;">Program Tahfidz</a></li>
+        <li><a href="#ekstrakurikuler" class="mobile-nav-item" onclick="navigateToView('ekstrakurikuler'); toggleMobileNav(true); return false;">Ekstrakurikuler Santri</a></li>
+        <li><a href="#sekolah-formal" class="mobile-nav-item" onclick="navigateToView('sekolah-formal'); toggleMobileNav(true); return false;"><span class="bind-school-count">6</span> Sekolah Formal &amp; Kampus</a></li>
+        <li><a href="#alumni" class="mobile-nav-item" onclick="navigateToView('alumni'); toggleMobileNav(true); return false;">Data Lulusan / Alumni</a></li>
+        <li><a href="#psb" class="mobile-nav-item" onclick="navigateToView('psb'); toggleMobileNav(true); return false;">Pendaftaran Santri (PSB)</a></li>
+        <li><a href="#artikel" class="mobile-nav-item" onclick="navigateToView('artikel'); toggleMobileNav(true); return false;">Berita &amp; Artikel</a></li>
+        <li><a href="#galeri" class="mobile-nav-item" onclick="navigateToView('galeri'); toggleMobileNav(true); return false;">Galeri Foto</a></li>
+        <li><a href="#kontak" class="mobile-nav-item" onclick="navigateToView('kontak'); toggleMobileNav(true); return false;">Kontak Sekretariat</a></li>
       </ul>
 
-      <div style="border-top:1px solid #e2e8f0; padding-top:14px; margin-top:auto;">
-        <span style="font-size:11px; font-weight:800; color:#64748b; letter-spacing:0.5px; display:block; margin-bottom:8px;">GERBANG LAYANAN:</span>
+      <div style="border-top:1px solid #e6e1d6; padding-top:14px; margin-top:auto;">
+        <span style="font-size:11px; font-weight:700; color:#6e736f; letter-spacing:0.6px; display:block; margin-bottom:8px;">PORTAL LAYANAN</span>
         <a href="portal-wali.html" class="btn btn-primary btn-sm" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
-          <span>🔍</span> Portal Khusus Wali Santri
+          Portal Khusus Wali Santri
         </a>
         <a href="panel-ustadz.html" class="btn btn-secondary btn-sm" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
-          <span>👳‍♂️</span> Panel Asatidz Musyrif
+          Panel Asatidz Musyrif
         </a>
         <a href="admin-tahfidz.html" class="btn btn-gold btn-sm" style="width:100%; justify-content:flex-start;">
-          <span>🔐</span> Gerbang Pengurus (Admin)
+          Gerbang Pengurus (Admin)
         </a>
       </div>
     </div>
@@ -304,17 +304,17 @@
           Lembaga pendidikan Islam berfokus pada ketuntasan <strong>Program Binnadzor</strong> (bacaan fashih & hafalan dasar Juz 28-30) dan <strong>Program Tahfidz 30 Juz</strong> bersanad mutqin, dengan penanaman akhlaqul karimah.
         </p>
 
-        <!-- Pusat Pintasan Menu Cepat (Quick Feature Launcher) - SEKARANG DI ATAS -->
+        <!-- Pusat Pintasan Menu Cepat (Quick Feature Launcher) -->
         <div class="hero-quick-launcher reveal-on-scroll reveal-up reveal-delay-3" id="heroQuickLauncher">
           <div class="quick-launcher-header">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span class="quick-launcher-badge">⚡ PINTASAN UTAMA PESANTREN</span>
+              <span class="quick-launcher-badge">MENU UTAMA PESANTREN</span>
               <span class="quick-launcher-subtitle">Pilih menu untuk membuka fitur langsung:</span>
             </div>
             <div class="quick-launcher-controls">
-              <span class="quick-launcher-hint" id="quickLauncherHint">👇 Menu Lengkap</span>
+              <span class="quick-launcher-hint" id="quickLauncherHint">Menu Lengkap</span>
               <button type="button" class="btn-toggle-launcher-view" id="btnToggleLauncherView" onclick="toggleLauncherViewMode()" title="Beralih Tampilan: Susun ke Bawah atau Geser ke Kanan">
-                <span id="launcherToggleIcon">↔️ Geser</span>
+                <span id="launcherToggleIcon">Geser</span>
               </button>
             </div>
           </div>
@@ -394,14 +394,14 @@
         <div class="hero-portals-wrapper reveal-on-scroll reveal-up reveal-delay-4" style="margin: 0 0 18px 0;">
           <div class="hero-portals-header">
             <div class="hero-portals-title-wrap">
-              <span class="hero-portals-badge">🏛️ TIGA GERBANG AKSES PESANTREN</span>
+              <span class="hero-portals-badge">PORTAL LAYANAN</span>
               <span class="hero-portals-subtitle">Pilih portal layanan sesuai peran Anda:</span>
             </div>
             <!-- Petunjuk Geser & Tombol Navigasi Geser Kanan-Kiri / Toggle Susun ke Bawah -->
             <div class="hero-portals-nav">
-              <span class="portals-swipe-hint" id="portalsSwipeHint">👇 3 Gerbang Lengkap</span>
+              <span class="portals-swipe-hint" id="portalsSwipeHint">3 Portal</span>
               <button type="button" class="btn-toggle-portals-view" id="btnTogglePortalsView" onclick="togglePortalsViewMode()" title="Beralih Tampilan: Susun ke Bawah atau Geser ke Samping">
-                <span id="portalsToggleIcon">↔️ Geser</span>
+                <span id="portalsToggleIcon">Geser</span>
               </button>
               <button type="button" class="portal-nav-arrow" id="btnPortalsPrev" onclick="scrollPortalsTrack(-1)" aria-label="Geser ke kiri" title="Geser ke kiri" style="display:none;">◀</button>
               <button type="button" class="portal-nav-arrow" id="btnPortalsNext" onclick="scrollPortalsTrack(1)" aria-label="Geser ke kanan" title="Geser ke kanan" style="display:none;">▶</button>
@@ -487,26 +487,26 @@
       <!-- Hero Interactive Card: Quick Parent Check & PSB -->
       <div class="hero-card-banner reveal-on-scroll reveal-right" id="webHeroCardBanner">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px;">
-          <h3 style="font-size:17px; font-weight:700; color:#fff; margin:0; display:flex; align-items:center; gap:8px;">
-            <span>⚡</span> Layanan Cepat Pesantren
+          <h3 style="font-size:15.5px; font-weight:700; color:#faf7f0; margin:0; letter-spacing:-0.2px;">
+            Layanan Cepat Pesantren
           </h3>
-          <button type="button" class="btn-toggle-hero-card" onclick="toggleHeroCardBanner()" title="Sembunyikan / Tampilkan Layanan Cepat" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25); color:#fff; border-radius:6px; font-size:11px; padding:3px 8px; cursor:pointer; font-weight:700;">
-            <span id="heroCardToggleText">🔽 Sembunyikan</span>
+          <button type="button" class="btn-toggle-hero-card" onclick="toggleHeroCardBanner()" title="Sembunyikan / Tampilkan Layanan Cepat" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); color:#f7f5f0; border-radius:7px; font-size:11px; padding:3px 9px; cursor:pointer; font-weight:600;">
+            <span id="heroCardToggleText">Sembunyikan</span>
           </button>
         </div>
 
         <div id="heroCardBannerBody">
           <!-- Quick Check NIS Form -->
-          <div style="background:#fff; border-radius:14px; padding:18px; margin-bottom:16px; color:#1e293b;">
-            <h4 style="font-size:14px; font-weight:700; color:#065f46; margin-bottom:4px;">
-              🔍 Pantau Perkembangan Santri
+          <div style="background:#ffffff; border-radius:13px; padding:16px; margin-bottom:12px; color:#1c1f1d; border:1px solid #e6e1d6;">
+            <h4 style="font-size:14px; font-weight:700; color:#0f4c3a; margin-bottom:4px;">
+              Pantau Perkembangan Santri
             </h4>
-            <p style="font-size:12px; color:#64748b; margin-bottom:12px;">
-              Wali santri dapat mengecek setoran hafalan dan absensi ananda menggunakan <strong>NIS atau Nama Santri</strong> (bisa salah satunya):
+            <p style="font-size:12px; color:#6e736f; margin-bottom:12px; line-height:1.5;">
+              Cek setoran hafalan dan absensi ananda dengan <strong>NIS atau Nama Santri</strong>:
             </p>
             <form onsubmit="handleCekSantriHome(event)" class="hero-quick-check-form">
               <input type="text" id="inputCekSantriHome" class="form-control" style="font-size:13px; padding:8px 12px;" placeholder="Ketik NIS atau Nama Santri..." required>
-              <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">Cek Perkembangan</button>
+              <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">Cek Data</button>
             </form>
           </div>
 
@@ -2781,7 +2781,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261226-psb2way2"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261226-psb2way2"></script>
+  <script src="website.js?v=20261226-ivory1"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

@@ -3845,27 +3845,27 @@ function scrollPortalsTrack(direction) {
   track.scrollBy({ left: direction * cardWidth, behavior: 'smooth' });
 }
 
-// ================= TOGGLE TAMPILAN PINTASAN UTAMA (SUSUN KE BAWAH VS GESER KE KANAN) =================
+// ================= TOGGLE TAMPILAN PINTASAN UTAMA (DEFAULT HP: GESER KE KANAN VS SUSUN KE BAWAH) =================
 function toggleLauncherViewMode() {
   const grid = document.getElementById('quickLauncherGrid');
   const btnIcon = document.getElementById('launcherToggleIcon');
   const hint = document.getElementById('quickLauncherHint');
   if (!grid) return;
 
-  const isSwipe = grid.classList.toggle('mode-swipe');
+  const isStack = grid.classList.toggle('mode-stack');
   grid.scrollLeft = 0;
-  if (isSwipe) {
-    if (btnIcon) btnIcon.textContent = "Susun";
-    if (hint) hint.textContent = "Geser ke kanan";
-    showToast("Mode geser ke samping aktif — geser kiri/kanan pada kartu menu.", "info");
-  } else {
+  if (isStack) {
     if (btnIcon) btnIcon.textContent = "Geser";
-    if (hint) hint.textContent = "Menu Lengkap";
-    showToast("Mode susun ke bawah aktif.", "success");
+    if (hint) hint.textContent = "Tersusun";
+    showToast("Mode susun ke bawah aktif.", "info");
+  } else {
+    if (btnIcon) btnIcon.textContent = "Susun";
+    if (hint) hint.textContent = "Geser →";
+    showToast("Mode geser ke samping aktif.", "success");
   }
 }
 
-// ================= TOGGLE TAMPILAN TIGA GERBANG (SUSUN KE BAWAH VS GESER) =================
+// ================= TOGGLE TAMPILAN TIGA GERBANG (DEFAULT HP: GESER KE KANAN VS SUSUN KE BAWAH) =================
 function togglePortalsViewMode() {
   const track = document.getElementById('portalCardsTrack');
   const btnIcon = document.getElementById('portalsToggleIcon');
@@ -3874,20 +3874,20 @@ function togglePortalsViewMode() {
   const btnNext = document.getElementById('btnPortalsNext');
   if (!track) return;
 
-  const isSwipe = track.classList.toggle('mode-swipe');
+  const isStack = track.classList.toggle('mode-stack');
   track.scrollLeft = 0;
-  if (isSwipe) {
-    if (btnIcon) btnIcon.textContent = "Susun";
-    if (hint) hint.textContent = "Geser ke kanan";
-    if (btnPrev) btnPrev.style.display = "inline-flex";
-    if (btnNext) btnNext.style.display = "inline-flex";
-    showToast("Portal: Mode geser ke samping aktif.", "info");
-  } else {
+  if (isStack) {
     if (btnIcon) btnIcon.textContent = "Geser";
-    if (hint) hint.textContent = "3 Portal";
+    if (hint) hint.textContent = "Tersusun";
     if (btnPrev) btnPrev.style.display = "none";
     if (btnNext) btnNext.style.display = "none";
-    showToast("Portal: Mode susun ke bawah aktif.", "success");
+    showToast("Portal: Mode susun ke bawah aktif.", "info");
+  } else {
+    if (btnIcon) btnIcon.textContent = "Susun";
+    if (hint) hint.textContent = "Geser →";
+    if (btnPrev) btnPrev.style.display = "none";
+    if (btnNext) btnNext.style.display = "none";
+    showToast("Portal: Mode geser ke samping aktif.", "success");
   }
 }
 

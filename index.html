@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory8">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory9">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -408,8 +408,8 @@
                 <span class="portal-box-pill pill-wali">Wali Santri</span>
               </div>
               <div class="portal-box-content">
-                <h4 class="portal-box-heading">Panel Perkembangan</h4>
-                <p class="portal-box-text">Pantau perkembangan hafalan harian, rekap juz tuntas &amp; riwayat setoran ananda secara berkala.</p>
+                <h4 class="portal-box-heading">Panel Wali Santri</h4>
+                <p class="portal-box-text">Pantau perkembangan hafalan harian santri, rekap juz tuntas, presensi kehadiran, &amp; riwayat setoran ananda secara berkala.</p>
               </div>
               <a href="portal-wali.html" class="portal-box-action action-wali">
                 <span>Buka Panel Wali</span>
@@ -452,33 +452,16 @@
         </div>
       </div>
 
-      <!-- Hero Interactive Card: Quick Parent Check & Key Stats -->
+      <!-- Hero Summary Card: Key Pesantren Stats -->
       <div class="hero-card-banner reveal-on-scroll reveal-right" id="webHeroCardBanner">
-        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; gap:8px;">
           <h3 style="font-size:15.5px; font-weight:700; color:#faf7f0; margin:0; letter-spacing:-0.2px;">
-            Layanan Cepat Pesantren
+            Ringkasan Data Pesantren
           </h3>
-          <button type="button" class="btn-toggle-hero-card" onclick="toggleHeroCardBanner()" title="Sembunyikan / Tampilkan Layanan Cepat" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.22); color:#f7f5f0; border-radius:7px; font-size:11px; padding:3px 9px; cursor:pointer; font-weight:600;">
-            <span id="heroCardToggleText">Sembunyikan</span>
-          </button>
         </div>
 
         <div id="heroCardBannerBody">
-          <!-- Quick Check NIS Form -->
-          <div style="background:#ffffff; border-radius:13px; padding:16px; margin-bottom:0; color:#1c1f1d; border:1px solid #e6e1d6;">
-            <h4 style="font-size:14px; font-weight:700; color:#0f4c3a; margin-bottom:4px;">
-              Pantau Perkembangan Santri
-            </h4>
-            <p style="font-size:12px; color:#6e736f; margin-bottom:12px; line-height:1.5;">
-              Cek setoran hafalan dan absensi ananda dengan <strong>NIS atau Nama Santri</strong>:
-            </p>
-            <form onsubmit="handleCekSantriHome(event)" class="hero-quick-check-form">
-              <input type="text" id="inputCekSantriHome" class="form-control" style="font-size:13px; padding:8px 12px;" placeholder="Ketik NIS atau Nama Santri..." required>
-              <button type="submit" class="btn btn-primary btn-sm" style="font-weight:700;">Cek Data</button>
-            </form>
-          </div>
-
-          <!-- Angka Kunci Statistik Ringkas (Di Bawah Pantau Perkembangan Santri) -->
+          <!-- Angka Kunci Statistik Ringkas -->
           <div class="hero-stats hero-stats-in-card reveal-on-scroll reveal-up">
             <div class="hero-stat-item">
               <h3 id="heroStatSantri">200+</h3>

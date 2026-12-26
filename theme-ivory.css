@@ -497,8 +497,9 @@ textarea.form-control:focus {
   display: grid !important;
   grid-template-columns: repeat(2, 1fr) !important;
   gap: 10px !important;
-  margin-top: 14px !important;
-  padding-top: 14px !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: none !important;
 }
 .hero-stats.hero-stats-in-card .hero-stat-item {
   background: rgba(255, 255, 255, 0.1) !important;

@@ -3853,14 +3853,15 @@ function toggleLauncherViewMode() {
   if (!grid) return;
 
   const isSwipe = grid.classList.toggle('mode-swipe');
+  grid.scrollLeft = 0;
   if (isSwipe) {
-    if (btnIcon) btnIcon.textContent = "↕️ Bawah";
-    if (hint) hint.textContent = "👉 Geser ke kanan";
-    showToast("Mode tampilan: Geser ke samping", "info");
+    if (btnIcon) btnIcon.textContent = "Susun";
+    if (hint) hint.textContent = "Geser ke kanan";
+    showToast("Mode geser ke samping aktif — geser kiri/kanan pada kartu menu.", "info");
   } else {
-    if (btnIcon) btnIcon.textContent = "↔️ Geser";
-    if (hint) hint.textContent = "👇 6 Menu Lengkap";
-    showToast("Mode tampilan: Tersusun ke bawah (Lega & Tidak Terpotong)", "success");
+    if (btnIcon) btnIcon.textContent = "Geser";
+    if (hint) hint.textContent = "Menu Lengkap";
+    showToast("Mode susun ke bawah aktif.", "success");
   }
 }
 
@@ -3874,18 +3875,19 @@ function togglePortalsViewMode() {
   if (!track) return;
 
   const isSwipe = track.classList.toggle('mode-swipe');
+  track.scrollLeft = 0;
   if (isSwipe) {
-    if (btnIcon) btnIcon.textContent = "↕️ Bawah";
-    if (hint) hint.textContent = "👉 Geser ke kanan";
+    if (btnIcon) btnIcon.textContent = "Susun";
+    if (hint) hint.textContent = "Geser ke kanan";
     if (btnPrev) btnPrev.style.display = "inline-flex";
     if (btnNext) btnNext.style.display = "inline-flex";
-    showToast("Gerbang: Mode geser ke samping aktif", "info");
+    showToast("Portal: Mode geser ke samping aktif.", "info");
   } else {
-    if (btnIcon) btnIcon.textContent = "↔️ Geser";
-    if (hint) hint.textContent = "👇 3 Gerbang Lengkap";
+    if (btnIcon) btnIcon.textContent = "Geser";
+    if (hint) hint.textContent = "3 Portal";
     if (btnPrev) btnPrev.style.display = "none";
     if (btnNext) btnNext.style.display = "none";
-    showToast("Gerbang: Mode susun ke bawah aktif (Lega & Tidak Terpotong)", "success");
+    showToast("Portal: Mode susun ke bawah aktif.", "success");
   }
 }
 

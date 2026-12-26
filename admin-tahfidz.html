@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-toastfix">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory1">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261226-ivory2">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -226,7 +226,7 @@
       <!-- 2. DATABASE (SANTRI & PSB) -->
       <div class="nav-accordion-group" data-group="database">
         <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('database')">
-          <span>🗄️ Database</span>
+          <span>Database</span>
           <span class="nav-group-arrow">▾</span>
         </button>
         <div class="nav-group-items">
@@ -246,7 +246,7 @@
       <!-- 3. PENDIDIKAN -->
       <div class="nav-accordion-group" data-group="pendidikan">
         <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('pendidikan')">
-          <span>📚 Pendidikan</span>
+          <span>Pendidikan</span>
           <span class="nav-group-arrow">▾</span>
         </button>
         <div class="nav-group-items">
@@ -289,7 +289,7 @@
       <!-- 4. KEAMANAN -->
       <div class="nav-accordion-group" data-group="keamanan">
         <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('keamanan')">
-          <span style="color:#b91c1c;">🛡️ Keamanan</span>
+          <span>Keamanan</span>
           <span class="nav-group-arrow">▾</span>
         </button>
         <div class="nav-group-items">
@@ -313,7 +313,7 @@
       <!-- 5. UBUDIYAH -->
       <div class="nav-accordion-group" data-group="ubudiyah">
         <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('ubudiyah')">
-          <span style="color:#0284c7;">🕌 Ubudiyah</span>
+          <span>Ubudiyah</span>
           <span class="nav-group-arrow">▾</span>
         </button>
         <div class="nav-group-items">
@@ -336,7 +336,7 @@
       <!-- 6. SISTEM & WEB -->
       <div class="nav-accordion-group" data-group="sistem">
         <button type="button" class="nav-group-toggle" onclick="toggleNavGroup('sistem')">
-          <span>⚙️ Sistem &amp; Web</span>
+          <span>Sistem &amp; Web</span>
           <span class="nav-group-arrow">▾</span>
         </button>
         <div class="nav-group-items">
@@ -368,19 +368,18 @@
       <!-- GLOBAL MODE WILAYAH SANTRI (RINGKAS 1 BARIS) -->
       <div class="gender-mode-bar" id="globalGenderModeBar" style="padding:8px 14px; margin-bottom:14px;">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:16px;">🏫</span>
-          <span style="font-size:12.5px; font-weight:800; color:#0f172a;">Wilayah:</span>
-          <span id="globalGenderActiveNotice" class="badge" style="background:#ecfdf5; color:#047857; font-size:11px; padding:2px 8px;">Semua Santri (Putra &amp; Putri)</span>
+          <span style="font-size:12.5px; font-weight:700; color:#1c1f1d;">Wilayah:</span>
+          <span id="globalGenderActiveNotice" class="badge" style="background:#f1f7f4; color:#0f4c3a; border:1px solid #c5ddd2; font-size:11px; padding:2px 9px;">Semua Santri (Putra &amp; Putri)</span>
         </div>
         <div class="gender-mode-pills">
           <button type="button" id="btnGlobalGenderAll" class="gender-mode-pill active-all" onclick="setGlobalGenderFilter('')">
-            <span>👥</span> Semua <span id="pillGenderCountAll" style="font-size:11px; opacity:0.85;">(0)</span>
+            Semua <span id="pillGenderCountAll" style="font-size:11px; opacity:0.85;">(0)</span>
           </button>
           <button type="button" id="btnGlobalGenderPutra" class="gender-mode-pill" onclick="setGlobalGenderFilter('L')">
-            <span>👳</span> Putra <span id="pillGenderCountL" style="font-size:11px; opacity:0.85;">(0)</span>
+            Putra <span id="pillGenderCountL" style="font-size:11px; opacity:0.85;">(0)</span>
           </button>
           <button type="button" id="btnGlobalGenderPutri" class="gender-mode-pill" onclick="setGlobalGenderFilter('P')">
-            <span>🧕</span> Putri <span id="pillGenderCountP" style="font-size:11px; opacity:0.85;">(0)</span>
+            Putri <span id="pillGenderCountP" style="font-size:11px; opacity:0.85;">(0)</span>
           </button>
         </div>
       </div>
@@ -458,7 +457,7 @@
             <div class="photo-showcase-title-wrap">
               <span class="photo-showcase-badge"><span class="live-dot"></span> Sorotan Pesantren</span>
               <div>
-                <h3 class="photo-showcase-title">📸 Dokumentasi & Suasana Kehidupan Santri</h3>
+                <h3 class="photo-showcase-title">Dokumentasi &amp; Suasana Kehidupan Santri</h3>
                 <p class="photo-showcase-subtitle">Momen tahfidz, halaqah setoran harian, wisuda, dan pembiasaan ibadah di pondok</p>
               </div>
             </div>
@@ -3748,33 +3747,32 @@
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
             <div>
               <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px;">
-                <span style="font-size: 26px;">📝</span>
-                <h2 style="font-size: 22px; font-weight: 800; margin: 0; color: #ffffff;">
+                <h2 style="font-size: 20px; font-weight: 800; margin: 0; color: #ffffff; letter-spacing: -0.3px;">
                   Pendaftaran Calon Santri Baru (PSB Online)
                 </h2>
-                <span class="badge" style="background: #fef3c7; color: #92400e; font-weight: 800; font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid #fde68a;">
-                  👑 Akses Khusus Administrator Utama
+                <span class="badge" style="background: rgba(245, 235, 214, 0.95); color: #6e4e18; font-weight: 700; font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid #e0ca9b;">
+                  Administrator Utama
                 </span>
               </div>
-              <p style="font-size: 13px; color: #d1fae5; margin: 0; max-width: 780px; line-height: 1.5;">
-                Pusat verifikasi berkas dokumen KK, KTP &amp; Akta, seleksi santri, kontak langsung WhatsApp orang tua, dan ekspor data resmi ke format Excel (.xlsx).
+              <p style="font-size: 13px; color: rgba(247, 245, 240, 0.86); margin: 0; max-width: 780px; line-height: 1.5;">
+                Verifikasi berkas dokumen KK, KTP &amp; Akta, seleksi santri, kontak WhatsApp orang tua, dan ekspor data Excel (.xlsx).
               </p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-sm" onclick="openModalEditFormulirPsb()" style="font-weight: 800; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #065f46; border: 1px solid #a7f3d0; box-shadow: 0 4px 12px rgba(0,0,0,0.12);">
-                <span>⚙️</span> Edit Formulir Pendaftaran
+              <button type="button" class="btn btn-sm" onclick="openModalEditFormulirPsb()" style="font-weight: 700; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #0f4c3a; border: 1px solid #d6cfc0;">
+                Edit Formulir
               </button>
-              <button type="button" class="btn btn-sm btn-gold" onclick="eksporPsbExcel()" style="font-weight: 800; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);">
-                <span>📊</span> Unduh Excel (.xlsx)
+              <button type="button" class="btn btn-sm btn-gold" onclick="eksporPsbExcel()" style="font-weight: 700; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;">
+                Unduh Excel (.xlsx)
               </button>
-              <button type="button" class="btn btn-sm" onclick="unduhSemuaBerkasZip()" style="font-weight: 800; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #0284c7; color: #fff; border: 1px solid #0369a1; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);">
-                <span>📦</span> Unduh Berkas ZIP
+              <button type="button" class="btn btn-sm" onclick="unduhSemuaBerkasZip()" style="font-weight: 700; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.32);">
+                Unduh ZIP
               </button>
-              <button type="button" class="btn btn-sm btn-secondary" onclick="openModalTambahPsbManual()" style="font-weight: 700; padding: 8px 14px; background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.35); color: #fff; border-radius: 8px;">
-                <span>➕</span> Input Offline / Manual
+              <button type="button" class="btn btn-sm btn-secondary" onclick="openModalTambahPsbManual()" style="font-weight: 700; padding: 8px 14px; background: rgba(255,255,255,0.16) !important; border-color: rgba(255,255,255,0.32) !important; color: #fff !important; border-radius: 8px;">
+                + Input Manual
               </button>
-              <button type="button" class="btn btn-sm btn-secondary" onclick="refreshPsbData()" title="Muat ulang & Sinkronkan Data" style="padding: 8px 12px; background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); color: #fff; border-radius: 8px;">
-                <span>🔄</span>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="refreshPsbData()" title="Muat ulang & Sinkronkan Data" style="padding: 8px 12px; background: rgba(255,255,255,0.14) !important; border-color: rgba(255,255,255,0.3) !important; color: #fff !important; border-radius: 8px;">
+                Muat Ulang
               </button>
             </div>
           </div>
@@ -3784,22 +3782,21 @@
         <div class="psb-sync-banner" style="margin-bottom: 18px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%); border: 1.5px solid #bbf7d0; box-shadow: 0 2px 10px rgba(6, 95, 70, 0.06);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span style="font-size: 16px;">📊</span>
-              <strong style="font-size: 13.5px; color: #166534;">Sinkronisasi Otomatis ke Google Spreadsheet &amp; Drive</strong>
-              <span id="badgeStatusGoogleSheetAdmin" class="badge" style="background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid #cbd5e1;">
-                ⚪ Belum disambungkan
+              <strong style="font-size: 13.5px; color: #0f4c3a;">Sinkronisasi Otomatis ke Google Spreadsheet &amp; Drive</strong>
+              <span id="badgeStatusGoogleSheetAdmin" class="badge" style="background: #f1ede4; color: #474f4a; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid #d6cfc0;">
+                Belum disambungkan
               </span>
             </div>
-            <span style="font-size: 11.5px; color: #15803d;">Otomatis kirim data 36 kolom + 5 berkas foto ke Drive</span>
+            <span style="font-size: 11.5px; color: #474f4a;">Otomatis kirim 36 kolom data + 5 berkas foto ke Drive</span>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
             <input type="url" id="adminPsbGoogleSheetUrl" class="form-control" style="flex: 1; min-width: 260px; font-size: 12.5px; padding: 8px 12px; background: #ffffff;" placeholder="Tempel URL Aplikasi Web Google Apps Script (https://script.google.com/macros/s/.../exec)">
-            <button type="button" class="btn btn-sm btn-primary" onclick="simpanGoogleSheetWebhookAdmin()" style="background: #059669; border-color: #047857; font-weight: 800; padding: 8px 16px; border-radius: 8px; white-space: nowrap;">
-              💾 Simpan Link Spreadsheet
+            <button type="button" class="btn btn-sm btn-primary" onclick="simpanGoogleSheetWebhookAdmin()" style="font-weight: 700; padding: 8px 16px; border-radius: 8px; white-space: nowrap;">
+              Simpan Link Spreadsheet
             </button>
           </div>
-          <div style="font-size: 11.5px; color: #475569; margin-top: 6px; line-height: 1.45;">
-            ℹ️ Tempelkan link <strong>Aplikasi Web (/exec)</strong> dari Google Apps Script Spreadsheet PSB Anda di sini lalu klik Simpan. Pengaturan otomatis tersimpan ke cloud untuk seluruh pendaftar online dan mudah diganti saat Tahun Ajaran baru.
+          <div style="font-size: 11.5px; color: #6e736f; margin-top: 6px; line-height: 1.45;">
+            Tempelkan link <strong>Aplikasi Web (/exec)</strong> dari Google Apps Script Spreadsheet PSB Anda lalu klik Simpan. Mudah diganti saat Tahun Ajaran baru.
           </div>
         </div>
 

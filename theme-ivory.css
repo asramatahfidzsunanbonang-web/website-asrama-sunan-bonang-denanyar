@@ -266,62 +266,90 @@ textarea.form-control:focus {
   color: #ffffff !important;
 }
 
-/* Hero Section — Serene Deep Emerald + Warm Champagne Gold */
+/* Hero Section — Bright, Serene Warm Ivory Editorial Canvas (High Readability) */
 .hero-section {
-  background: linear-gradient(155deg, #0a3629 0%, #0f4c3a 55%, #0c3d2e 100%) !important;
+  background: linear-gradient(180deg, #faf8f3 0%, #f4efe4 100%) !important;
+  color: var(--dark-900) !important;
+  border-bottom: 1px solid var(--ivory-border-strong) !important;
+}
+.hero-bg-photo {
+  opacity: 0.045 !important;
+  filter: grayscale(100%) contrast(1.1) !important;
 }
 .hero-bg-overlay {
-  background: linear-gradient(135deg, rgba(10, 54, 41, 0.9) 0%, rgba(15, 76, 58, 0.84) 55%, rgba(10, 48, 37, 0.92) 100%) !important;
+  background: linear-gradient(180deg, rgba(250, 248, 243, 0.94) 0%, rgba(244, 239, 228, 0.96) 100%) !important;
+  backdrop-filter: none !important;
 }
 .hero-pattern {
-  opacity: 0.04 !important;
+  opacity: 0 !important;
+}
+
+/* Ensure Hero content is immediately crisp & never fades dim on scroll */
+.hero-section .reveal-on-scroll {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .hero-welcome-badge {
-  background: rgba(255, 255, 255, 0.09) !important;
-  border: 1px solid rgba(232, 212, 166, 0.3) !important;
-  backdrop-filter: blur(8px);
+  background: #ffffff !important;
+  border: 1px solid var(--gold-200) !important;
+  box-shadow: var(--shadow-xs) !important;
+  backdrop-filter: none !important;
 }
 .hero-welcome-badge .welcome-text {
-  color: #f3ead6 !important;
-  font-weight: 600 !important;
+  color: var(--gold-700) !important;
+  font-weight: 700 !important;
   letter-spacing: 0.3px;
 }
+.hero-welcome-badge .welcome-pulse-dot {
+  background: var(--primary-700) !important;
+}
 .hero-main-name {
-  color: #faf7f0 !important;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.18) !important;
-  letter-spacing: -0.5px !important;
+  color: var(--primary-900) !important;
+  text-shadow: none !important;
+  letter-spacing: -0.6px !important;
 }
 .hero-sub-yayasan {
-  color: #e8d4a6 !important;
-  font-weight: 600 !important;
+  color: var(--gold-700) !important;
+  text-shadow: none !important;
+  font-weight: 700 !important;
 }
 .hero-sub-location {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  color: rgba(250, 247, 240, 0.9) !important;
+  background: var(--primary-50) !important;
+  border: 1px solid #c5ddd2 !important;
+  color: var(--primary-800) !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+.hero-sub-location .loc-pin {
+  display: none !important;
 }
 .hero-subtitle {
-  color: rgba(247, 245, 240, 0.86) !important;
-  line-height: 1.7 !important;
+  color: #2f3632 !important;
+  font-size: 15px !important;
+  line-height: 1.72 !important;
+}
+.hero-subtitle strong {
+  color: var(--primary-900) !important;
 }
 
-/* Declutter Quick Launcher inside Hero */
+/* Declutter Quick Launcher inside Hero — High Contrast on Warm Ivory */
 .hero-quick-launcher {
-  background: rgba(255, 255, 255, 0.07) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #ffffff !important;
+  border: 1px solid var(--ivory-border) !important;
   border-radius: 16px !important;
-  padding: 14px 16px !important;
-  backdrop-filter: blur(10px) !important;
+  padding: 16px 18px !important;
+  box-shadow: var(--shadow-xs) !important;
+  backdrop-filter: none !important;
 }
 .quick-launcher-badge {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
-  color: #e8d4a6 !important;
-  font-size: 11px !important;
-  letter-spacing: 0.9px !important;
-  font-weight: 700 !important;
+  color: var(--primary-800) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.8px !important;
+  font-weight: 800 !important;
 }
 .quick-launcher-subtitle,
 .quick-launcher-hint {
@@ -329,25 +357,31 @@ textarea.form-control:focus {
 }
 .btn-toggle-launcher-view,
 .btn-toggle-portals-view {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  color: rgba(247, 245, 240, 0.85) !important;
-  font-size: 11px !important;
+  background: var(--ivory-subtle) !important;
+  border: 1px solid var(--ivory-border-strong) !important;
+  color: var(--dark-700) !important;
+  font-size: 11.5px !important;
   font-weight: 600 !important;
+}
+.btn-toggle-launcher-view:hover,
+.btn-toggle-portals-view:hover {
+  background: var(--ivory-muted) !important;
+  color: var(--dark-900) !important;
 }
 
 .launcher-pill {
-  background: rgba(255, 255, 255, 0.96) !important;
+  background: var(--ivory-bg) !important;
   border: 1px solid var(--ivory-border) !important;
   border-radius: 11px !important;
-  padding: 9px 12px !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+  padding: 10px 13px !important;
+  box-shadow: none !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease !important;
 }
 .launcher-pill:hover {
-  transform: translateY(-2px) !important;
-  border-color: var(--gold-500) !important;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1) !important;
+  background: #ffffff !important;
+  transform: translateY(-1px) !important;
+  border-color: var(--primary-700) !important;
+  box-shadow: var(--shadow-sm) !important;
 }
 .launcher-pill .launcher-icon {
   display: none !important;
@@ -355,69 +389,73 @@ textarea.form-control:focus {
 .launcher-pill .launcher-text {
   color: var(--dark-900) !important;
   font-weight: 700 !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
 }
 .launcher-pill .launcher-sub {
-  color: var(--dark-500) !important;
-  font-size: 11px !important;
+  color: #4b524d !important;
+  font-size: 11.5px !important;
 }
 
 /* Calm PSB Hero Banner */
 .hero-psb-banner-btn {
-  background: linear-gradient(135deg, #faf7f0 0%, #f5ebd6 100%) !important;
-  border: 1px solid #e0ca9b !important;
+  background: var(--primary-800) !important;
+  border: 1px solid var(--primary-900) !important;
   border-radius: 14px !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14) !important;
-  padding: 14px 18px !important;
+  box-shadow: var(--shadow-md) !important;
+  padding: 15px 20px !important;
 }
 .hero-psb-banner-btn .btn-psb-icon {
   display: none !important;
 }
 .hero-psb-banner-btn .btn-psb-text strong {
-  color: var(--primary-900) !important;
-  font-size: 14.5px !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
 }
 .hero-psb-banner-btn .btn-psb-text small {
-  color: var(--dark-600) !important;
+  color: rgba(250, 248, 243, 0.88) !important;
+  font-size: 12.5px !important;
 }
 .hero-psb-banner-btn .btn-psb-badge {
-  background: var(--primary-800) !important;
-  color: #ffffff !important;
-  font-weight: 700 !important;
+  background: #f5ebd6 !important;
+  color: var(--primary-900) !important;
+  font-weight: 800 !important;
   border-radius: 999px !important;
-  padding: 7px 14px !important;
+  padding: 8px 16px !important;
 }
 
 /* Declutter 3 Portal Cards inside Hero */
 .hero-portals-wrapper {
-  background: rgba(255, 255, 255, 0.06) !important;
-  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  background: #ffffff !important;
+  border: 1px solid var(--ivory-border) !important;
   border-radius: 16px !important;
-  padding: 14px 16px !important;
+  padding: 16px 18px !important;
+  box-shadow: var(--shadow-xs) !important;
 }
 .hero-portals-badge {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
-  color: #e8d4a6 !important;
-  font-size: 11px !important;
-  letter-spacing: 0.9px !important;
+  color: var(--primary-800) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.8px !important;
+  font-weight: 800 !important;
 }
 .hero-portals-subtitle,
 .portals-swipe-hint {
   display: none !important;
 }
 .portal-box {
-  background: #ffffff !important;
+  background: var(--ivory-bg) !important;
   border: 1px solid var(--ivory-border) !important;
-  border-radius: 13px !important;
-  box-shadow: var(--shadow-sm) !important;
+  border-top: 3px solid var(--primary-800) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
 }
 .portal-box-icon-wrap {
   display: none !important;
 }
 .portal-box-pill {
-  background: var(--ivory-subtle) !important;
+  background: #ffffff !important;
   color: var(--primary-800) !important;
   border: 1px solid var(--ivory-border) !important;
   font-weight: 700 !important;
@@ -425,16 +463,17 @@ textarea.form-control:focus {
 }
 .portal-box-heading {
   color: var(--dark-900) !important;
-  font-size: 14.5px !important;
+  font-size: 15px !important;
 }
 .portal-box-text {
-  color: var(--dark-500) !important;
-  font-size: 12px !important;
+  color: #474f4a !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
 }
 .portal-box-action {
-  background: var(--primary-50) !important;
+  background: #ffffff !important;
   color: var(--primary-800) !important;
-  border: 1px solid #cfe2d8 !important;
+  border: 1px solid #c5ddd2 !important;
   border-radius: 9px !important;
   font-weight: 700 !important;
 }
@@ -444,25 +483,105 @@ textarea.form-control:focus {
   border-color: var(--primary-800) !important;
 }
 
-/* Hero Right Panel (Layanan Cepat) — Calm Minimal Card */
+/* Hero Stats — Sharp High Contrast on Warm Ivory */
+.hero-stats {
+  border-top: 1px solid var(--ivory-border-strong) !important;
+}
+.hero-stat-item h3 {
+  color: var(--primary-900) !important;
+  font-size: 26px !important;
+  font-weight: 800 !important;
+}
+.hero-stat-item p {
+  color: #3f4642 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Hero Right Panel (Layanan Cepat) — Crisp White Card on Warm Ivory */
 .hero-card-banner {
-  background: rgba(250, 248, 244, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: #ffffff !important;
+  border: 1px solid var(--ivory-border) !important;
   border-radius: 18px !important;
-  backdrop-filter: blur(12px) !important;
+  box-shadow: var(--shadow-md) !important;
+  backdrop-filter: none !important;
+  padding: 22px !important;
+}
+.hero-card-banner > div:first-child h3 {
+  color: var(--primary-900) !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+.hero-card-banner .btn-toggle-hero-card {
+  background: var(--ivory-subtle) !important;
+  border: 1px solid var(--ivory-border-strong) !important;
+  color: var(--dark-700) !important;
 }
 .hero-feature-box {
-  background: rgba(255, 255, 255, 0.96) !important;
+  background: var(--ivory-bg) !important;
   border: 1px solid var(--ivory-border) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
 }
 .hero-feature-box:hover {
-  border-color: var(--gold-500) !important;
+  background: #ffffff !important;
+  border-color: var(--primary-700) !important;
   transform: translateY(-1px) !important;
+}
+.hero-feature-box h4 {
+  color: var(--dark-900) !important;
+  font-size: 14px !important;
+}
+.hero-feature-box p {
+  color: #474f4a !important;
+  font-size: 12.5px !important;
 }
 .hero-feature-icon {
   display: none !important;
+}
+
+/* Navbar readability & cleaner spacing */
+.site-navbar {
+  padding: 9px 18px !important;
+}
+.navbar-container {
+  max-width: 1420px !important;
+  gap: 10px !important;
+}
+.brand-title {
+  font-size: 15.5px !important;
+}
+.brand-sub {
+  color: #4b524d !important;
+  font-size: 10.5px !important;
+}
+.nav-menu {
+  gap: 2px !important;
+}
+.nav-link {
+  color: #141917 !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  padding: 6px 8px !important;
+}
+.nav-link:hover {
+  color: var(--primary-800) !important;
+  background: var(--ivory-subtle) !important;
+}
+.nav-link.active {
+  color: var(--primary-900) !important;
+  background: var(--primary-50) !important;
+  font-weight: 700 !important;
+}
+
+/* Subtle Floating WA button so it doesn't crowd content */
+.floating-wa-btn,
+a.wa-floating-btn {
+  padding: 9px 15px !important;
+  font-size: 12.5px !important;
+  bottom: 16px !important;
+  right: 16px !important;
+  box-shadow: 0 6px 18px rgba(15, 76, 58, 0.25) !important;
 }
 
 /* Public Page Sections & Cards — Serene Warm Ivory Rhythm */
@@ -650,21 +769,30 @@ textarea.form-control:focus {
   color: var(--dark-900);
   letter-spacing: -0.5px;
 }
-.stat-icon-wrap {
-  background: var(--ivory-subtle) !important;
-  border: 1px solid var(--ivory-border) !important;
-  border-radius: 10px !important;
-  filter: saturate(0.45);
-  opacity: 0.9;
+/* Ultra-Minimalist Admin: Hide noisy emoji icon boxes, sidebar emoji icons & panel title emojis */
+.stat-icon-wrap,
+.nav-tab-icon,
+.panel-title > span:first-child:not([id]):not([class]) {
+  display: none !important;
 }
 
-.nav-tab-icon {
-  filter: saturate(0.35);
-  opacity: 0.78;
+.panel-title {
+  color: var(--dark-900) !important;
+  letter-spacing: -0.25px;
 }
-.nav-tab-btn.active .nav-tab-icon {
-  filter: saturate(0.6);
-  opacity: 1;
+
+.nav-tab-btn {
+  padding: 9px 13px !important;
+  font-size: 13px !important;
+  gap: 6px !important;
+}
+
+.nav-group-toggle {
+  padding: 9px 12px !important;
+  font-size: 11.5px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.7px !important;
+  color: var(--dark-500) !important;
 }
 
 /* Tables — Warm Stone Header & Clean Dividers */

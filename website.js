@@ -2931,7 +2931,18 @@ function handleFormPSB(e) {
   }
 
   // Automatic Google Sheets + Google Drive sync if configured
-  if (WebState.settings.googleSheetUrl) {
+  let activeSheetUrl = (WebState.settings && WebState.settings.googleSheetUrl) || '';
+  if (!activeSheetUrl) {
+    try {
+      const freshSet = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
+      if (freshSet && freshSet.googleSheetUrl) {
+        activeSheetUrl = freshSet.googleSheetUrl;
+        WebState.settings.googleSheetUrl = activeSheetUrl;
+      }
+    } catch (e) {}
+  }
+
+  if (activeSheetUrl) {
     const btnSubmit = document.getElementById('btnSubmitPSB');
     if (btnSubmit) {
       btnSubmit.disabled = true;
@@ -2947,10 +2958,10 @@ function handleFormPSB(e) {
       fileFotoAkta: fotoAkta
     };
 
-    fetch(WebState.settings.googleSheetUrl, {
+    fetch(activeSheetUrl, {
       method: 'POST',
       mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     })
     .then(() => {
@@ -3231,6 +3242,9 @@ function simpanGoogleSheetWebhook() {
   const url = document.getElementById('inputGoogleSheetWebhook').value.trim();
   WebState.settings.googleSheetUrl = url;
   localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(WebState.settings));
+  if (typeof pushLocalToCloud === 'function') {
+    pushLocalToCloud(true);
+  }
   showToast("Pengaturan integrasi Google Sheets berhasil disimpan!", "success");
 }
 

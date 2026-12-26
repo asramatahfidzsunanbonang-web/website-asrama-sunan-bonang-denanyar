@@ -28,7 +28,7 @@ Dengan skrip baru di [`Kode-Google-Spreadsheet-Drive.gs`](Kode-Google-Spreadshee
    - **Jalankan sebagai:** `Saya (asramatahfidzsunanbonang@gmail.com)`
    - **Yang memiliki akses:** **`Siapa saja (Anyone)`** *(wajib agar formulir website bisa mengirim data)*.
 4. Klik **Terapkan (Deploy)** ➔ **Salin (Copy) URL Web App** yang berakhiran `/exec`.
-5. Buka website Anda (`#psb` → tombol **Data Pendaftar Masuk**, atau di Pengaturan Admin) → tempelkan URL tersebut di kolom **Link Google Spreadsheet** → klik **Simpan**.
+5. Buka **Dashboard Admin** (`/admin-tahfidz.html`) ➔ klik tab **Database → Pendaftaran Santri (PSB)** ➔ tempelkan URL tersebut di kotak **Sinkronisasi Otomatis ke Google Spreadsheet & Drive** ➔ klik **💾 Simpan Link Spreadsheet**.
 
 ---
 

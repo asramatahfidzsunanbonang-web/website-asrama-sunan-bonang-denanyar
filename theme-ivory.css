@@ -267,24 +267,24 @@ textarea.form-control:focus {
   color: #ffffff !important;
 }
 
-/* Hero Section — Rich Warm Cream-Sand Editorial Canvas (Clearly Warm Cream, High Readability) */
+/* Hero Section — Original Deep Emerald + Pesantren Photo Background with High-Contrast Crisp Text */
 .hero-section {
-  background: linear-gradient(155deg, #e5dbc7 0%, #efe8d8 50%, #e4dac5 100%) !important;
-  color: var(--dark-900) !important;
-  border-bottom: 2px solid var(--gold-500) !important;
+  background: #043528 !important;
+  color: #ffffff !important;
+  border-bottom: 3px solid var(--gold-500) !important;
 }
 .hero-bg-photo {
-  opacity: 0.09 !important;
-  filter: sepia(35%) saturate(75%) contrast(1.05) !important;
+  opacity: 1 !important;
+  filter: none !important;
 }
 .hero-bg-overlay {
-  background: linear-gradient(155deg, rgba(229, 219, 199, 0.88) 0%, rgba(239, 232, 216, 0.84) 55%, rgba(225, 214, 192, 0.92) 100%) !important;
-  backdrop-filter: none !important;
+  background: linear-gradient(135deg, rgba(4, 44, 34, 0.86) 0%, rgba(6, 78, 59, 0.78) 50%, rgba(9, 34, 28, 0.88) 100%) !important;
+  backdrop-filter: blur(1px) !important;
 }
 .hero-pattern {
-  opacity: 0.22 !important;
-  background-image: radial-gradient(#a17428 1px, transparent 1px) !important;
-  background-size: 28px 28px !important;
+  opacity: 0.05 !important;
+  background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px) !important;
+  background-size: 32px 32px !important;
 }
 
 /* Ensure Hero content is immediately crisp & never fades dim on scroll */
@@ -294,64 +294,65 @@ textarea.form-control:focus {
 }
 
 .hero-welcome-badge {
-  background: #ffffff !important;
-  border: 1px solid var(--gold-200) !important;
-  box-shadow: var(--shadow-xs) !important;
-  backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(254, 240, 138, 0.42) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18) !important;
+  backdrop-filter: blur(8px) !important;
 }
 .hero-welcome-badge .welcome-text {
-  color: var(--gold-700) !important;
+  color: #ffffff !important;
   font-weight: 700 !important;
   letter-spacing: 0.3px;
 }
 .hero-welcome-badge .welcome-pulse-dot {
-  background: var(--primary-700) !important;
+  background: #4ade80 !important;
 }
 .hero-main-name {
-  color: var(--primary-900) !important;
-  text-shadow: none !important;
-  letter-spacing: -0.6px !important;
+  color: #fef08a !important;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.45) !important;
+  letter-spacing: -0.4px !important;
 }
 .hero-sub-yayasan {
-  color: var(--gold-700) !important;
-  text-shadow: none !important;
+  color: #ffffff !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
   font-weight: 700 !important;
 }
 .hero-sub-location {
-  background: var(--primary-50) !important;
-  border: 1px solid #c5ddd2 !important;
-  color: var(--primary-800) !important;
-  box-shadow: none !important;
+  background: rgba(16, 185, 129, 0.25) !important;
+  border: 1px solid rgba(110, 231, 183, 0.45) !important;
+  color: #ecfdf5 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
   font-weight: 700 !important;
 }
 .hero-sub-location .loc-pin {
   display: none !important;
 }
 .hero-subtitle {
-  color: #2f3632 !important;
-  font-size: 15px !important;
-  line-height: 1.72 !important;
+  color: rgba(255, 255, 255, 0.95) !important;
+  font-size: 15.5px !important;
+  line-height: 1.7 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28) !important;
 }
 .hero-subtitle strong {
-  color: var(--primary-900) !important;
+  color: #fef08a !important;
 }
 
-/* Declutter Quick Launcher inside Hero — High Contrast on Warm Ivory */
+/* Quick Launcher inside Hero — Clean Frosted Emerald + Crisp White Pills */
 .hero-quick-launcher {
-  background: #ffffff !important;
-  border: 1px solid var(--ivory-border) !important;
+  background: rgba(4, 38, 29, 0.56) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
   border-radius: 16px !important;
-  padding: 16px 18px !important;
-  box-shadow: var(--shadow-xs) !important;
-  backdrop-filter: none !important;
+  padding: 15px 17px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;
+  backdrop-filter: blur(10px) !important;
 }
 .quick-launcher-badge {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
-  color: var(--primary-800) !important;
+  color: #fef08a !important;
   font-size: 11.5px !important;
-  letter-spacing: 0.8px !important;
+  letter-spacing: 0.85px !important;
   font-weight: 800 !important;
 }
 .quick-launcher-subtitle,
@@ -360,87 +361,89 @@ textarea.form-control:focus {
 }
 .btn-toggle-launcher-view,
 .btn-toggle-portals-view {
-  background: var(--ivory-subtle) !important;
-  border: 1px solid var(--ivory-border-strong) !important;
-  color: var(--dark-700) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
   font-size: 11.5px !important;
   font-weight: 600 !important;
 }
 .btn-toggle-launcher-view:hover,
 .btn-toggle-portals-view:hover {
-  background: var(--ivory-muted) !important;
-  color: var(--dark-900) !important;
+  background: rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
 }
 
 .launcher-pill {
-  background: var(--ivory-card-inner) !important;
-  border: 1px solid var(--ivory-border) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
   border-radius: 11px !important;
   padding: 10px 13px !important;
-  box-shadow: none !important;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
 }
 .launcher-pill:hover {
-  background: #ffffff !important;
-  transform: translateY(-1px) !important;
-  border-color: var(--primary-700) !important;
-  box-shadow: var(--shadow-sm) !important;
+  background: #fffdf7 !important;
+  transform: translateY(-2px) !important;
+  border-color: var(--gold-500) !important;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18) !important;
 }
 .launcher-pill .launcher-icon {
   display: none !important;
 }
 .launcher-pill .launcher-text {
-  color: var(--dark-900) !important;
+  color: #141917 !important;
   font-weight: 700 !important;
   font-size: 13px !important;
 }
 .launcher-pill .launcher-sub {
-  color: #4b524d !important;
+  color: #424a45 !important;
   font-size: 11.5px !important;
 }
 
-/* Calm PSB Hero Banner */
+/* Warm Champagne PSB Banner on Emerald Hero */
 .hero-psb-banner-btn {
-  background: var(--primary-800) !important;
-  border: 1px solid var(--primary-900) !important;
+  background: linear-gradient(135deg, #fefaf0 0%, #f3e4c2 100%) !important;
+  border: 1.5px solid #e2c588 !important;
   border-radius: 14px !important;
-  box-shadow: var(--shadow-md) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22) !important;
   padding: 15px 20px !important;
 }
 .hero-psb-banner-btn .btn-psb-icon {
   display: none !important;
 }
 .hero-psb-banner-btn .btn-psb-text strong {
-  color: #ffffff !important;
+  color: #0a3629 !important;
   font-size: 15px !important;
 }
 .hero-psb-banner-btn .btn-psb-text small {
-  color: rgba(250, 248, 243, 0.88) !important;
+  color: #3a403c !important;
   font-size: 12.5px !important;
+  font-weight: 500 !important;
 }
 .hero-psb-banner-btn .btn-psb-badge {
-  background: #f5ebd6 !important;
-  color: var(--primary-900) !important;
-  font-weight: 800 !important;
+  background: #0f4c3a !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
   border-radius: 999px !important;
   padding: 8px 16px !important;
 }
 
-/* Declutter 3 Portal Cards inside Hero */
+/* 3 Portal Cards inside Emerald Hero */
 .hero-portals-wrapper {
-  background: #ffffff !important;
-  border: 1px solid var(--ivory-border) !important;
+  background: rgba(4, 38, 29, 0.52) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
   border-radius: 16px !important;
-  padding: 16px 18px !important;
-  box-shadow: var(--shadow-xs) !important;
+  padding: 15px 17px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16) !important;
+  backdrop-filter: blur(10px) !important;
 }
 .hero-portals-badge {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
-  color: var(--primary-800) !important;
+  color: #fef08a !important;
   font-size: 11.5px !important;
-  letter-spacing: 0.8px !important;
+  letter-spacing: 0.85px !important;
   font-weight: 800 !important;
 }
 .hero-portals-subtitle,
@@ -448,35 +451,35 @@ textarea.form-control:focus {
   display: none !important;
 }
 .portal-box {
-  background: var(--ivory-card-inner) !important;
-  border: 1px solid var(--ivory-border) !important;
-  border-top: 3px solid var(--primary-800) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-top: 3px solid var(--gold-500) !important;
   border-radius: 12px !important;
-  box-shadow: none !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14) !important;
 }
 .portal-box-icon-wrap {
   display: none !important;
 }
 .portal-box-pill {
-  background: #ffffff !important;
-  color: var(--primary-800) !important;
+  background: var(--ivory-card-inner) !important;
+  color: var(--primary-900) !important;
   border: 1px solid var(--ivory-border) !important;
   font-weight: 700 !important;
   font-size: 10.5px !important;
 }
 .portal-box-heading {
-  color: var(--dark-900) !important;
+  color: #141917 !important;
   font-size: 15px !important;
 }
 .portal-box-text {
-  color: #474f4a !important;
+  color: #3f4642 !important;
   font-size: 12.5px !important;
   line-height: 1.55 !important;
 }
 .portal-box-action {
-  background: #ffffff !important;
-  color: var(--primary-800) !important;
-  border: 1px solid #c5ddd2 !important;
+  background: var(--primary-50) !important;
+  color: var(--primary-900) !important;
+  border: 1px solid #bcd8ca !important;
   border-radius: 9px !important;
   font-weight: 700 !important;
 }
@@ -486,57 +489,58 @@ textarea.form-control:focus {
   border-color: var(--primary-800) !important;
 }
 
-/* Hero Stats — Sharp High Contrast on Warm Ivory */
+/* Hero Stats — Bright Gold & Crisp White on Dark Emerald */
 .hero-stats {
-  border-top: 1px solid var(--ivory-border-strong) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.22) !important;
 }
 .hero-stat-item h3 {
-  color: var(--primary-900) !important;
+  color: #fef08a !important;
   font-size: 26px !important;
   font-weight: 800 !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
 }
 .hero-stat-item p {
-  color: #3f4642 !important;
+  color: rgba(255, 255, 255, 0.94) !important;
   font-size: 12.5px !important;
   font-weight: 600 !important;
 }
 
-/* Hero Right Panel (Layanan Cepat) — Crisp White Card on Warm Ivory */
+/* Hero Right Panel (Layanan Cepat) — Frosted Emerald Container + Crisp White Cards */
 .hero-card-banner {
-  background: #ffffff !important;
-  border: 1px solid var(--ivory-border) !important;
+  background: rgba(4, 38, 29, 0.58) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   border-radius: 18px !important;
-  box-shadow: var(--shadow-md) !important;
-  backdrop-filter: none !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.26) !important;
+  backdrop-filter: blur(12px) !important;
   padding: 22px !important;
 }
 .hero-card-banner > div:first-child h3 {
-  color: var(--primary-900) !important;
+  color: #ffffff !important;
   font-size: 16px !important;
   font-weight: 800 !important;
 }
 .hero-card-banner .btn-toggle-hero-card {
-  background: var(--ivory-subtle) !important;
-  border: 1px solid var(--ivory-border-strong) !important;
-  color: var(--dark-700) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  color: #ffffff !important;
 }
 .hero-feature-box {
-  background: var(--ivory-card-inner) !important;
-  border: 1px solid var(--ivory-border) !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
   border-radius: 12px !important;
-  box-shadow: none !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12) !important;
 }
 .hero-feature-box:hover {
-  background: #ffffff !important;
-  border-color: var(--primary-700) !important;
-  transform: translateY(-1px) !important;
+  background: #fffdf7 !important;
+  border-color: var(--gold-500) !important;
+  transform: translateY(-2px) !important;
 }
 .hero-feature-box h4 {
-  color: var(--dark-900) !important;
+  color: #141917 !important;
   font-size: 14px !important;
 }
 .hero-feature-box p {
-  color: #474f4a !important;
+  color: #3f4642 !important;
   font-size: 12.5px !important;
 }
 .hero-feature-icon {

@@ -3958,23 +3958,8 @@ function initDragToScroll(containerId) {
     }
   }, { passive: false });
 
-  // 3. Touch Drag (Khusus Layar Sentuh / Tablet / HP)
-  let touchStartX = 0;
-  let touchScrollLeft = 0;
-  container.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) {
-      touchStartX = e.touches[0].pageX;
-      touchScrollLeft = container.scrollLeft;
-    }
-  }, { passive: true });
-
-  container.addEventListener('touchmove', (e) => {
-    if (e.touches.length === 1) {
-      const touchX = e.touches[0].pageX;
-      const walk = (touchX - touchStartX) * 1.2;
-      container.scrollLeft = touchScrollLeft - walk;
-    }
-  }, { passive: true });
+  // Layar sentuh (HP/Tablet) menggunakan native hardware-accelerated overflow-x scrolling
+  // agar geser kanan-kiri 100% mulus (60/120fps) dengan momentum alami tanpa bentrok JS.
 }
 
 // ================= HERO LOGO POSITION SWITCHER (KIRI / KANAN) =================

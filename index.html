@@ -1322,7 +1322,17 @@
                   </small>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">Pilihan Sekolah Formal yang Dituju <span style="color:red;">*</span></label>
+                  <label class="form-label">Alamat Sekolah Asal <span style="color:red;">*</span></label>
+                  <input type="text" id="psbAlamatSekolahAsal" class="form-control" placeholder="Desa/Kecamatan/Kota sekolah asal..." required>
+                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
+                    ℹ️ Alamat lengkap sekolah/madrasah asal (sesuai Google Form PSB).
+                  </small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col form-group">
+                  <label class="form-label">Pendidikan Formal yang Akan Dijalani <span style="color:red;">*</span></label>
                   <select id="psbSekolahTujuan" class="form-control" required>
                     <option value="" disabled selected>-- Pilih Sekolah Formal yang Dituju --</option>
                     <optgroup label="Tingkat Menengah Pertama (Setara SMP)">
@@ -1342,6 +1352,13 @@
                   </select>
                   <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
                     ℹ️ Pilih lembaga formal yang akan ditempuh di lingkungan pondok.
+                  </small>
+                </div>
+                <div class="form-col form-group">
+                  <label class="form-label">Kelas yang Akan Dijalani <span style="color:red;">*</span></label>
+                  <input type="text" id="psbKelasTujuan" class="form-control" placeholder="Contoh: Kelas 7 MTs / Kelas 10 MA / Semester 1..." required>
+                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
+                    ℹ️ Kelas/tingkat pendidikan formal yang akan dimasuki tahun ajaran ini.
                   </small>
                 </div>
               </div>
@@ -1367,70 +1384,166 @@
               </div>
             </div>
 
-            <!-- 3. DATA ORANG TUA / WALI -->
+            <!-- 3. DATA ORANG TUA / WALI (DISAMAKAN 100% DENGAN GOOGLE FORM PSB) -->
             <div style="margin-bottom:18px;">
               <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
-                <span>👨‍👩‍👦</span> 3. Data Orang Tua / Wali Santri
+                <span>👨‍👩‍👦</span> 3. Data Orang Tua / Wali &amp; Alamat Lengkap
               </h4>
 
-              <div class="form-row">
-                <div class="form-col form-group">
-                  <label class="form-label">Nama Lengkap Ayah <span style="color:red;">*</span></label>
-                  <input type="text" id="psbNamaAyah" class="form-control" placeholder="Nama ayah kandung..." required>
+              <!-- Data Ayah -->
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">👨 Data Ayah Kandung</div>
+                <div class="form-row">
+                  <div class="form-col form-group">
+                    <label class="form-label">Nama Lengkap Ayah <span style="color:red;">*</span></label>
+                    <input type="text" id="psbNamaAyah" class="form-control" placeholder="Nama lengkap ayah..." required>
+                  </div>
+                  <div class="form-col form-group">
+                    <label class="form-label">No. KTP (NIK) Ayah <span style="color:red;">*</span></label>
+                    <input type="text" id="psbNoKtpAyah" class="form-control" maxlength="16" placeholder="16 digit NIK Ayah..." required>
+                  </div>
                 </div>
-                <div class="form-col form-group">
-                  <label class="form-label">Pekerjaan Ayah</label>
-                  <input type="text" id="psbPekerjaanAyah" class="form-control" placeholder="PNS, Wiraswasta, Petani, Guru...">
+                <div class="form-row">
+                  <div class="form-col form-group">
+                    <label class="form-label">No. HP (WA) Ayah</label>
+                    <input type="tel" id="psbNoHpAyah" class="form-control" placeholder="08xxxxxxxxxx">
+                  </div>
+                  <div class="form-col form-group">
+                    <label class="form-label">Pendidikan Terakhir Ayah</label>
+                    <select id="psbPendidikanAyah" class="form-control">
+                      <option value="">-- Pilih Pendidikan --</option>
+                      <option value="SD/MI">SD / MI</option>
+                      <option value="SMP/MTs">SMP / MTs</option>
+                      <option value="SMA/MA/SMK">SMA / MA / SMK</option>
+                      <option value="D1/D2/D3">Diploma (D1/D2/D3)</option>
+                      <option value="S1">Sarjana (S1)</option>
+                      <option value="S2/S3">Pascasarjana (S2/S3)</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Pekerjaan Ayah</label>
+                    <input type="text" id="psbPekerjaanAyah" class="form-control" placeholder="PNS, Wiraswasta, Petani, Guru...">
+                  </div>
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Penghasilan Ayah Tiap Bulan</label>
+                    <select id="psbPenghasilanAyah" class="form-control">
+                      <option value="Kurang dari Rp 1.000.000">Kurang dari Rp 1.000.000</option>
+                      <option value="Rp 1.000.000 - Rp 2.000.000">Rp 1.000.000 - Rp 2.000.000</option>
+                      <option value="Rp 2.000.000 - Rp 5.000.000" selected>Rp 2.000.000 - Rp 5.000.000</option>
+                      <option value="Rp 5.000.000 - Rp 10.000.000">Rp 5.000.000 - Rp 10.000.000</option>
+                      <option value="Lebih dari Rp 10.000.000">Lebih dari Rp 10.000.000</option>
+                      <option value="Tidak Berpenghasilan">Tidak Berpenghasilan</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
-              <div class="form-row">
-                <div class="form-col form-group">
-                  <label class="form-label">Nama Lengkap Ibu <span style="color:red;">*</span></label>
-                  <input type="text" id="psbNamaIbu" class="form-control" placeholder="Nama ibu kandung..." required>
+              <!-- Data Ibu -->
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">👩 Data Ibu Kandung</div>
+                <div class="form-row">
+                  <div class="form-col form-group">
+                    <label class="form-label">Nama Lengkap Ibu <span style="color:red;">*</span></label>
+                    <input type="text" id="psbNamaIbu" class="form-control" placeholder="Nama lengkap ibu..." required>
+                  </div>
+                  <div class="form-col form-group">
+                    <label class="form-label">No. KTP (NIK) Ibu <span style="color:red;">*</span></label>
+                    <input type="text" id="psbNoKtpIbu" class="form-control" maxlength="16" placeholder="16 digit NIK Ibu..." required>
+                  </div>
                 </div>
-                <div class="form-col form-group">
-                  <label class="form-label">Pekerjaan Ibu</label>
-                  <input type="text" id="psbPekerjaanIbu" class="form-control" placeholder="Ibu Rumah Tangga, Guru, PNS, Pedagang...">
+                <div class="form-row">
+                  <div class="form-col form-group">
+                    <label class="form-label">No. HP (WA) Ibu</label>
+                    <input type="tel" id="psbNoHpIbu" class="form-control" placeholder="08xxxxxxxxxx">
+                  </div>
+                  <div class="form-col form-group">
+                    <label class="form-label">Pendidikan Terakhir Ibu</label>
+                    <select id="psbPendidikanIbu" class="form-control">
+                      <option value="">-- Pilih Pendidikan --</option>
+                      <option value="SD/MI">SD / MI</option>
+                      <option value="SMP/MTs">SMP / MTs</option>
+                      <option value="SMA/MA/SMK">SMA / MA / SMK</option>
+                      <option value="D1/D2/D3">Diploma (D1/D2/D3)</option>
+                      <option value="S1">Sarjana (S1)</option>
+                      <option value="S2/S3">Pascasarjana (S2/S3)</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row" style="margin-bottom:0;">
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Pekerjaan Ibu</label>
+                    <input type="text" id="psbPekerjaanIbu" class="form-control" placeholder="Ibu Rumah Tangga, Guru, PNS, Pedagang...">
+                  </div>
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Penghasilan Ibu Tiap Bulan</label>
+                    <select id="psbPenghasilanIbu" class="form-control">
+                      <option value="Tidak Berpenghasilan" selected>Tidak Berpenghasilan (IRT)</option>
+                      <option value="Kurang dari Rp 1.000.000">Kurang dari Rp 1.000.000</option>
+                      <option value="Rp 1.000.000 - Rp 2.000.000">Rp 1.000.000 - Rp 2.000.000</option>
+                      <option value="Rp 2.000.000 - Rp 5.000.000">Rp 2.000.000 - Rp 5.000.000</option>
+                      <option value="Rp 5.000.000 - Rp 10.000.000">Rp 5.000.000 - Rp 10.000.000</option>
+                      <option value="Lebih dari Rp 10.000.000">Lebih dari Rp 10.000.000</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
+              <!-- Data Wali Opsional -->
+              <div style="background:#fffbeb; border:1px dashed #fcd34d; border-radius:10px; padding:12px; margin-bottom:12px;">
+                <div style="font-size:12px; font-weight:800; color:#92400e; margin-bottom:8px;">🧑 Data Wali (Opsional — diisi hanya jika diwakilkan selain orang tua kandung)</div>
+                <div class="form-row" style="margin-bottom:0;">
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Nama Lengkap Wali</label>
+                    <input type="text" id="psbNamaWaliLain" class="form-control" placeholder="Kosongkan jika bersama orang tua...">
+                  </div>
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Pekerjaan Wali</label>
+                    <input type="text" id="psbPekerjaanWali" class="form-control" placeholder="Pekerjaan wali...">
+                  </div>
+                  <div class="form-col form-group" style="margin-bottom:0;">
+                    <label class="form-label">Penghasilan Wali / Bulan</label>
+                    <input type="text" id="psbPenghasilanWali" class="form-control" placeholder="Contoh: Rp 2.000.000 - 5.000.000">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Kontak WA Utama & Alamat + Kode Pos -->
               <div class="form-row">
-                <div class="form-col form-group">
-                  <label class="form-label">No. WhatsApp Aktif Wali (Untuk Informasi PSB) <span style="color:red;">*</span></label>
+                <div class="form-col form-group" style="flex:2;">
+                  <label class="form-label">No. HP (WA) Aktif Orang Tua / Wali (Utama untuk Informasi PSB) <span style="color:red;">*</span></label>
                   <input type="tel" id="psbNoWa" class="form-control" placeholder="08xxxxxxxxxx" required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Nomor WA aktif yang dapat dihubungi panitia untuk informasi tes seleksi & pengumuman.</small>
+                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Nomor WA aktif yang dapat dihubungi panitia untuk informasi seleksi &amp; pengumuman.</small>
                 </div>
-                <div class="form-col form-group">
-                  <label class="form-label">Penghasilan Gabungan Orang Tua / Bulan</label>
-                  <select id="psbPenghasilan" class="form-control">
-                    <option value="Di bawah Rp 2.000.000">Di bawah Rp 2.000.000</option>
-                    <option value="Rp 2.000.000 - Rp 5.000.000" selected>Rp 2.000.000 - Rp 5.000.000</option>
-                    <option value="Rp 5.000.000 - Rp 10.000.000">Rp 5.000.000 - Rp 10.000.000</option>
-                    <option value="Di atas Rp 10.000.000">Di atas Rp 10.000.000</option>
-                  </select>
+                <div class="form-col form-group" style="flex:1;">
+                  <label class="form-label">Kode Pos <span style="color:red;">*</span></label>
+                  <input type="text" id="psbKodePos" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
                 </div>
               </div>
+              <input type="hidden" id="psbPenghasilan" value="">
 
               <div class="form-group">
-                <label class="form-label">Alamat Lengkap Tempat Tinggal <span style="color:red;">*</span></label>
-                <textarea id="psbAlamat" class="form-control" rows="2" placeholder="Nama jalan/dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi, Kode Pos..." required></textarea>
-                <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Cantumkan alamat domisili lengkap orang tua/wali saat ini.</small>
+                <label class="form-label">Alamat Lengkap Sesuai KTP / KK (Desa, RT/RW, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
+                <textarea id="psbAlamat" class="form-control" rows="2" placeholder="Nama jalan/dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
+                <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Cantumkan alamat domisili lengkap sesuai KTP / KK orang tua/wali.</small>
               </div>
             </div>
 
-            <!-- 4. UPLOAD BERKAS DOKUMEN (WAJIB DILENGKAPI) -->
+            <!-- 4. UPLOAD BERKAS DOKUMEN (5 BERKAS SESUAI GOOGLE FORM) -->
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:18px;">
               <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-                <span>📎</span> 4. Unggah Berkas Pendaftaran (Wajib Dilengkapi) <span style="color:red;">*</span>
+                <span>📎</span> 4. Unggah Berkas Pendaftaran (5 Dokumen Sesuai Google Form) <span style="color:red;">*</span>
               </h4>
               <p style="font-size:11.5px; color:#64748b; margin-bottom:14px;">
-                Seluruh berkas dokumen di bawah <strong>wajib diunggah</strong>. Foto berukuran besar (5-10MB) <strong>otomatis dikompres menjadi ~300KB tetap tajam</strong> agar hemat kuota dan cepat masuk ke data panitia.
+                Seluruh berkas dokumen di bawah <strong>wajib diunggah</strong>. Foto berukuran besar (5–10 MB) <strong>otomatis dikompres menjadi ~300 KB tetap tajam</strong> agar hemat kuota dan cepat masuk ke Google Drive &amp; data panitia.
               </p>
 
               <div class="form-row">
                 <div class="form-col form-group" style="margin-bottom:10px;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Pas Foto Calon Santri (3x4) <span id="reqMarkPsbFotoSantri" style="color:red;">*</span></label>
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Pas Foto 3x4 Calon Santri Berwarna <span id="reqMarkPsbFotoSantri" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoSantri" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoSantri', 'base64FotoSantri')" required>
                   <input type="hidden" id="base64FotoSantri">
                   <div id="previewFotoSantri" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ Foto siap</div>
@@ -1444,12 +1557,21 @@
               </div>
 
               <div class="form-row">
-                <div class="form-col form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto KTP Ayah / Ibu / Wali <span id="reqMarkPsbFotoKTP" style="color:red;">*</span></label>
+                <div class="form-col form-group" style="margin-bottom:10px;">
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto KTP Ayah <span id="reqMarkPsbFotoKTP" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoKTP" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoKTP', 'base64FotoKTP')" required>
                   <input type="hidden" id="base64FotoKTP">
-                  <div id="previewFotoKTP" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ KTP siap</div>
+                  <div id="previewFotoKTP" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ KTP Ayah siap</div>
                 </div>
+                <div class="form-col form-group" style="margin-bottom:10px;">
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Foto KTP Ibu <span id="reqMarkPsbFotoKtpIbu" style="color:red;">*</span></label>
+                  <input type="file" id="psbFotoKtpIbu" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoKtpIbu', 'base64FotoKtpIbu')" required>
+                  <input type="hidden" id="base64FotoKtpIbu">
+                  <div id="previewFotoKtpIbu" style="font-size:11px; color:#059669; margin-top:4px; display:none; font-weight:600;">✓ KTP Ibu siap</div>
+                </div>
+              </div>
+
+              <div class="form-row">
                 <div class="form-col form-group" style="margin-bottom:0;">
                   <label class="form-label" style="font-size:12px; font-weight:700;">Foto Akta Kelahiran <span id="reqMarkPsbFotoAkta" style="color:red;">*</span></label>
                   <input type="file" id="psbFotoAkta" class="form-control" accept="image/*" style="font-size:12px; padding:6px 10px;" onchange="handleFileCompress(event, 'previewFotoAkta', 'base64FotoAkta')" required>
@@ -2657,9 +2779,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261221-v2"></script>
+  <script src="firebase-sync.js?v=20261226-psb2way"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261218-v6"></script>
+  <script src="website.js?v=20261226-psb2way"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

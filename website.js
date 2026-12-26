@@ -2618,6 +2618,7 @@ function applyWebsitePsbFormConfig() {
   setReq('psbFotoSantri', 'reqMarkPsbFotoSantri', cfg.wajibFotoSantri !== false);
   setReq('psbFotoKK', 'reqMarkPsbFotoKK', cfg.wajibFotoKK !== false);
   setReq('psbFotoKTP', 'reqMarkPsbFotoKTP', cfg.wajibFotoKTP !== false);
+  setReq('psbFotoKtpIbu', 'reqMarkPsbFotoKtpIbu', cfg.wajibFotoKTP !== false);
   setReq('psbFotoAkta', 'reqMarkPsbFotoAkta', cfg.wajibFotoAkta !== false);
 
   // Render Pertanyaan Tambahan Kustom
@@ -2705,25 +2706,43 @@ function handleFormPSB(e) {
     return;
   }
 
-  // 2. Pendidikan & Riwayat Hafalan
+  // 2. Pendidikan & Riwayat Hafalan (Disamakan 100% dengan Google Form PSB)
   const asal = document.getElementById('psbAsalSekolah').value.trim();
+  const alamatSekolahAsal = document.getElementById('psbAlamatSekolahAsal')?.value.trim() || '';
   const sekolahTujuan = document.getElementById('psbSekolahTujuan').value;
+  const kelasTujuan = document.getElementById('psbKelasTujuan')?.value.trim() || '';
   const statusDaftarSekolah = document.getElementById('psbStatusDaftarSekolah')?.value || 'Belum Mendaftar';
   const riwayatHafalan = document.getElementById('psbRiwayatHafalan')?.value.trim() || '';
 
-  // 3. Orang Tua / Wali
+  // 3. Orang Tua / Wali & Alamat Lengkap
   const namaAyah = document.getElementById('psbNamaAyah')?.value.trim() || '';
+  const noKtpAyah = document.getElementById('psbNoKtpAyah')?.value.trim() || '';
+  const noHpAyah = document.getElementById('psbNoHpAyah')?.value.trim() || '';
+  const pendidikanAyah = document.getElementById('psbPendidikanAyah')?.value || '';
   const pekerjaanAyah = document.getElementById('psbPekerjaanAyah')?.value.trim() || '';
+  const penghasilanAyah = document.getElementById('psbPenghasilanAyah')?.value || '';
+
   const namaIbu = document.getElementById('psbNamaIbu')?.value.trim() || '';
+  const noKtpIbu = document.getElementById('psbNoKtpIbu')?.value.trim() || '';
+  const noHpIbu = document.getElementById('psbNoHpIbu')?.value.trim() || '';
+  const pendidikanIbu = document.getElementById('psbPendidikanIbu')?.value || '';
   const pekerjaanIbu = document.getElementById('psbPekerjaanIbu')?.value.trim() || '';
+  const penghasilanIbu = document.getElementById('psbPenghasilanIbu')?.value || '';
+
+  const namaWaliLain = document.getElementById('psbNamaWaliLain')?.value.trim() || '';
+  const pekerjaanWali = document.getElementById('psbPekerjaanWali')?.value.trim() || '';
+  const penghasilanWali = document.getElementById('psbPenghasilanWali')?.value.trim() || '';
+
   const noWa = document.getElementById('psbNoWa').value.trim();
-  const penghasilan = document.getElementById('psbPenghasilan')?.value || '';
+  const kodePos = document.getElementById('psbKodePos')?.value.trim() || '';
+  const penghasilan = penghasilanAyah || document.getElementById('psbPenghasilan')?.value || '';
   const alamat = document.getElementById('psbAlamat').value.trim();
 
-  // 4. Berkas Upload (Base64 compressed)
+  // 4. Berkas Upload (5 Dokumen Sesuai Google Form - Base64 compressed)
   const fotoSantri = document.getElementById('base64FotoSantri')?.value || '';
   const fotoKK = document.getElementById('base64FotoKK')?.value || '';
   const fotoKTP = document.getElementById('base64FotoKTP')?.value || '';
+  const fotoKtpIbu = document.getElementById('base64FotoKtpIbu')?.value || '';
   const fotoAkta = document.getElementById('base64FotoAkta')?.value || '';
 
   // Validasi Wajib No. KK (16 digit)
@@ -2777,9 +2796,18 @@ function handleFormPSB(e) {
 
   if (psbCfg.wajibFotoKTP !== false && !fotoKTP) {
     if (typeof showToast === 'function') {
-      showToast("Wajib mengunggah Foto KTP Orang Tua / Wali!", "warning");
+      showToast("Wajib mengunggah Foto KTP Ayah!", "warning");
     }
     const fEl = document.getElementById('psbFotoKTP');
+    if (fEl) fEl.focus();
+    return;
+  }
+
+  if (psbCfg.wajibFotoKTP !== false && !fotoKtpIbu) {
+    if (typeof showToast === 'function') {
+      showToast("Wajib mengunggah Foto KTP Ibu!", "warning");
+    }
+    const fEl = document.getElementById('psbFotoKtpIbu');
     if (fEl) fEl.focus();
     return;
   }
@@ -2815,6 +2843,7 @@ function handleFormPSB(e) {
 
   const pendaftar = {
     noRegistrasi: regNo,
+    sumberDaftar: "Website",
     nama: nama,
     namaPanggilan: namaPanggilan,
     noKk: noKk,
@@ -2827,25 +2856,40 @@ function handleFormPSB(e) {
     jumlahSaudara: jumlahSaudara,
     riwayatPenyakit: riwayatPenyakit,
     asalSekolah: asal,
+    alamatSekolahAsal: alamatSekolahAsal,
     sekolahTujuan: sekolahTujuan,
+    kelasTujuan: kelasTujuan,
     statusDaftarSekolah: statusDaftarSekolah,
     programPilihan: sekolahTujuan,
     riwayatHafalan: riwayatHafalan,
     namaAyah: namaAyah,
+    noKtpAyah: noKtpAyah,
+    noHpAyah: noHpAyah,
+    pendidikanAyah: pendidikanAyah,
     pekerjaanAyah: pekerjaanAyah,
+    penghasilanAyah: penghasilanAyah,
     namaIbu: namaIbu,
+    noKtpIbu: noKtpIbu,
+    noHpIbu: noHpIbu,
+    pendidikanIbu: pendidikanIbu,
     pekerjaanIbu: pekerjaanIbu,
-    namaWali: namaAyah || namaIbu || 'Orang Tua / Wali',
+    penghasilanIbu: penghasilanIbu,
+    namaWaliLain: namaWaliLain,
+    pekerjaanWali: pekerjaanWali,
+    penghasilanWali: penghasilanWali,
+    namaWali: namaWaliLain || namaAyah || namaIbu || 'Orang Tua / Wali',
     noWaWali: noWa,
+    kodePos: kodePos,
     penghasilan: penghasilan,
     alamat: alamat,
     tanggalDaftar: tglDaftar,
     status: "Menunggu Seleksi",
     customAnswers: customAnswers,
-    adaBerkas: Boolean(fotoKK || fotoKTP || fotoSantri || fotoAkta),
+    adaBerkas: Boolean(fotoKK || fotoKTP || fotoKtpIbu || fotoSantri || fotoAkta),
     fotoSantri: fotoSantri,
     fotoKK: fotoKK,
     fotoKTP: fotoKTP,
+    fotoKtpIbu: fotoKtpIbu,
     fotoAkta: fotoAkta
   };
 
@@ -2899,6 +2943,7 @@ function handleFormPSB(e) {
       fileFotoSantri: fotoSantri,
       fileFotoKK: fotoKK,
       fileFotoKTP: fotoKTP,
+      fileFotoKtpIbu: fotoKtpIbu,
       fileFotoAkta: fotoAkta
     };
 

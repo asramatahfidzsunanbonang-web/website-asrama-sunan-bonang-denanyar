@@ -17591,38 +17591,59 @@ function openModalDetailPsb(idx) {
   const modal = document.getElementById('modalDetailPsb');
 
   if (headerNama) headerNama.textContent = `Detail Calon Santri: ${p.nama || '-'}`;
-  if (headerReg) headerReg.textContent = `No. Registrasi: ${p.noRegistrasi || '-'} • Terdaftar: ${p.tanggalDaftar ? formatTanggalIndo(p.tanggalDaftar) : '-'}`;
+  if (headerReg) headerReg.textContent = `No. Registrasi: ${p.noRegistrasi || '-'} • Terdaftar: ${p.tanggalDaftar ? formatTanggalIndo(p.tanggalDaftar) : '-'}${p.sumberDaftar ? ' • Sumber: ' + p.sumberDaftar : ''}`;
 
   const cleanWa = (p.noWaWali || '').replace(/\D/g, '').replace(/^0/, '62');
   const pesanWa = `Assalamu'alaikum Wr. Wb. Bapak/Ibu ${p.namaAyah || p.namaWali || 'Wali Santri'},\n\nKami dari Panitia PSB Asrama Tahfidz Sunan Bonang Denanyar Jombang ingin mengonfirmasi pendaftaran ananda *${p.nama}* (No. Reg: ${p.noRegistrasi}).`;
 
   if (content) {
-    // Generate Document Cards
+    // Generate Document Cards (5 Dokumen Sesuai Google Form + dukungan Link Google Drive)
     const docs = [
-      { key: 'fotoSantri', title: 'Pas Foto Calon Santri (3x4)', icon: '📸', filename: `Foto_${p.nama || 'santri'}.jpg` },
-      { key: 'fotoKK', title: 'Foto Kartu Keluarga (KK)', icon: '📄', filename: `KK_${p.nama || 'santri'}.jpg` },
-      { key: 'fotoKTP', title: 'Foto KTP Orang Tua / Wali', icon: '🪪', filename: `KTP_Wali_${p.nama || 'santri'}.jpg` },
-      { key: 'fotoAkta', title: 'Foto Akta Kelahiran Santri', icon: '📜', filename: `Akta_${p.nama || 'santri'}.jpg` }
+      { key: 'fotoSantri', title: 'Pas Foto 3x4 Santri', icon: '📸', filename: `Foto_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoKK', title: 'Kartu Keluarga (KK)', icon: '📄', filename: `KK_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoKTP', title: 'Foto KTP Ayah', icon: '🪪', filename: `KTP_Ayah_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoKtpIbu', title: 'Foto KTP Ibu', icon: '🪪', filename: `KTP_Ibu_${p.nama || 'santri'}.jpg` },
+      { key: 'fotoAkta', title: 'Akta Kelahiran Santri', icon: '📜', filename: `Akta_${p.nama || 'santri'}.jpg` }
     ];
 
     const docCardsHtml = docs.map(d => {
       const src = p[d.key];
-      if (src) {
+      const isDriveLink = typeof src === 'string' && /^https?:\/\//i.test(src);
+      const isBase64 = typeof src === 'string' && src.startsWith('data:');
+      const isCloudRef = src === 'ada';
+
+      if (isDriveLink) {
+        return `
+          <div class="psb-doc-preview-card" style="background:#f0fdf4; border:1px solid #bbf7d0;">
+            <div style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+              <span>${d.icon}</span> <span>${d.title}</span>
+            </div>
+            <div style="height:120px; background:#ecfdf5; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#047857; font-size:12px; gap:6px; border:1px dashed #6ee7b7; margin-bottom:10px; cursor:pointer;" onclick="window.open('${escapeHtml(src)}', '_blank', 'noopener')">
+              <span style="font-size:28px;">☁️</span>
+              <span style="font-weight:700;">Tersimpan di Google Drive</span>
+            </div>
+            <a href="${escapeHtml(src)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="width:100%; font-size:11px; padding:6px 8px; font-weight:700; text-decoration:none; display:block; text-align:center;">
+              🔗 Buka Berkas di Drive
+            </a>
+          </div>
+        `;
+      } else if (isBase64 || isCloudRef) {
+        const previewBody = isBase64
+          ? `<img src="${src}" alt="${d.title}" style="max-height:100%; max-width:100%; object-fit:contain;">`
+          : `<div style="color:#a7f3d0; font-size:12px; text-align:center; padding:8px;"><div style="font-size:26px;">☁️</div><div style="margin-top:4px;">Klik untuk Muat dari Cloud</div></div>`;
         return `
           <div class="psb-doc-preview-card">
             <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
               <span>${d.icon}</span> <span>${d.title}</span>
             </div>
-            <div style="height:140px; background:#020617; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:10px; border:1px solid #cbd5e1;" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')">
-              <img src="${src}" alt="${d.title}" style="max-height:100%; max-width:100%; object-fit:contain;">
+            <div style="height:120px; background:#020617; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:10px; border:1px solid #cbd5e1;" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')">
+              ${previewBody}
             </div>
             <div style="display:flex; gap:6px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')" style="flex:1; font-size:11px; padding:5px 8px; font-weight:700;">
                 👁️ Buka Penuh
               </button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="unduhBase64Direct('${src}', '${d.filename}')" style="font-size:11px; padding:5px 8px;" title="Unduh File">
-                ⬇️
-              </button>
+              ${isBase64 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="unduhBase64Direct('${src}', '${d.filename}')" style="font-size:11px; padding:5px 8px;" title="Unduh File">⬇️</button>` : ''}
             </div>
           </div>
         `;
@@ -17632,7 +17653,7 @@ function openModalDetailPsb(idx) {
             <div style="font-size:12px; font-weight:800; color:#64748b; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
               <span>${d.icon}</span> <span>${d.title}</span>
             </div>
-            <div style="height:140px; background:#e2e8f0; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#94a3b8; font-size:12px; gap:4px; border:1px dashed #cbd5e1; margin-bottom:10px;">
+            <div style="height:120px; background:#e2e8f0; border-radius:8px; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#94a3b8; font-size:12px; gap:4px; border:1px dashed #cbd5e1; margin-bottom:10px;">
               <span style="font-size:24px;">⚠️</span>
               <span>Belum Diunggah</span>
             </div>
@@ -17644,57 +17665,57 @@ function openModalDetailPsb(idx) {
       }
     }).join('');
 
+    const ttlStr = p.ttlLengkap || `${p.tempatLahir || '-'}${p.tanggalLahir ? ', ' + formatTanggalIndo(p.tanggalLahir) : ''}`;
     content.innerHTML = `
       <!-- 1. DATA PRIBADI & PENDIDIKAN -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-bottom:20px;">
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
           <h4 style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; border-bottom:1.5px solid #d1fae5; padding-bottom:4px; display:flex; align-items:center; gap:6px;">
-            <span>👤</span> 1. Data Pribadi Calon Santri
+            <span>👤</span> 1. Data Pribadi &amp; Sekolah Calon Santri
           </h4>
           <table style="width:100%; font-size:12.5px; border-collapse:collapse; line-height:1.7;">
-            <tr><td style="color:#64748b; width:120px;">Nama Lengkap:</td><td><strong>${escapeHtml(p.nama)}</strong></td></tr>
-            <tr><td style="color:#64748b;">Nama Panggilan:</td><td>${escapeHtml(p.namaPanggilan || '-')}</td></tr>
+            <tr><td style="color:#64748b; width:125px;">Nama Lengkap:</td><td><strong>${escapeHtml(p.nama)}</strong></td></tr>
             <tr><td style="color:#64748b;">Jenis Kelamin:</td><td>${p.jenisKelamin === 'P' ? 'Perempuan (Putri)' : 'Laki-laki (Putra)'}</td></tr>
             <tr><td style="color:#64748b;">No. KK:</td><td><code>${escapeHtml(p.noKk || '-')}</code></td></tr>
             <tr><td style="color:#64748b;">NIK Santri:</td><td><code>${escapeHtml(p.nik || '-')}</code></td></tr>
             <tr><td style="color:#64748b;">NISN:</td><td><code>${escapeHtml(p.nisn || '-')}</code></td></tr>
-            <tr><td style="color:#64748b;">TTL:</td><td>${escapeHtml(p.tempatLahir || '-')}, ${p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : '-'}</td></tr>
+            <tr><td style="color:#64748b;">TTL:</td><td>${escapeHtml(ttlStr)}</td></tr>
             <tr><td style="color:#64748b;">Anak Ke:</td><td>${escapeHtml(p.anakKe || '-')} dari ${escapeHtml(p.jumlahSaudara || '-')} bersaudara</td></tr>
-            <tr><td style="color:#64748b;">Riwayat Sakit:</td><td>${escapeHtml(p.riwayatPenyakit || 'Tidak ada')}</td></tr>
+            <tr><td style="color:#64748b;">Sekolah Asal:</td><td>${escapeHtml(p.asalSekolah || '-')}${p.alamatSekolahAsal ? `<div style="font-size:11px; color:#64748b;">${escapeHtml(p.alamatSekolahAsal)}</div>` : ''}</td></tr>
+            <tr><td style="color:#64748b;">Sekolah Tujuan:</td><td><strong style="color:#0369a1;">${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}</strong>${p.kelasTujuan ? ` (${escapeHtml(p.kelasTujuan)})` : ''}</td></tr>
+            <tr><td style="color:#64748b;">Riwayat Hafalan:</td><td><strong style="color:#047857;">${escapeHtml(p.riwayatHafalan || '-')}</strong></td></tr>
           </table>
         </div>
 
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
           <h4 style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; border-bottom:1.5px solid #d1fae5; padding-bottom:4px; display:flex; align-items:center; gap:6px;">
-            <span>🏫</span> 2. Pilihan Sekolah &amp; Keluarga
+            <span>👨‍👩‍👦</span> 2. Data Orang Tua / Wali &amp; Alamat
           </h4>
           <table style="width:100%; font-size:12.5px; border-collapse:collapse; line-height:1.7;">
-            <tr><td style="color:#64748b; width:120px;">Asal Sekolah:</td><td>${escapeHtml(p.asalSekolah || '-')}</td></tr>
-            <tr><td style="color:#64748b;">Sekolah Formal:</td><td><strong style="color:#0369a1;">${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}</strong></td></tr>
-            <tr><td style="color:#64748b;">Status Daftar:</td><td>${escapeHtml(p.statusDaftarSekolah || 'Belum Mendaftar')}</td></tr>
-            <tr><td style="color:#64748b;">Riwayat Hafalan:</td><td><strong style="color:#047857;">${escapeHtml(p.riwayatHafalan || 'Belum ada')}</strong></td></tr>
-            <tr><td style="color:#64748b;">Nama Ayah:</td><td>${escapeHtml(p.namaAyah || '-')} (${escapeHtml(p.pekerjaanAyah || '-')})</td></tr>
-            <tr><td style="color:#64748b;">Nama Ibu:</td><td>${escapeHtml(p.namaIbu || '-')} (${escapeHtml(p.pekerjaanIbu || '-')})</td></tr>
-            <tr><td style="color:#64748b;">No. WhatsApp:</td><td><strong>${escapeHtml(p.noWaWali || '-')}</strong></td></tr>
-            <tr><td style="color:#64748b;">Alamat Rumah:</td><td>${escapeHtml(p.alamat || '-')}</td></tr>
+            <tr><td style="color:#64748b; width:125px;">Ayah:</td><td><strong>${escapeHtml(p.namaAyah || '-')}</strong>${p.noKtpAyah ? `<div style="font-size:11px; color:#475569;">NIK: ${escapeHtml(p.noKtpAyah)} • WA: ${escapeHtml(p.noHpAyah || '-')}</div>` : ''}<div style="font-size:11px; color:#64748b;">${escapeHtml(p.pendidikanAyah || '-')} • ${escapeHtml(p.pekerjaanAyah || '-')} • ${escapeHtml(p.penghasilanAyah || p.penghasilan || '-')}</div></td></tr>
+            <tr><td style="color:#64748b;">Ibu:</td><td><strong>${escapeHtml(p.namaIbu || '-')}</strong>${p.noKtpIbu ? `<div style="font-size:11px; color:#475569;">NIK: ${escapeHtml(p.noKtpIbu)} • WA: ${escapeHtml(p.noHpIbu || '-')}</div>` : ''}<div style="font-size:11px; color:#64748b;">${escapeHtml(p.pendidikanIbu || '-')} • ${escapeHtml(p.pekerjaanIbu || '-')} • ${escapeHtml(p.penghasilanIbu || '-')}</div></td></tr>
+            ${p.namaWaliLain ? `<tr><td style="color:#64748b;">Wali Lain:</td><td>${escapeHtml(p.namaWaliLain)} (${escapeHtml(p.pekerjaanWali || '-')} • ${escapeHtml(p.penghasilanWali || '-')})</td></tr>` : ''}
+            <tr><td style="color:#64748b;">No. WA Utama:</td><td><strong>${escapeHtml(p.noWaWali || '-')}</strong></td></tr>
+            <tr><td style="color:#64748b;">Alamat &amp; Kode Pos:</td><td>${escapeHtml(p.alamat || '-')}${p.kodePos ? ` (Kode Pos: <strong>${escapeHtml(p.kodePos)}</strong>)` : ''}</td></tr>
+            ${p.riwayatPenyakit ? `<tr><td style="color:#64748b;">Riwayat Sakit:</td><td>${escapeHtml(p.riwayatPenyakit)}</td></tr>` : ''}
           </table>
         </div>
       </div>
 
-      <!-- 2. BERKAS DOKUMEN UNGGAHAN (4 DOKUMEN) -->
+      <!-- 2. BERKAS DOKUMEN UNGGAHAN (5 DOKUMEN) -->
       <div style="margin-top:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
           <h4 style="font-size:14px; font-weight:800; color:#0f172a; margin:0; display:flex; align-items:center; gap:8px;">
-            <span>📁</span> 3. Berkas Dokumen Unggahan Pendaftar
+            <span>📁</span> 3. Berkas Dokumen Pendaftar (5 Berkas)
           </h4>
           <button type="button" class="btn btn-outline-primary btn-sm" onclick="unduhBerkasSantriZip(${idx})" style="font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:5px;">
-            <span>📦</span> Unduh 4 Berkas Ananda Ini (.ZIP)
+            <span>📦</span> Unduh Berkas Lokal (.ZIP)
           </button>
         </div>
         <p style="font-size:12px; color:#64748b; margin:0 0 14px 0;">
-          Klik pada pratinjau gambar di bawah untuk memperbesar dokumen (KK, KTP, Akta, Pas Foto):
+          Klik pada pratinjau atau tombol Drive untuk membuka dokumen (Pas Foto 3x4, KK, KTP Ayah, KTP Ibu, Akta):
         </p>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:14px;">
           ${docCardsHtml}
         </div>
       </div>
@@ -17762,6 +17783,12 @@ function bukaDokumenPsb(idx, docKey, docTitle) {
 
   let imgSrc = p[docKey];
 
+  // 0. Jika berupa tautan Google Drive langsung
+  if (imgSrc && /^https?:\/\//i.test(imgSrc)) {
+    window.open(imgSrc, '_blank', 'noopener');
+    return;
+  }
+
   // 1. Jika data berupa base64 langsung
   if (imgSrc && imgSrc.startsWith('data:')) {
     currentDokPreviewSrc = imgSrc;
@@ -17781,6 +17808,13 @@ function bukaDokumenPsb(idx, docKey, docTitle) {
     db.collection('psb_submissions').doc(p.noRegistrasi).get().then(doc => {
       if (doc.exists) {
         const d = doc.data();
+        if (d && d[docKey] && /^https?:\/\//i.test(d[docKey])) {
+          p[docKey] = d[docKey];
+          closeModalPreviewDokumenPsb();
+          window.open(d[docKey], '_blank', 'noopener');
+          saveToStorage();
+          return;
+        }
         if (d && d[docKey] && d[docKey].startsWith('data:')) {
           p[docKey] = d[docKey];
           currentDokPreviewSrc = d[docKey];

@@ -567,6 +567,7 @@ function mergePsbIntoLocal(incomingItems, replaceBase = false) {
         fotoSantri: (item.fotoSantri && String(item.fotoSantri).startsWith('data:')) ? 'ada' : (item.fotoSantri || ''),
         fotoKK: (item.fotoKK && String(item.fotoKK).startsWith('data:')) ? 'ada' : (item.fotoKK || ''),
         fotoKTP: (item.fotoKTP && String(item.fotoKTP).startsWith('data:')) ? 'ada' : (item.fotoKTP || ''),
+        fotoKtpIbu: (item.fotoKtpIbu && String(item.fotoKtpIbu).startsWith('data:')) ? 'ada' : (item.fotoKtpIbu || ''),
         fotoAkta: (item.fotoAkta && String(item.fotoAkta).startsWith('data:')) ? 'ada' : (item.fotoAkta || '')
       };
     };
@@ -1455,6 +1456,7 @@ async function pushLocalToCloudV2Internal(forceAll = false) {
       fotoSantri: (p && p.fotoSantri && String(p.fotoSantri).startsWith('data:')) ? 'ada' : (p?.fotoSantri || ''),
       fotoKK: (p && p.fotoKK && String(p.fotoKK).startsWith('data:')) ? 'ada' : (p?.fotoKK || ''),
       fotoKTP: (p && p.fotoKTP && String(p.fotoKTP).startsWith('data:')) ? 'ada' : (p?.fotoKTP || ''),
+      fotoKtpIbu: (p && p.fotoKtpIbu && String(p.fotoKtpIbu).startsWith('data:')) ? 'ada' : (p?.fotoKtpIbu || ''),
       fotoAkta: (p && p.fotoAkta && String(p.fotoAkta).startsWith('data:')) ? 'ada' : (p?.fotoAkta || '')
     }));
 

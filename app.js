@@ -17540,6 +17540,7 @@ function filterPsbTable() {
     const hasFoto = Boolean(p.fotoSantri);
     const hasKk = Boolean(p.fotoKK);
     const hasKtp = Boolean(p.fotoKTP);
+    const hasKtpIbu = Boolean(p.fotoKtpIbu);
     const hasAkta = Boolean(p.fotoAkta);
 
     const btnFoto = hasFoto
@@ -17551,12 +17552,20 @@ function filterPsbTable() {
       : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KK</span>`;
 
     const btnKtp = hasKtp
-      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Orang Tua - ${escapeHtml(p.nama)}')" title="Lihat KTP Wali">🪪 KTP</button>`
-      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KTP</span>`;
+      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Ayah - ${escapeHtml(p.nama)}')" title="Lihat KTP Ayah">🪪 KTP A</button>`
+      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KTP A</span>`;
+
+    const btnKtpIbu = hasKtpIbu
+      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKtpIbu', 'KTP Ibu - ${escapeHtml(p.nama)}')" title="Lihat KTP Ibu">🪪 KTP I</button>`
+      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KTP I</span>`;
 
     const btnAkta = hasAkta
       ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoAkta', 'Akta Kelahiran - ${escapeHtml(p.nama)}')" title="Lihat Akta Kelahiran">📜 Akta</button>`
       : `<span class="btn-dok-pill kosong" title="Belum diunggah">- Akta</span>`;
+
+    const sumberBadge = (p.sumber === 'Google Form' || String(p.noRegistrasi || '').startsWith('GF-'))
+      ? '<span class="badge" style="background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; font-size:10px; font-weight:700; margin-top:4px; display:inline-block;">📋 Google Form</span>'
+      : '<span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:10px; font-weight:700; margin-top:4px; display:inline-block;">🌐 Website</span>';
 
     // WhatsApp clean
     const rawWa = p.noWaWali || '';
@@ -17566,27 +17575,29 @@ function filterPsbTable() {
       <tr>
         <td style="text-align:center; font-weight:700; color:#64748b;">${displayIdx + 1}</td>
         <td>
-          <div style="font-weight:800; color:#065f46; font-size:13px;"><code>${regNo}</code></div>
+          <div style="font-weight:800; color:#065f46; font-size:12.5px;"><code>${regNo}</code></div>
           <div style="font-size:11px; color:#64748b; margin-top:2px;">📅 ${tglDaftar}</div>
+          ${sumberBadge}
         </td>
         <td>
-          <div style="font-weight:800; font-size:13.5px; color:#0f172a;">${escapeHtml(p.nama)}</div>
-          <div style="font-size:11.5px; color:#475569; display:flex; align-items:center; gap:6px; margin-top:3px; flex-wrap:wrap;">
+          <div style="font-weight:800; font-size:13px; color:#0f172a;">${escapeHtml(p.nama)}</div>
+          <div style="font-size:11px; color:#475569; display:flex; align-items:center; gap:5px; margin-top:3px; flex-wrap:wrap;">
             ${jkBadge}
             ${p.namaPanggilan ? `<span>(${escapeHtml(p.namaPanggilan)})</span>` : ''}
-            ${p.tempatLahir ? `<span>• TTL: ${escapeHtml(p.tempatLahir)}, ${p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : '-'}</span>` : ''}
+            ${p.tempatLahir ? `<span>• TTL: ${escapeHtml(p.tempatLahir)}${p.tanggalLahir ? ', ' + formatTanggalIndo(p.tanggalLahir) : ''}</span>` : ''}
           </div>
           ${p.asalSekolah ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">🏫 Asal: ${escapeHtml(p.asalSekolah)}</div>` : ''}
         </td>
-        <td style="font-size:12px; line-height:1.6;">
-          <div><span style="color:#64748b; font-size:11px;">NIK:</span> <code>${escapeHtml(p.nik || '-')}</code></div>
-          <div><span style="color:#64748b; font-size:11px;">KK:</span> <code>${escapeHtml(p.noKk || '-')}</code></div>
-          <div><span style="color:#64748b; font-size:11px;">NISN:</span> <code>${escapeHtml(p.nisn || '-')}</code></div>
+        <td style="font-size:11.5px; line-height:1.55;">
+          <div><span style="color:#64748b; font-size:10.5px;">NIK:</span> <code>${escapeHtml(p.nik || '-')}</code></div>
+          <div><span style="color:#64748b; font-size:10.5px;">KK:</span> <code>${escapeHtml(p.noKk || '-')}</code></div>
+          <div><span style="color:#64748b; font-size:10.5px;">NISN:</span> <code>${escapeHtml(p.nisn || '-')}</code></div>
         </td>
         <td>
-          <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700;">
+          <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700; font-size:11px;">
             🏫 ${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}
           </span>
+          ${p.kelasTujuan ? `<div style="font-size:11px; color:#334155; font-weight:600; margin-top:2px;">Kelas: ${escapeHtml(p.kelasTujuan)}</div>` : ''}
           <div style="font-size:11px; margin-top:3px;">
             ${(p.statusDaftarSekolah && p.statusDaftarSekolah.includes('Sudah'))
               ? '<span style="color:#15803d; font-weight:700;">✓ Sudah Daftar Formal</span>'
@@ -17594,7 +17605,7 @@ function filterPsbTable() {
           </div>
           ${p.riwayatHafalan ? `<div style="font-size:11px; color:#047857; margin-top:2px;">📖 ${escapeHtml(p.riwayatHafalan)}</div>` : ''}
         </td>
-        <td style="font-size:12px; line-height:1.5;">
+        <td style="font-size:11.5px; line-height:1.5;">
           <div style="font-weight:700; color:#0f172a;">${escapeHtml(p.namaAyah || p.namaWali || '-')}</div>
           ${p.namaIbu ? `<div style="font-size:11px; color:#475569;">Ibu: ${escapeHtml(p.namaIbu)}</div>` : ''}
           <div style="margin-top:4px;">
@@ -17605,12 +17616,15 @@ function filterPsbTable() {
         </td>
         <td>
           <div style="display:flex; flex-direction:column; gap:4px;">
-            <div style="display:flex; gap:4px;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
               ${btnFoto}
               ${btnKk}
             </div>
-            <div style="display:flex; gap:4px;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
               ${btnKtp}
+              ${btnKtpIbu}
+            </div>
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
               ${btnAkta}
             </div>
           </div>

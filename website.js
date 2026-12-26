@@ -51,13 +51,13 @@ Kunci utama kelancaran hafalan bukan pada banyaknya juz dalam waktu singkat, mel
   },
   {
     id: "ART-103",
-    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2025/2026 Resmi Dibuka",
+    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028 Resmi Dibuka",
     category: "Pengumuman",
-    date: "2024-11-01",
+    date: "2026-12-26",
     author: "Panitia PSB Online",
     image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80",
     snippet: "Pondok membuka pendaftaran santri baru untuk jenjang Binnadzor (Pra-Tahfidz) dan jenjang Tahfidz 30 Juz. Kuota terbatas 60 santri putra dan 40 santri putri.",
-    content: `Kabar gembira bagi para orang tua yang mendambakan putra-putrinya menjadi penghafal Al-Qur'an yang mutqin dan berakhlak mulia. Pendaftaran Santri Baru (PSB) Tahun Ajaran 2025/2026 telah resmi dibuka mulai tanggal 1 November hingga 31 Januari 2025 (Gelombang 1).
+    content: `Kabar gembira bagi para orang tua yang mendambakan putra-putrinya menjadi penghafal Al-Qur'an yang mutqin dan berakhlak mulia. Pendaftaran Santri Baru (PSB) Tahun Ajaran 2027/2028 telah resmi dibuka.
 
 Program yang dibuka:
 1. Program Binnadzor: Fokus perbaikan tahsin/tajwid dan hafalan Juz 28, 29, 30.
@@ -2568,7 +2568,8 @@ function applyWebsitePsbFormConfig() {
     const el = document.getElementById(id);
     if (el && val !== undefined && val !== '') el.textContent = val;
   };
-  setText('webPsbTag', cfg.tag);
+  const resolvedTag = (cfg.tag && cfg.tag.trim() === 'PSB Online 2025/2026') ? 'PSB Online 2027/2028' : cfg.tag;
+  setText('webPsbTag', resolvedTag);
   setText('webPsbTitle', cfg.title);
   setText('webPsbDesc', cfg.desc);
   setText('webPsbFormTitle', cfg.formTitle);

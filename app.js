@@ -18289,7 +18289,7 @@ function handleSimpanPsbManual(e) {
 const DEFAULT_PSB_FORM_CONFIG = {
   isOpen: true,
   closedMessage: 'Mohon maaf, pendaftaran santri baru untuk gelombang saat ini telah ditutup sementara. Silakan hubungi panitia PSB melalui WhatsApp untuk informasi jadwal gelombang berikutnya.',
-  tag: 'PSB Online 2025/2026',
+  tag: 'PSB Online 2027/2028',
   title: 'Penerimaan Santri Baru Telah Dibuka',
   desc: "Mari bergabung bersama keluarga besar penghafal Al-Qur'an. Daftarkan putra-putri Anda melalui formulir online di bawah ini.",
   formTitle: '📝 Formulir Pendaftaran Online',
@@ -18321,13 +18321,15 @@ function getPsbFormConfig() {
     const raw = localStorage.getItem('sitahfidz_website_content');
     const content = raw ? JSON.parse(raw) : {};
     if (content && content.psbFormConfig && typeof content.psbFormConfig === 'object') {
-      return {
+      const mergedCfg = {
         ...DEFAULT_PSB_FORM_CONFIG,
         ...content.psbFormConfig,
         syaratList: Array.isArray(content.psbFormConfig.syaratList) ? content.psbFormConfig.syaratList : DEFAULT_PSB_FORM_CONFIG.syaratList,
         alurList: Array.isArray(content.psbFormConfig.alurList) ? content.psbFormConfig.alurList : DEFAULT_PSB_FORM_CONFIG.alurList,
         customFields: Array.isArray(content.psbFormConfig.customFields) ? content.psbFormConfig.customFields : []
       };
+      if (mergedCfg.tag === 'PSB Online 2025/2026') mergedCfg.tag = 'PSB Online 2027/2028';
+      return mergedCfg;
     }
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_PSB_FORM_CONFIG));

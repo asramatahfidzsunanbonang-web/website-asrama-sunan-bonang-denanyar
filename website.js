@@ -423,8 +423,8 @@ function initStorage() {
     yayasanPondok: "Yayasan PP. Mamba'ul Ma'arif",
     lokasiPondok: "Denanyar Jombang",
     alamatPondok: "Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur",
-    noKontakPondok: "0812-3456-7890",
-    noKontakPutri: "0813-9876-5432",
+    noKontakPondok: "0856-6808-0888",
+    noKontakPutri: "0812-3335-5441",
     pengasuhPondok: "H. M. Jauharul Afif, Lc., M.Ag., M.Pd.",
     pengasuhIstri: "Hj. Mazidatul Faizah, M.Si.",
     deskripsiPengasuh: "Ulama huffadz alumnus pesantren tahfidz salaf yang mengabdikan hidupnya dalam pembinaan qira'at Al-Qur'an dan kajian kitab kuning.",
@@ -732,7 +732,7 @@ function initPondokIdentity() {
   });
 
   // Bind WhatsApp PSB Putri (Ustadzah / Konsultasi Wali)
-  const putriPhone = WebState.settings.noKontakPutri || WebState.settings.noKontakPondok || "0813-9876-5432";
+  const putriPhone = WebState.settings.noKontakPutri || "0812-3335-5441";
   const rawPutri = putriPhone.replace(/\D/g, '');
   const cleanPutriPhone = rawPutri.startsWith('0') ? '62' + rawPutri.slice(1) : (rawPutri.startsWith('62') ? rawPutri : cleanPhone);
 

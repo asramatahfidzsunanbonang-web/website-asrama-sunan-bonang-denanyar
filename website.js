@@ -691,11 +691,17 @@ function initPondokIdentity() {
     });
   }
 
-  // 1. Hero Banner Photo Background (Full Photo Pesantren / Masjid)
+  // 1. Hero Banner Photo Background (Full Photo Pesantren / Masjid + Posisi & Zoom dari Pengaturan Admin)
   const heroPhotoEl = document.getElementById('webHeroBgPhoto');
   if (heroPhotoEl) {
     const heroPhoto = WebState.settings.heroBannerPhoto || 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1920&q=80';
     heroPhotoEl.style.backgroundImage = `url("${heroPhoto}")`;
+    const posX = (WebState.settings.heroBannerPosX !== undefined && WebState.settings.heroBannerPosX !== null) ? Number(WebState.settings.heroBannerPosX) : 50;
+    const posY = (WebState.settings.heroBannerPosY !== undefined && WebState.settings.heroBannerPosY !== null) ? Number(WebState.settings.heroBannerPosY) : 50;
+    const zoom = (WebState.settings.heroBannerZoom !== undefined && WebState.settings.heroBannerZoom !== null) ? Number(WebState.settings.heroBannerZoom) : 102;
+    heroPhotoEl.style.backgroundPosition = `${Math.max(0, Math.min(100, posX))}% ${Math.max(0, Math.min(100, posY))}%`;
+    heroPhotoEl.style.transform = `scale(${Math.max(100, Math.min(160, zoom)) / 100})`;
+    heroPhotoEl.style.transformOrigin = `${Math.max(0, Math.min(100, posX))}% ${Math.max(0, Math.min(100, posY))}%`;
   }
 
   // 2. Foto Mbah Yai / Foto Pendukung (Pure Foto, Posisi Bebas Digeser)

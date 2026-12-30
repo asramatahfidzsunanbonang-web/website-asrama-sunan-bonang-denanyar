@@ -2535,14 +2535,53 @@
                     Foto latar belakang penuh di bagian paling atas website (Gedung/Masjid Pesantren). Foto Mbah Yai akan tampil megah sebagai emblem di sudut kanan atas.
                   </p>
 
-                  <!-- Live Mini Preview Header -->
-                  <div id="settingHeroBannerPreview" style="height:120px; border-radius:10px; border:1px solid #cbd5e1; margin-bottom:12px; position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#064e3b; text-align:center; padding:10px;">
-                    <div id="settingHeroBannerPreviewImg" style="position:absolute; inset:0; background-size:cover; background-position:center; background-image:url('https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1200&q=80');"></div>
-                    <div style="position:absolute; inset:0; background:linear-gradient(135deg, rgba(2,44,34,0.85) 0%, rgba(15,23,42,0.85) 100%);"></div>
-                    <div style="position:relative; z-index:1; color:#fff;">
-                      <div style="font-size:10px; color:#fef08a; font-weight:700;">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-                      <div style="font-size:12px; font-weight:800; margin-top:2px;" class="bind-nama-pondok">Pondok Pesantren Tahfidz</div>
-                      <div style="font-size:9.5px; color:#cbd5e1; margin-top:3px;">🌄 Foto Background Penuh + 👳‍♂️ Foto Mbah Yai di Kanan Atas</div>
+                  <!-- Live Interactive Preview Header (Bisa Digeser Langsung dengan Mouse / Sentuhan) -->
+                  <div id="settingHeroBannerPreview" style="height:165px; border-radius:10px; border:1.5px solid #cbd5e1; margin-bottom:12px; position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#064e3b; text-align:center; padding:10px; cursor:grab; user-select:none; touch-action:none;" title="Tahan dan geser untuk memindahkan posisi foto background">
+                    <div id="settingHeroBannerPreviewImg" style="position:absolute; inset:0; background-size:cover; background-position:50% 50%; background-image:url('https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1200&q=80'); transition:none; pointer-events:none;"></div>
+                    <div style="position:absolute; inset:0; background:linear-gradient(135deg, rgba(2,44,34,0.72) 0%, rgba(15,23,42,0.72) 100%); pointer-events:none;"></div>
+                    <div style="position:relative; z-index:1; color:#fff; pointer-events:none;">
+                      <div style="font-size:10px; color:#fef08a; font-weight:700;">Tahan &amp; Geser Langsung di Sini</div>
+                      <div style="font-size:13px; font-weight:800; margin-top:2px;" class="bind-nama-pondok">Asrama Tahfidz Sunan Bonang</div>
+                      <div id="settingHeroBannerPosReadout" style="font-size:10px; color:#e2e8f0; margin-top:4px; background:rgba(0,0,0,0.35); padding:2px 8px; border-radius:999px; display:inline-block;">Posisi: Kiri-Kanan 50% • Atas-Bawah 50% • Zoom 102%</div>
+                    </div>
+                  </div>
+
+                  <!-- Kontrol Geser Posisi & Zoom Background Utama -->
+                  <div style="background:#ffffff; border:1px solid #d6ccb8; border-radius:10px; padding:11px 12px; margin-bottom:12px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:9px;">
+                      <div>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">
+                          <span>Geser Kiri – Kanan</span>
+                          <span id="valHeroBgPosX" style="color:#0f4c3a;">50%</span>
+                        </div>
+                        <input type="range" id="rangeHeroBgPosX" min="0" max="100" value="50" oninput="updateHeroBannerPositionInput()" style="width:100%; accent-color:#0f4c3a; cursor:pointer;">
+                      </div>
+                      <div>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">
+                          <span>Geser Atas – Bawah</span>
+                          <span id="valHeroBgPosY" style="color:#0f4c3a;">50%</span>
+                        </div>
+                        <input type="range" id="rangeHeroBgPosY" min="0" max="100" value="50" oninput="updateHeroBannerPositionInput()" style="width:100%; accent-color:#0f4c3a; cursor:pointer;">
+                      </div>
+                      <div>
+                        <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; color:#334155; margin-bottom:3px;">
+                          <span>Perbesar (Zoom)</span>
+                          <span id="valHeroBgZoom" style="color:#0f4c3a;">102%</span>
+                        </div>
+                        <input type="range" id="rangeHeroBgZoom" min="100" max="160" value="102" oninput="updateHeroBannerPositionInput()" style="width:100%; accent-color:#0f4c3a; cursor:pointer;">
+                      </div>
+                    </div>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+                      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="setHeroBannerPosPreset(50, 15)" style="font-size:10.5px; padding:3px 8px;">Atas</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="setHeroBannerPosPreset(50, 50)" style="font-size:10.5px; padding:3px 8px;">Tengah</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="setHeroBannerPosPreset(50, 85)" style="font-size:10.5px; padding:3px 8px;">Bawah</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="setHeroBannerPosPreset(15, 50)" style="font-size:10.5px; padding:3px 8px;">Kiri</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="setHeroBannerPosPreset(85, 50)" style="font-size:10.5px; padding:3px 8px;">Kanan</button>
+                      </div>
+                      <button type="button" class="btn btn-primary btn-sm" onclick="simpanPosisiHeroBannerAdmin()" style="font-size:11px; padding:5px 12px; font-weight:700;">
+                        Simpan Posisi Background
+                      </button>
                     </div>
                   </div>
 
@@ -2550,7 +2589,7 @@
 
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('settingHeroBannerInput').click()" style="font-size:11px; padding:6px 10px; font-weight:700;">
-                      📷 Ganti Foto Background Banner
+                      Ganti Foto Background Banner
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btnResetHeroBanner" onclick="resetHeroBannerDefault()" style="color:#ef4444; font-size:11px; padding:6px 8px; display:none;">
                       Reset Bawaan
@@ -5610,7 +5649,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-psbart"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-diniyah3"></script>
+  <script src="app.js?v=20261231-bgdrag"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

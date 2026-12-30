@@ -13435,13 +13435,131 @@ function resetLogoDefault() {
   showToast("Logo pondok dikembalikan ke ikon default.", "info");
 }
 
-// ================= FOTO HEADER / BANNER DEPAN (HERO BANNER) =================
+// ================= FOTO HEADER / BANNER DEPAN (HERO BANNER + GESER POSISI & ZOOM) =================
+let heroBannerDragBound = false;
+
+function applyHeroBannerPreviewTransform(posX, posY, zoom) {
+  const x = Math.max(0, Math.min(100, Math.round(Number(posX ?? 50))));
+  const y = Math.max(0, Math.min(100, Math.round(Number(posY ?? 50))));
+  const z = Math.max(100, Math.min(160, Math.round(Number(zoom ?? 102))));
+
+  const previewImg = document.getElementById('settingHeroBannerPreviewImg');
+  if (previewImg) {
+    previewImg.style.backgroundPosition = `${x}% ${y}%`;
+    previewImg.style.transform = `scale(${z / 100})`;
+    previewImg.style.transformOrigin = `${x}% ${y}%`;
+  }
+  const rx = document.getElementById('rangeHeroBgPosX');
+  const ry = document.getElementById('rangeHeroBgPosY');
+  const rz = document.getElementById('rangeHeroBgZoom');
+  if (rx) rx.value = String(x);
+  if (ry) ry.value = String(y);
+  if (rz) rz.value = String(z);
+
+  const vx = document.getElementById('valHeroBgPosX');
+  const vy = document.getElementById('valHeroBgPosY');
+  const vz = document.getElementById('valHeroBgZoom');
+  if (vx) vx.textContent = `${x}%`;
+  if (vy) vy.textContent = `${y}%`;
+  if (vz) vz.textContent = `${z}%`;
+
+  const readout = document.getElementById('settingHeroBannerPosReadout');
+  if (readout) {
+    readout.textContent = `Posisi: Kiri-Kanan ${x}% • Atas-Bawah ${y}% • Zoom ${z}%`;
+  }
+}
+
+function bindHeroBannerPreviewDrag() {
+  if (heroBannerDragBound) return;
+  const box = document.getElementById('settingHeroBannerPreview');
+  if (!box) return;
+  heroBannerDragBound = true;
+
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let basePosX = 50;
+  let basePosY = 50;
+
+  const startDrag = (clientX, clientY) => {
+    dragging = true;
+    startX = clientX;
+    startY = clientY;
+    basePosX = Number(document.getElementById('rangeHeroBgPosX')?.value ?? 50);
+    basePosY = Number(document.getElementById('rangeHeroBgPosY')?.value ?? 50);
+    box.style.cursor = 'grabbing';
+  };
+  const moveDrag = (clientX, clientY) => {
+    if (!dragging) return;
+    const rect = box.getBoundingClientRect();
+    const dxPct = ((clientX - startX) / Math.max(120, rect.width)) * 100;
+    const dyPct = ((clientY - startY) / Math.max(90, rect.height)) * 100;
+    const nextX = Math.max(0, Math.min(100, Math.round(basePosX - dxPct)));
+    const nextY = Math.max(0, Math.min(100, Math.round(basePosY - dyPct)));
+    const curZ = Number(document.getElementById('rangeHeroBgZoom')?.value ?? 102);
+    applyHeroBannerPreviewTransform(nextX, nextY, curZ);
+  };
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    box.style.cursor = 'grab';
+  };
+
+  box.addEventListener('mousedown', (e) => { startDrag(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', (e) => { moveDrag(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', endDrag);
+
+  box.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  box.addEventListener('touchmove', (e) => {
+    if (dragging && e.touches && e.touches[0]) {
+      e.preventDefault();
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: false });
+  box.addEventListener('touchend', endDrag, { passive: true });
+}
+
+function updateHeroBannerPositionInput() {
+  const x = Number(document.getElementById('rangeHeroBgPosX')?.value ?? 50);
+  const y = Number(document.getElementById('rangeHeroBgPosY')?.value ?? 50);
+  const z = Number(document.getElementById('rangeHeroBgZoom')?.value ?? 102);
+  applyHeroBannerPreviewTransform(x, y, z);
+}
+
+function setHeroBannerPosPreset(x, y) {
+  const z = Number(document.getElementById('rangeHeroBgZoom')?.value ?? 102);
+  applyHeroBannerPreviewTransform(x, y, z);
+}
+
+function simpanPosisiHeroBannerAdmin() {
+  const x = Math.max(0, Math.min(100, Math.round(Number(document.getElementById('rangeHeroBgPosX')?.value ?? 50))));
+  const y = Math.max(0, Math.min(100, Math.round(Number(document.getElementById('rangeHeroBgPosY')?.value ?? 50))));
+  const z = Math.max(100, Math.min(160, Math.round(Number(document.getElementById('rangeHeroBgZoom')?.value ?? 102))));
+  AppState.settings.heroBannerPosX = x;
+  AppState.settings.heroBannerPosY = y;
+  AppState.settings.heroBannerZoom = z;
+  saveToStorage();
+  showToast(`Posisi foto background utama tersimpan (${x}%, ${y}%, Zoom ${z}%) & disinkronkan ke website!`, 'success');
+}
+
+window.updateHeroBannerPositionInput = updateHeroBannerPositionInput;
+window.setHeroBannerPosPreset = setHeroBannerPosPreset;
+window.simpanPosisiHeroBannerAdmin = simpanPosisiHeroBannerAdmin;
+
 function renderPengaturanHeroBannerPreview() {
   const previewImg = document.getElementById('settingHeroBannerPreviewImg');
   if (previewImg) {
     const photo = AppState.settings.heroBannerPhoto || 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1200&q=80';
     previewImg.style.backgroundImage = `url("${photo}")`;
   }
+  const posX = (AppState.settings.heroBannerPosX !== undefined && AppState.settings.heroBannerPosX !== null) ? AppState.settings.heroBannerPosX : 50;
+  const posY = (AppState.settings.heroBannerPosY !== undefined && AppState.settings.heroBannerPosY !== null) ? AppState.settings.heroBannerPosY : 50;
+  const zoom = (AppState.settings.heroBannerZoom !== undefined && AppState.settings.heroBannerZoom !== null) ? AppState.settings.heroBannerZoom : 102;
+  applyHeroBannerPreviewTransform(posX, posY, zoom);
+  bindHeroBannerPreviewDrag();
+
   const btnReset = document.getElementById('btnResetHeroBanner');
   if (btnReset) {
     btnReset.style.display = AppState.settings.heroBannerPhoto ? 'inline-flex' : 'none';

@@ -2098,7 +2098,47 @@ function renderWebsitePembayaran() {
 }
 
 // ================= ARTICLES MODULE =================
+function renderHeroPinnedArticles() {
+  const wrap = document.getElementById('webHeroPinnedWrap');
+  const listEl = document.getElementById('webHeroPinnedList');
+  const rightCol = document.getElementById('webHeroRightColumn');
+  const heroContainer = document.querySelector('#beranda .hero-container');
+  if (!wrap || !listEl) return;
+
+  const pinned = (Array.isArray(WebState.articles) ? WebState.articles : [])
+    .filter(a => a && a.pinned === true)
+    .slice(0, 3);
+
+  if (pinned.length === 0) {
+    wrap.style.display = 'none';
+    listEl.innerHTML = '';
+    if (rightCol) rightCol.classList.remove('has-pinned-articles');
+    if (heroContainer) heroContainer.classList.remove('has-pinned-articles');
+    return;
+  }
+
+  wrap.style.display = '';
+  if (rightCol) rightCol.classList.add('has-pinned-articles');
+  if (heroContainer) heroContainer.classList.add('has-pinned-articles');
+  listEl.classList.toggle('is-single', pinned.length === 1);
+
+  listEl.innerHTML = pinned.map(item => `
+    <button type="button" class="hero-pinned-item" onclick="bacaArtikelDetail('${escapeHtml(item.id)}')">
+      ${item.image ? `<img src="${item.image}" alt="${escapeHtml(item.title)}" class="hero-pinned-thumb" loading="lazy">` : ''}
+      <div class="hero-pinned-info">
+        <div class="hero-pinned-meta">
+          <span class="hero-pinned-cat">${escapeHtml(item.category || 'Berita')}</span>
+          <span class="hero-pinned-date">${formatTanggalIndo(item.date)}</span>
+        </div>
+        <h4 class="hero-pinned-title">${escapeHtml(item.title)}</h4>
+        <span class="hero-pinned-read">Baca berita →</span>
+      </div>
+    </button>
+  `).join('');
+}
+
 function renderArticles() {
+  renderHeroPinnedArticles();
   const container = document.getElementById('articlesGrid');
   if (!container) return;
 

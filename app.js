@@ -14381,6 +14381,7 @@ function renderWebArticlesTable() {
   const articles = getStoredArticles();
   const pillEl = document.getElementById('pillTotalArtikel');
   if (pillEl) pillEl.textContent = String(articles.length);
+  const isMainAdmin = (sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN') === 'ADMIN';
 
   const renderRows = (list) => {
     if (list.length === 0) {
@@ -14391,18 +14392,26 @@ function renderWebArticlesTable() {
         <td>
           <img src="${art.image || 'https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80'}" alt="Cover" style="width:50px; height:40px; object-fit:cover; border-radius:6px;">
         </td>
-        <td><strong>${escapeHtml(art.title)}</strong></td>
+        <td>
+          <strong>${escapeHtml(art.title)}</strong>
+          ${art.pinned ? `<div style="margin-top:4px;"><span style="display:inline-block; background:#edf5f0; color:#0f4c3a; border:1px solid #bcd8ca; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px;">Dipin di Beranda</span></div>` : ''}
+        </td>
         <td><span class="badge" style="background:#e0f2fe; color:#0369a1; padding:3px 8px; border-radius:12px; font-size:11px;">${escapeHtml(art.category)}</span></td>
         <td>${escapeHtml(art.author || 'Admin')}</td>
         <td>${formatTanggalIndo(art.date)}</td>
         <td style="max-width:240px; font-size:12px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(art.snippet || '')}</td>
         <td style="text-align:center;">
-          <div style="display:flex; gap:4px; justify-content:center;">
+          <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+            ${isMainAdmin ? `
+              <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px; font-weight:700; ${art.pinned ? 'background:#0f4c3a !important; color:#ffffff !important; border-color:#0f4c3a !important;' : 'color:#0f4c3a; border-color:#bcd8ca;'}" onclick="togglePinArtikelBeranda('${art.id}')" title="${art.pinned ? 'Lepas dari Beranda Utama' : 'Tampilkan di Beranda Utama (maks. 3)'}">
+                ${art.pinned ? 'Lepas Pin' : 'Pin Beranda'}
+              </button>
+            ` : ''}
             <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="openModalAdminAddArticle('${art.id}')" title="Edit Artikel">
-              ✏️ Edit
+              Edit
             </button>
             <button class="btn btn-secondary btn-sm" style="color:#dc2626; padding:4px 8px; font-size:11px;" onclick="hapusArtikelAdmin('${art.id}')" title="Hapus Artikel">
-              🗑️
+              Hapus
             </button>
           </div>
         </td>
@@ -14948,6 +14957,11 @@ function openModalAdminAddArticle(editId = null) {
   const activeName = sessionStorage.getItem('sitahfidz_active_name') || '';
   if (authorEl && activeName) authorEl.value = activeName;
 
+  const pinWrap = document.getElementById('adminArticlePinnedWrap');
+  const pinChk = document.getElementById('adminArticlePinned');
+  if (pinWrap) pinWrap.style.display = (role === 'ADMIN') ? 'block' : 'none';
+  if (pinChk) pinChk.checked = false;
+
   adminArticleBlocks = [{ id: makeArticleBlockId(), type: 'paragraph', text: '', align: 'left' }];
 
   if (editId) {
@@ -14963,6 +14977,7 @@ function openModalAdminAddArticle(editId = null) {
       setV('adminArticleDate', art.date || new Date().toISOString().split('T')[0]);
       setV('adminArticleSnippet', art.snippet);
       setV('adminArticleContent', art.content);
+      if (pinChk) pinChk.checked = Boolean(art.pinned);
       if (Array.isArray(art.blocks) && art.blocks.length > 0) {
         adminArticleBlocks = JSON.parse(JSON.stringify(art.blocks));
       } else if (art.content) {
@@ -15096,10 +15111,19 @@ async function submitAdminNewArticle(e) {
     }
 
     const articles = getStoredArticles();
+    const wantPin = (role === 'ADMIN') && Boolean(document.getElementById('adminArticlePinned')?.checked);
+    const otherPinnedCount = articles.filter(a => a && a.pinned && a.id !== editId).length;
+    if (wantPin && otherPinnedCount >= 3) {
+      showToast("Maksimal 3 berita yang dapat dipin di Beranda. Artikel tetap disimpan tanpa Pin.", "warning");
+    }
+
     let savedArtObj = null;
     if (editId) {
       const idx = articles.findIndex(a => a.id === editId);
       if (idx !== -1) {
+        const finalPinned = (role === 'ADMIN')
+          ? (wantPin && otherPinnedCount < 3)
+          : Boolean(articles[idx].pinned);
         articles[idx] = {
           ...articles[idx],
           title,
@@ -15109,12 +15133,15 @@ async function submitAdminNewArticle(e) {
           snippet,
           content: plainContent || snippet,
           blocks: finalBlocks,
-          image: image || articles[idx].image
+          image: image || articles[idx].image,
+          pinned: finalPinned,
+          pinnedAt: finalPinned ? (articles[idx].pinnedAt || new Date().toISOString()) : ''
         };
         savedArtObj = articles[idx];
       }
     }
     if (!savedArtObj) {
+      const finalPinned = (role === 'ADMIN') && wantPin && otherPinnedCount < 3;
       savedArtObj = {
         id: "ART-" + Date.now(),
         title,
@@ -15124,7 +15151,9 @@ async function submitAdminNewArticle(e) {
         snippet,
         content: plainContent || snippet,
         blocks: finalBlocks,
-        image
+        image,
+        pinned: finalPinned,
+        pinnedAt: finalPinned ? new Date().toISOString() : ''
       };
       articles.unshift(savedArtObj);
     }
@@ -15151,6 +15180,45 @@ async function submitAdminNewArticle(e) {
     }
   }
 }
+
+async function togglePinArtikelBeranda(id) {
+  const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
+  if (role !== 'ADMIN') {
+    showToast("Fitur Pin Berita ke Beranda hanya dapat diatur oleh Admin Utama.", "warning");
+    return;
+  }
+  const articles = getStoredArticles();
+  const idx = articles.findIndex(a => a && a.id === id);
+  if (idx === -1) return;
+
+  const willPin = !articles[idx].pinned;
+  if (willPin) {
+    const pinnedCount = articles.filter(a => a && a.pinned).length;
+    if (pinnedCount >= 3) {
+      showToast("Maksimal 3 berita yang dapat dipin di Beranda sekaligus. Lepas salah satu pin terlebih dahulu.", "warning");
+      return;
+    }
+  }
+
+  articles[idx] = {
+    ...articles[idx],
+    pinned: willPin,
+    pinnedAt: willPin ? new Date().toISOString() : ''
+  };
+
+  if (typeof window.saveArticlesToCloudNow === 'function') {
+    const res = await window.saveArticlesToCloudNow(articles);
+    if (!res || !res.ok) {
+      showToast("Gagal memperbarui Pin di Cloud: " + (res?.error || 'Periksa koneksi.'), "error");
+      return;
+    }
+  } else {
+    saveStoredArticles(articles);
+  }
+  renderWebArticlesTable();
+  showToast(willPin ? "Berita berhasil dipin ke Beranda Utama!" : "Pin berita berhasil dilepas dari Beranda.", "success");
+}
+window.togglePinArtikelBeranda = togglePinArtikelBeranda;
 
 function hapusArtikelAdmin(id) {
   if (!confirm("Apakah Anda yakin ingin menghapus artikel ini dari website?")) return;

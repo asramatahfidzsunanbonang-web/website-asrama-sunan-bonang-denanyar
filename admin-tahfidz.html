@@ -5241,6 +5241,14 @@
             </div>
           </div>
 
+          <!-- Opsi Pin ke Beranda Utama (KHUSUS ADMIN UTAMA) -->
+          <div id="adminArticlePinnedWrap" style="display:none; margin-bottom:14px; padding:10px 12px; background:#edf5f0; border:1px solid #bcd8ca; border-radius:10px;">
+            <label style="display:flex; align-items:center; gap:9px; cursor:pointer; margin:0; font-size:12.5px; font-weight:700; color:#0a3629;">
+              <input type="checkbox" id="adminArticlePinned" style="width:16px; height:16px; accent-color:#0f4c3a; cursor:pointer;">
+              <span>Tampilkan di Beranda Utama (Pin Berita — Khusus Admin Utama, maks. 3 berita)</span>
+            </label>
+          </div>
+
           <!-- Upload Foto Sampul Ramah HP (Otomatis Kompres Cepat + Opsional Crop) -->
           <div class="form-group">
             <label class="form-label">Foto Sampul Artikel <span style="font-weight:500; color:#64748b;">(Opsional — ukuran foto bebas, otomatis diperkecil)</span></label>
@@ -5564,7 +5572,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-artblocks"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-nosnippet"></script>
+  <script src="app.js?v=20261231-pinnews"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

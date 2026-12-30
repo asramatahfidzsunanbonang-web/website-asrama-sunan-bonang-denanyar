@@ -3,7 +3,7 @@ const DEFAULT_SETTINGS = {
   namaPondok: "Asrama Tahfidz Sunan Bonang",
   yayasanPondok: "Yayasan PP. Mamba'ul Ma'arif",
   lokasiPondok: "Denanyar Jombang",
-  alamatPondok: "Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur",
+  alamatPondok: "Jl. KH. Bisri Syansuri RT 007 RW 002, Denanyar, Jombang, Jawa Timur",
   pengasuhPondok: "H. M. Jauharul Afif, Lc., M.Ag., M.Pd.",
   pengasuhIstri: "Hj. Mazidatul Faizah, M.Si.",
   deskripsiPengasuh: "Ulama huffadz alumnus pesantren tahfidz salaf yang mengabdikan hidupnya dalam pembinaan qira'at Al-Qur'an dan kajian kitab kuning.",

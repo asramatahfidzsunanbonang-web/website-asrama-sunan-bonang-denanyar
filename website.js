@@ -373,7 +373,7 @@ function initStorage() {
     namaPondok: "Asrama Tahfidz Sunan Bonang",
     yayasanPondok: "Yayasan PP. Mamba'ul Ma'arif",
     lokasiPondok: "Denanyar Jombang",
-    alamatPondok: "Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur",
+    alamatPondok: "Jl. KH. Bisri Syansuri RT 007 RW 002, Denanyar, Jombang, Jawa Timur",
     noKontakPondok: "0856-6808-0888",
     noKontakPutri: "0812-3335-5441",
     pengasuhPondok: "H. M. Jauharul Afif, Lc., M.Ag., M.Pd.",
@@ -651,7 +651,7 @@ function initPondokIdentity() {
   const defaultNama = "Asrama Tahfidz Sunan Bonang";
   const defaultYayasan = "Yayasan PP. Mamba'ul Ma'arif";
   const defaultLokasi = "Denanyar Jombang";
-  const defaultAlamat = "Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur";
+  const defaultAlamat = "Jl. KH. Bisri Syansuri RT 007 RW 002, Denanyar, Jombang, Jawa Timur";
 
   const nameElements = document.querySelectorAll('.bind-nama-pondok');
   nameElements.forEach(el => el.textContent = WebState.settings.namaPondok || defaultNama);
@@ -662,8 +662,12 @@ function initPondokIdentity() {
   const lokasiElements = document.querySelectorAll('.bind-lokasi-pondok');
   lokasiElements.forEach(el => el.textContent = WebState.settings.lokasiPondok || defaultLokasi);
 
+  let resolvedAlamat = (WebState.settings.alamatPondok || defaultAlamat).trim();
+  if (/^Jl\.?\s*KH\.?\s*Bisri\s+Syansuri,\s*Denanyar/i.test(resolvedAlamat) && !/RT\s*0*7/i.test(resolvedAlamat)) {
+    resolvedAlamat = resolvedAlamat.replace(/^(Jl\.?\s*KH\.?\s*Bisri\s+Syansuri)/i, '$1 RT 007 RW 002');
+  }
   const alamatElements = document.querySelectorAll('.bind-alamat-pondok');
-  alamatElements.forEach(el => el.textContent = WebState.settings.alamatPondok || defaultAlamat);
+  alamatElements.forEach(el => el.textContent = resolvedAlamat);
 
   const telpElements = document.querySelectorAll('.bind-kontak-pondok');
   telpElements.forEach(el => el.textContent = WebState.settings.noKontakPondok || "0812-3456-7890");

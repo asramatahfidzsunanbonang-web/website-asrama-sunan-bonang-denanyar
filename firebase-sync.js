@@ -1331,12 +1331,15 @@ async function migrateV1ToV2IfNeeded() {
 
     // 2. Tarik seluruh data v1 terbaru dari Firestore agar migrasi 100% utuh
     updateSyncStatusBadge('syncing', 'Migrasi ke Cloud v2...');
-    const [mainDoc, mediaDoc, profilDoc, facDoc, brosurDoc, galDoc, artDoc] = await Promise.all([
+    const [mainDoc, mediaDoc, profilDoc, facDoc, brosurDoc, brosurIdxDoc, pondokB1Doc, pondokB2Doc, galDoc, artDoc] = await Promise.all([
       cloudDb.collection(CLOUD_COLLECTION).doc(CLOUD_DOC_ID).get().catch(() => null),
       cloudDb.collection(CLOUD_COLLECTION).doc('media').get().catch(() => null),
       cloudDb.collection(CLOUD_COLLECTION).doc('media_profil').get().catch(() => null),
       cloudDb.collection(CLOUD_COLLECTION).doc('media_fasilitas').get().catch(() => null),
       cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('brosur_sekolah_index').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('pondok_brosur_1').get().catch(() => null),
+      cloudDb.collection(CLOUD_COLLECTION).doc('pondok_brosur_2').get().catch(() => null),
       cloudDb.collection(CLOUD_COLLECTION).doc('media_galeri').get().catch(() => null),
       cloudDb.collection(CLOUD_COLLECTION).doc('media_artikel').get().catch(() => null)
     ]);
@@ -1348,6 +1351,14 @@ async function migrateV1ToV2IfNeeded() {
     if (profilDoc && profilDoc.exists) applyProfilMediaToLocal(profilDoc.data());
     if (facDoc && facDoc.exists) applyFasilitasMediaToLocal(facDoc.data());
     if (brosurDoc && brosurDoc.exists) applyBrosurSekolahToLocal(brosurDoc.data());
+    if (brosurIdxDoc && brosurIdxDoc.exists && Array.isArray(brosurIdxDoc.data()?.docIds)) {
+      const snaps = await Promise.all(brosurIdxDoc.data().docIds.map(id => cloudDb.collection(CLOUD_COLLECTION).doc(id).get().catch(() => null)));
+      const extraBrosur = snaps.filter(s => s && s.exists).map(s => s.data());
+      if (extraBrosur.length > 0) applyBrosurSekolahToLocal({ brosurList: extraBrosur });
+    }
+    if ((pondokB1Doc && pondokB1Doc.exists) || (pondokB2Doc && pondokB2Doc.exists)) {
+      applyBrosurPondokToLocal(pondokB1Doc?.exists ? pondokB1Doc.data() : undefined, pondokB2Doc?.exists ? pondokB2Doc.data() : undefined);
+    }
     if (galDoc && galDoc.exists) applyGaleriMediaToLocal(galDoc.data());
     if (artDoc && artDoc.exists) applyArtikelMediaToLocal(artDoc.data());
 

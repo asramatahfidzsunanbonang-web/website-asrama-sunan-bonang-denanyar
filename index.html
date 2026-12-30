@@ -295,10 +295,10 @@
           <h2 class="hero-main-name" id="webHeroTitleName">ASRAMA TAHFIDZ SUNAN BONANG</h2>
           <!-- Baris 2: Yayasan Naungan -->
           <div class="hero-sub-yayasan" id="webHeroTitleYayasan">Yayasan PP. Mamba'ul Ma'arif</div>
-          <!-- Baris 3: Lokasi & Wilayah -->
-          <div class="hero-sub-location" id="webHeroTitleLocation">
+          <!-- Baris 3: Lokasi & Wilayah (klik untuk langsung buka Google Maps) -->
+          <a href="https://maps.app.goo.gl/TpTgT7LnoPdgJiUa6?g_st=iw" target="_blank" rel="noopener noreferrer" class="hero-sub-location" id="webHeroTitleLocation" style="text-decoration:none;" title="Buka Lokasi Asrama Tahfidz Sunan Bonang di Google Maps">
             <span class="loc-pin">📍</span> Denanyar Jombang
-          </div>
+          </a>
         </div>
         <p class="hero-subtitle reveal-on-scroll reveal-up reveal-delay-2" id="webHeroSubtitle">
           Lembaga pendidikan Islam berfokus pada ketuntasan <strong>Program Binnadzor</strong> (bacaan fashih & hafalan dasar Juz 28-30) dan <strong>Program Tahfidz 30 Juz</strong> bersanad mutqin, dengan penanaman akhlaqul karimah.
@@ -377,6 +377,13 @@
               <div class="launcher-info">
                 <span class="launcher-text">Galeri Foto</span>
                 <small class="launcher-sub">Dokumentasi Santri</small>
+              </div>
+            </button>
+            <button type="button" class="launcher-pill" onclick="navigateToView('kontak')">
+              <span class="launcher-icon">📍</span>
+              <div class="launcher-info">
+                <span class="launcher-text">Kontak &amp; Lokasi</span>
+                <small class="launcher-sub">Peta Google Maps</small>
               </div>
             </button>
           </div>
@@ -1980,22 +1987,22 @@
         <p class="section-desc">Silakan hubungi kami untuk informasi pendaftaran, kunjungan wali santri, atau konsultasi program.</p>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:36px;">
+      <div class="kontak-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:28px; align-items:stretch;">
         <!-- Contact Card -->
-        <div class="reveal-on-scroll reveal-left" style="background:#fff; border:1px solid var(--light-200); border-radius:var(--radius-xl); padding:32px; box-shadow:var(--shadow-sm);">
+        <div class="reveal-on-scroll reveal-left" style="background:#fff; border:1px solid var(--light-200); border-radius:var(--radius-xl); padding:28px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column;">
           <h3 style="font-size:18px; font-weight:800; color:var(--dark-900); margin-bottom:18px;">Informasi Kontak Kantor</h3>
 
           <div style="margin-bottom:16px;">
             <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--dark-500);">Alamat Lengkap:</div>
-            <div style="font-size:14.5px; color:var(--dark-800); margin-top:4px;" class="bind-alamat-pondok">
-              Jl. Pesantren Luhur No. 45, Cirebon, Jawa Barat
+            <div style="font-size:14.5px; color:var(--dark-800); margin-top:4px; line-height:1.55;" class="bind-alamat-pondok">
+              Asrama Sunan Bonang, Jl. Imam Bonjol, Denanyar Selatan, Denanyar, Kec. Jombang, Kabupaten Jombang, Jawa Timur 61419
             </div>
           </div>
 
           <div style="margin-bottom:16px;">
-            <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--dark-500);">WhatsApp & Telepon:</div>
+            <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--dark-500);">WhatsApp &amp; Telepon:</div>
             <div style="font-size:16px; font-weight:700; color:var(--primary-700); margin-top:4px;" class="bind-kontak-pondok">
-              0812-3456-7890
+              0856-6808-0888
             </div>
           </div>
 
@@ -2006,21 +2013,39 @@
             </div>
           </div>
 
-          <a href="https://api.whatsapp.com/send?phone=6285668080888&text=Assalamu'alaikum%20Admin%20Pondok,%20saya%20ingin%20bertanya%20seputar%20pesantren" target="_blank" class="btn btn-whatsapp btn-lg" style="width:100%;">
-            WhatsApp Pondok
-          </a>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top:auto;">
+            <a href="https://api.whatsapp.com/send?phone=6285668080888&text=Assalamu'alaikum%20Admin%20Pondok,%20saya%20ingin%20bertanya%20seputar%20pesantren" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-lg" style="width:100%;">
+              WhatsApp Pondok
+            </a>
+            <a href="https://maps.app.goo.gl/TpTgT7LnoPdgJiUa6?g_st=iw" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="width:100%; justify-content:center; font-weight:700;">
+              Petunjuk Arah (Google Maps) ↗
+            </a>
+          </div>
         </div>
 
-        <!-- Maps Placeholder / Guide -->
-        <div class="reveal-on-scroll reveal-right" style="background:var(--light-100); border:1px solid var(--light-200); border-radius:var(--radius-xl); padding:32px; display:flex; flex-direction:column; justify-content:center; text-align:center;">
-          <div style="font-size:48px; margin-bottom:12px;">🗺️</div>
-          <h3 style="font-size:18px; font-weight:700; color:var(--dark-900); margin-bottom:8px;">Peta & Akses Menuju Pesantren</h3>
-          <p style="font-size:13px; color:var(--dark-600); line-height:1.6; max-width:400px; margin:0 auto 20px auto;">
-            Lokasi pondok strategis, sejuk, dan tenang, berjarak sekitar 15 menit dari gerbang tol terdekat. Dapat diakses dengan kendaraan roda empat maupun bus rombongan.
-          </p>
-          <a href="https://maps.google.com" target="_blank" class="btn btn-secondary btn-sm" style="align-self:center;">
-            Buka di Google Maps ↗
-          </a>
+        <!-- Interactive Google Maps Card -->
+        <div class="reveal-on-scroll reveal-right" style="background:#fff; border:1px solid var(--light-200); border-radius:var(--radius-xl); padding:20px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <h3 style="font-size:17px; font-weight:800; color:var(--dark-900); margin:0;">Lokasi Asrama Tahfidz Sunan Bonang</h3>
+              <p style="font-size:12.5px; color:var(--dark-500); margin:3px 0 0 0;">Jl. Imam Bonjol, Denanyar Selatan, Denanyar, Jombang</p>
+            </div>
+            <a href="https://maps.app.goo.gl/TpTgT7LnoPdgJiUa6?g_st=iw" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="white-space:nowrap; font-weight:700; border-radius:999px; padding:7px 14px;">
+              Buka Google Maps ↗
+            </a>
+          </div>
+          <div style="width:100%; flex:1; min-height:290px; border-radius:14px; overflow:hidden; border:1px solid var(--ivory-border, #d6ccb8); background:#f5f0e4;">
+            <iframe
+              title="Peta Lokasi Asrama Tahfidz Sunan Bonang Denanyar"
+              src="https://maps.google.com/maps?q=F689%2B72M+ASRAMA+SUNAN+BONANG,+Jl.+Imam+Bonjol,+Denanyar+Selatan,+Denanyar,+Kec.+Jombang,+Kabupaten+Jombang,+Jawa+Timur+61419&t=&z=16&ie=UTF8&iwloc=&output=embed"
+              width="100%"
+              height="100%"
+              style="border:0; min-height:290px; display:block;"
+              allowfullscreen=""
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade">
+            </iframe>
+          </div>
         </div>
       </div>
 
@@ -2039,20 +2064,20 @@
 
         <div class="social-grid">
           <!-- 1. Instagram Putra -->
-          <a id="linkIgPutra" href="https://instagram.com" target="_blank" class="social-badge-btn badge-ig-putra reveal-on-scroll reveal-up reveal-delay-1">
+          <a id="linkIgPutra" href="https://instagram.com/asrama.sunan.bonang" target="_blank" class="social-badge-btn badge-ig-putra reveal-on-scroll reveal-up reveal-delay-1">
             <div class="social-badge-icon">📸</div>
             <div>
               <div class="social-badge-sub">Instagram Putra</div>
-              <div class="social-badge-handle" id="textIgPutra">@albarokah_putra</div>
+              <div class="social-badge-handle" id="textIgPutra">@asrama.sunan.bonang</div>
             </div>
           </a>
 
           <!-- 2. Instagram Putri -->
-          <a id="linkIgPutri" href="https://instagram.com" target="_blank" class="social-badge-btn badge-ig-putri reveal-on-scroll reveal-up reveal-delay-2">
+          <a id="linkIgPutri" href="https://instagram.com/sunan.bonang.putri" target="_blank" class="social-badge-btn badge-ig-putri reveal-on-scroll reveal-up reveal-delay-2">
             <div class="social-badge-icon">🌸</div>
             <div>
               <div class="social-badge-sub">Instagram Putri</div>
-              <div class="social-badge-handle" id="textIgPutri">@albarokah_putri</div>
+              <div class="social-badge-handle" id="textIgPutri">@sunan.bonang.putri</div>
             </div>
           </a>
 
@@ -2104,9 +2129,12 @@
         <p style="font-size:13px; line-height:1.7; color:rgba(255,255,255,0.7); margin-bottom:16px;">
           Lembaga pendidikan Islam berfokus pada ketuntasan Program Binnadzor dan Program Tahfidz 30 Juz bersanad, mencetak generasi Al-Qur'an yang shalih, mandiri, dan berakhlakul karimah.
         </p>
-        <p style="font-size:12.5px; color:rgba(255,255,255,0.6);" class="bind-alamat-pondok">
-          Jl. Pesantren Luhur No. 45, Cirebon, Jawa Barat
+        <p style="font-size:12.5px; color:rgba(255,255,255,0.75); margin-bottom:10px;" class="bind-alamat-pondok">
+          Asrama Sunan Bonang, Jl. Imam Bonjol, Denanyar Selatan, Denanyar, Jombang, Jawa Timur 61419
         </p>
+        <a href="https://maps.app.goo.gl/TpTgT7LnoPdgJiUa6?g_st=iw" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#fef08a; background:rgba(255,255,255,0.1); border:1px solid rgba(254,240,138,0.35); padding:6px 12px; border-radius:999px; text-decoration:none;">
+          Lihat Lokasi di Google Maps ↗
+        </a>
       </div>
 
       <div class="footer-col">

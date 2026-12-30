@@ -16218,24 +16218,18 @@ function saveStoredBrosurPondok(obj) {
 
 function renderAdminBrosurPondok() {
   const data = getStoredBrosurPondok();
+  const defaultFiles = { 1: 'brosur-psb-1.jpg', 2: 'brosur-psb-2.jpg' };
   [1, 2].forEach(num => {
     const prevEl = document.getElementById(`adminBrosurPondokPreview${num}`);
     const btnView = document.getElementById(`btnViewBrosurPondok${num}`);
     const btnDel = document.getElementById(`btnDelBrosurPondok${num}`);
     if (!prevEl) return;
 
-    const src = data[`page${num}`] || '';
-    const fname = data[`page${num}Name`] || `Brosur Pondok Halaman ${num}`;
+    const customSrc = data[`page${num}`] || '';
+    const isUsingDefault = !customSrc;
+    const src = customSrc || defaultFiles[num];
+    const fname = data[`page${num}Name`] || `Brosur PSB 2027/2028 Halaman ${num}`;
     const ftype = data[`page${num}Type`] || (src.startsWith('data:application/pdf') ? 'pdf' : 'image');
-
-    if (!src) {
-      prevEl.innerHTML = num === 1
-        ? '<span>Belum ada file brosur diunggah</span>'
-        : '<span>Opsional (kosongkan jika brosur hanya 1 halaman)</span>';
-      if (btnView) btnView.style.display = 'none';
-      if (btnDel) btnDel.style.display = 'none';
-      return;
-    }
 
     if (ftype === 'pdf' || src.startsWith('data:application/pdf')) {
       prevEl.innerHTML = `
@@ -16245,10 +16239,15 @@ function renderAdminBrosurPondok() {
         </div>`;
     } else {
       prevEl.innerHTML = `
-        <img src="${src}" alt="${escapeHtml(fname)}" onclick="previewBrosurPondokAdmin(${num})" style="max-height:170px; max-width:100%; object-fit:contain; border-radius:6px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.08);" title="Klik untuk memperbesar">`;
+        <div style="display:flex; flex-direction:column; align-items:center; gap:6px; width:100%;">
+          <img src="${src}" alt="${escapeHtml(fname)}" onclick="previewBrosurPondokAdmin(${num})" style="max-height:170px; max-width:100%; object-fit:contain; border-radius:6px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.08);" title="Klik untuk memperbesar">
+          <span style="font-size:10.5px; font-weight:700; color:${isUsingDefault ? '#0f4c3a' : '#87601f'}; background:${isUsingDefault ? '#edf5f0' : '#f9f3e5'}; border:1px solid ${isUsingDefault ? '#c5ddd2' : '#dfcca4'}; padding:2px 8px; border-radius:999px;">
+            ${isUsingDefault ? 'Aktif (Brosur Resmi 2027/2028)' : 'Aktif (Hasil Upload Admin)'}
+          </span>
+        </div>`;
     }
     if (btnView) btnView.style.display = 'inline-flex';
-    if (btnDel) btnDel.style.display = 'inline-flex';
+    if (btnDel) btnDel.style.display = isUsingDefault ? 'none' : 'inline-flex';
   });
 }
 
@@ -16329,7 +16328,8 @@ function handleUploadBrosurPondok(pageNum, event) {
 
 function previewBrosurPondokAdmin(pageNum) {
   const data = getStoredBrosurPondok();
-  const src = data[`page${pageNum}`] || '';
+  const defaultFiles = { 1: 'brosur-psb-1.jpg', 2: 'brosur-psb-2.jpg' };
+  const src = data[`page${pageNum}`] || defaultFiles[pageNum] || '';
   if (!src) return;
   const ftype = data[`page${pageNum}Type`] || (src.startsWith('data:application/pdf') ? 'pdf' : 'image');
   if (ftype === 'pdf' || src.startsWith('data:application/pdf')) {

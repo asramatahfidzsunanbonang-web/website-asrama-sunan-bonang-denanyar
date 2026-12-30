@@ -3120,6 +3120,16 @@ function updatePendaftarCount() {
 }
 
 // ================= MODAL BROSUR RESMI PSB (UPLOAD FILE, LINK, ATAU DIGITAL) =================
+const DEFAULT_STATIC_BROSUR_PONDOK = {
+  page1: 'brosur-psb-1.jpg',
+  page1Name: 'Brosur-PSB-Sunan-Bonang-2027-2028-Hal-1.jpg',
+  page1Type: 'image',
+  page2: 'brosur-psb-2.jpg',
+  page2Name: 'Brosur-PSB-Sunan-Bonang-2027-2028-Hal-2.jpg',
+  page2Type: 'image',
+  isDefaultBuiltIn: true
+};
+
 function getUploadedBrosurPondokPublic() {
   try {
     const raw = localStorage.getItem('sitahfidz_brosur_pondok');
@@ -3128,7 +3138,7 @@ function getUploadedBrosurPondokPublic() {
       if (parsed && (parsed.page1 || parsed.page2)) return parsed;
     }
   } catch (e) {}
-  return null;
+  return DEFAULT_STATIC_BROSUR_PONDOK;
 }
 
 function downloadUploadedBrosurPondok(pageNum) {
@@ -3225,7 +3235,8 @@ function renderPublicBrosurPondokCard() {
 
 function openModalBrosurPSB() {
   const uploaded = getUploadedBrosurPondokPublic();
-  if (!uploaded) {
+  const hasCustomUpload = uploaded && !uploaded.isDefaultBuiltIn && (uploaded.page1 || uploaded.page2);
+  if (!hasCustomUpload) {
     const rawContent = localStorage.getItem(STORAGE_KEYS.CONTENT);
     if (rawContent) {
       try {

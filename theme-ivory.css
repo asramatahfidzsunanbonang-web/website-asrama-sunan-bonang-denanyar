@@ -1867,6 +1867,9 @@ a.wa-floating-btn {
   gap: 16px;
   margin-bottom: 20px;
 }
+.diniyah-cards-grid.is-two-col {
+  grid-template-columns: repeat(2, 1fr);
+}
 .diniyah-card {
   background: var(--ivory-card-inner);
   border: 1px solid var(--ivory-border);

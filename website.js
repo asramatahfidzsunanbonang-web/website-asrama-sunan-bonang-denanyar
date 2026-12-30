@@ -1680,17 +1680,50 @@ function renderDynamicWebContent() {
       const el = document.getElementById('webDescPascaTahfidz');
       if (el) el.innerHTML = escapeHtml(data.descPascaTahfidz).replace(/\n/g, '<br>');
     }
-    if (data.descDiniyahReguler) {
-      const el = document.getElementById('webDescDiniyahReguler');
-      if (el) el.innerHTML = escapeHtml(data.descDiniyahReguler).replace(/\n/g, '<br>');
+    if (data.subDiniyah) {
+      const el = document.getElementById('webSubDiniyah');
+      if (el) el.innerHTML = escapeHtml(data.subDiniyah).replace(/\n/g, '<br>');
     }
-    if (data.descBandongan) {
-      const el = document.getElementById('webDescBandongan');
-      if (el) el.innerHTML = escapeHtml(data.descBandongan).replace(/\n/g, '<br>');
+    if (data.judulDiniyah1) {
+      const el = document.getElementById('webJudulDiniyah1');
+      if (el) el.textContent = data.judulDiniyah1;
     }
-    if (data.descCepatKitab) {
-      const el = document.getElementById('webDescCepatKitab');
-      if (el) el.innerHTML = escapeHtml(data.descCepatKitab).replace(/\n/g, '<br>');
+    if (data.jadwalKelas1) {
+      const el = document.getElementById('webJadwalKelas1');
+      if (el) el.textContent = data.jadwalKelas1;
+    }
+    if (data.descDiniyah1) {
+      const el = document.getElementById('webDescDiniyah1');
+      if (el) el.innerHTML = escapeHtml(data.descDiniyah1).replace(/\n/g, '<br>');
+    }
+    if (data.judulDiniyah2) {
+      const el = document.getElementById('webJudulDiniyah2');
+      if (el) el.textContent = data.judulDiniyah2;
+    }
+    if (data.jadwalKelas2) {
+      const el = document.getElementById('webJadwalKelas2');
+      if (el) el.textContent = data.jadwalKelas2;
+    }
+    if (data.descDiniyah2) {
+      const el = document.getElementById('webDescDiniyah2');
+      if (el) el.innerHTML = escapeHtml(data.descDiniyah2).replace(/\n/g, '<br>');
+    }
+    const card3 = document.getElementById('webCardDiniyah3');
+    const gridDiniyah = document.getElementById('webDiniyahCardsGrid');
+    const hasKelas3 = Boolean((data.judulDiniyah3 && data.judulDiniyah3.trim()) || (data.descDiniyah3 && data.descDiniyah3.trim()));
+    if (card3) {
+      card3.style.display = hasKelas3 ? '' : 'none';
+      if (hasKelas3) {
+        const t3 = document.getElementById('webJudulDiniyah3');
+        const j3 = document.getElementById('webJadwalKelas3');
+        const d3 = document.getElementById('webDescDiniyah3');
+        if (t3) t3.textContent = data.judulDiniyah3 || 'Kelas Tambahan';
+        if (j3) j3.textContent = data.jadwalKelas3 || "Ba'da Isya' • 20.00 WIB";
+        if (d3) d3.innerHTML = escapeHtml(data.descDiniyah3 || '').replace(/\n/g, '<br>');
+      }
+    }
+    if (gridDiniyah) {
+      gridDiniyah.classList.toggle('is-two-col', !hasKelas3);
     }
     if (data.daftarKitabDiniyah) {
       const el = document.getElementById('webListDiniyahKitab');

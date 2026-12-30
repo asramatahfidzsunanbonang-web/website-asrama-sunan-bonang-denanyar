@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-diniyah">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-diniyah2">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -769,8 +769,8 @@
 
       <div class="section-header reveal-on-scroll reveal-up">
         <span class="section-tag tag-gold">Kurikulum Pesantren</span>
-        <h2 class="section-title">Program Tahfidz Al-Qur'an &amp; Madrasah Diniyah</h2>
-        <p class="section-desc">Memadukan sistem tahfidz bertingkat 4 tahap (Binnadzor, Maqbul, Tahfidz 30 Juz, Pasca Tahfidz) dengan pengajian Madrasah Diniyah serta Ngaji Kitab Kuning Bandongan khas pesantren salaf.</p>
+        <h2 class="section-title">Program Tahfidz Al-Qur'an &amp; Diniyah</h2>
+        <p class="section-desc">Memadukan sistem tahfidz bertingkat 4 tahap (Binnadzor, Maqbul, Tahfidz 30 Juz, Pasca Tahfidz) dengan Program Diniyah (Kajian Kitab Kuning) rutin malam hari.</p>
       </div>
 
       <div class="program-cards-grid">
@@ -879,70 +879,67 @@
         </div>
       </div>
 
-      <!-- SUB-BAGIAN 2: MADRASAH DINIYAH & NGAJI KITAB KUNING BANDONGAN -->
+      <!-- SUB-BAGIAN 2: PROGRAM DINIYAH (KAJIAN KITAB KUNING) -->
       <div class="diniyah-showcase-wrap reveal-on-scroll reveal-up" id="programDiniyahSection">
         <div class="diniyah-showcase-head">
-          <span class="section-tag tag-gold">Kajian Salaf &amp; Tafaqquh Fiddin</span>
-          <h3 class="diniyah-showcase-title">Madrasah Diniyah &amp; Ngaji Kitab Kuning Bandongan</h3>
-          <p class="diniyah-showcase-desc">
-            Selain menghafal Al-Qur'an, seluruh santri dibekali dasar-dasar ilmu syariat, adab, serta kemampuan memahami kitab kuning melalui Madrasah Diniyah Reguler dan pengajian bandongan khas pesantren salaf.
+          <span class="section-tag tag-gold">Kajian Kitab Kuning</span>
+          <h3 class="diniyah-showcase-title" id="webJudulDiniyah">Program Diniyah (Kajian Kitab Kuning)</h3>
+          <p class="diniyah-showcase-desc" id="webSubDiniyah">
+            Selain fokus menghafal Al-Qur'an, seluruh santri mengikuti Program Diniyah rutin malam hari setelah shalat Isya' (pukul 20.00 WIB) untuk mendalami kitab kuning, ilmu syariat, dan adab pesantren.
           </p>
         </div>
 
-        <div class="diniyah-cards-grid">
-          <!-- 1. Diniyah Reguler -->
+        <div class="diniyah-cards-grid is-two-col" id="webDiniyahCardsGrid">
+          <!-- 1. Kelas Jenjang Tsanawiyyah (MTs) -->
           <div class="diniyah-card">
             <div class="diniyah-card-top">
-              <span class="diniyah-pill">Diniyah Reguler</span>
-              <span class="diniyah-time">KBM Malam</span>
+              <span class="diniyah-pill">Kelas 1</span>
+              <span class="diniyah-time" id="webJadwalKelas1">Ba'da Isya' • 20.00 WIB</span>
             </div>
-            <h4 class="diniyah-card-title">Kajian Kitab Kuning (Diniyah Reguler)</h4>
-            <p class="diniyah-card-desc" id="webDescDiniyahReguler">
-              Pembelajaran klasikal malam hari untuk membekali santri dengan pemahaman ilmu syariat dasar meliputi Fiqih ibadah, Tauhid/Aqidah, Akhlaq santri, Tajwid, serta kaidah dasar Nahwu &amp; Shorof.
+            <h4 class="diniyah-card-title" id="webJudulDiniyah1">Jenjang Tsanawiyyah (MTs / SMP)</h4>
+            <p class="diniyah-card-desc" id="webDescDiniyah1">
+              Kelas Diniyah khusus santri tingkat MTs / SMP yang berfokus pada penguatan dasar Fiqih ibadah, Aqidah, Akhlaq santri, Tajwid, serta pengenalan baca kitab kuning.
             </p>
           </div>
 
-          <!-- 2. Ngaji Bandongan -->
+          <!-- 2. Kelas Jenjang Aliyah (MA / SMK / Ma'had Aly) -->
           <div class="diniyah-card is-highlight">
             <div class="diniyah-card-top">
-              <span class="diniyah-pill">Tradisi Salaf</span>
-              <span class="diniyah-time">Ngaji Bandongan</span>
+              <span class="diniyah-pill">Kelas 2</span>
+              <span class="diniyah-time" id="webJadwalKelas2">Ba'da Isya' • 20.00 WIB</span>
             </div>
-            <h4 class="diniyah-card-title">Ngaji Kitab Kuning Bandongan</h4>
-            <p class="diniyah-card-desc" id="webDescBandongan">
-              Pengajian kitab kuning dengan metode bandongan (wetonan) bersama Pengasuh dan Dewan Asatidz. Santri menyimak langsung pembacaan, memaknai lafadz kitab (utawi-iki), serta mendalami kandungan adab dan hikmah para ulama salaf.
+            <h4 class="diniyah-card-title" id="webJudulDiniyah2">Jenjang Aliyah (MA / SMA / SMK)</h4>
+            <p class="diniyah-card-desc" id="webDescDiniyah2">
+              Kelas Diniyah khusus santri tingkat Aliyah (MA / SMA / SMK / Ma'had Aly) dengan pendalaman kajian kitab kuning lanjutan meliputi Fiqih, Nahwu-Shorof, Akhlaq, serta wawasan keislaman.
             </p>
           </div>
 
-          <!-- 3. Metode Cepat Baca Kitab -->
-          <div class="diniyah-card">
+          <!-- 3. Kelas Tambahan (Opsional — hanya tampil jika diisi oleh Admin) -->
+          <div class="diniyah-card" id="webCardDiniyah3" style="display:none;">
             <div class="diniyah-card-top">
-              <span class="diniyah-pill">Pasca 30 Juz</span>
-              <span class="diniyah-time">Program Unggulan</span>
+              <span class="diniyah-pill">Kelas 3</span>
+              <span class="diniyah-time" id="webJadwalKelas3">Ba'da Isya' • 20.00 WIB</span>
             </div>
-            <h4 class="diniyah-card-title">Metode Cepat Baca Kitab Kuning</h4>
-            <p class="diniyah-card-desc" id="webDescCepatKitab">
-              Program pendampingan khusus bagi santri yang telah menuntaskan hafalan 30 Juz untuk mempercepat penguasaan qawa'id Nahwu-Shorof serta latihan praktis membaca dan memahami kitab kuning gundul.
-            </p>
+            <h4 class="diniyah-card-title" id="webJudulDiniyah3"></h4>
+            <p class="diniyah-card-desc" id="webDescDiniyah3"></p>
           </div>
         </div>
 
         <!-- Ringkasan Materi Kitab & Jadwal Ngaji -->
         <div class="diniyah-meta-bar">
           <div class="diniyah-meta-col">
-            <div class="diniyah-meta-label">Bidang Kajian &amp; Kitab Kuning</div>
+            <div class="diniyah-meta-label">Materi &amp; Kitab Kuning yang Dikaji</div>
             <ul class="diniyah-kitab-list" id="webListDiniyahKitab">
               <li>Fiqih Ibadah &amp; Ubudiyah</li>
               <li>Aqidah / Tauhid Ahlussunnah wal Jama'ah</li>
               <li>Akhlaq &amp; Adab Penghafal Al-Qur'an</li>
-              <li>Ilmu Tajwid &amp; Ghorib Al-Qur'an</li>
-              <li>Nahwu &amp; Shorof Dasar (Metode Cepat Baca Kitab)</li>
+              <li>Ilmu Tajwid &amp; Nahwu Shorof</li>
             </ul>
           </div>
           <div class="diniyah-meta-col">
-            <div class="diniyah-meta-label">Waktu &amp; Sistem Pelaksanaan</div>
+            <div class="diniyah-meta-label">Jadwal &amp; Pembagian Kelas</div>
             <p class="diniyah-jadwal-text" id="webJadwalDiniyah">
-              Dilaksanakan rutin pada jam KBM Malam (20.00 – 22.00 WIB) dan jadwal ngaji bandongan asrama, terintegrasi penuh tanpa mengganggu jadwal setoran tahfidz maupun sekolah formal.
+              Dilaksanakan rutin setiap malam setelah shalat Isya' mulai pukul 20.00 WIB, terbagi menjadi 2 kelas: Jenjang Tsanawiyyah (MTs/SMP) dan Jenjang Aliyah (MA/SMA/SMK).
             </p>
           </div>
         </div>
@@ -2845,7 +2842,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-psbart"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261231-diniyah"></script>
+  <script src="website.js?v=20261231-diniyah2"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

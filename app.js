@@ -15472,9 +15472,16 @@ function renderWebContentForm() {
   setVal('editWebDescMaqbul', content.descMaqbul);
   setVal('editWebDescTahfidz', content.descTahfidz);
   setVal('editWebDescPasca', content.descPascaTahfidz);
-  setVal('editWebDescDiniyahReguler', content.descDiniyahReguler || '');
-  setVal('editWebDescBandongan', content.descBandongan || '');
-  setVal('editWebDescCepatKitab', content.descCepatKitab || '');
+  setVal('editWebSubDiniyah', content.subDiniyah || '');
+  setVal('editWebJudulDiniyah1', content.judulDiniyah1 || 'Jenjang Tsanawiyyah (MTs / SMP)');
+  setVal('editWebJadwalKelas1', content.jadwalKelas1 || "Ba'da Isya' • 20.00 WIB");
+  setVal('editWebDescDiniyah1', content.descDiniyah1 || '');
+  setVal('editWebJudulDiniyah2', content.judulDiniyah2 || 'Jenjang Aliyah (MA / SMA / SMK)');
+  setVal('editWebJadwalKelas2', content.jadwalKelas2 || "Ba'da Isya' • 20.00 WIB");
+  setVal('editWebDescDiniyah2', content.descDiniyah2 || '');
+  setVal('editWebJudulDiniyah3', content.judulDiniyah3 || '');
+  setVal('editWebJadwalKelas3', content.jadwalKelas3 || '');
+  setVal('editWebDescDiniyah3', content.descDiniyah3 || '');
   setVal('editWebDaftarKitab', content.daftarKitabDiniyah || '');
   setVal('editWebJadwalDiniyah', content.jadwalDiniyah || '');
   setVal('editWebLinkBrosurCustom', content.linkBrosurCustom || '');
@@ -15527,9 +15534,16 @@ function simpanKontenWebsiteAdmin() {
     descMaqbul: getVal('editWebDescMaqbul'),
     descTahfidz: getVal('editWebDescTahfidz'),
     descPascaTahfidz: getVal('editWebDescPasca'),
-    descDiniyahReguler: getVal('editWebDescDiniyahReguler'),
-    descBandongan: getVal('editWebDescBandongan'),
-    descCepatKitab: getVal('editWebDescCepatKitab'),
+    subDiniyah: getVal('editWebSubDiniyah'),
+    judulDiniyah1: getVal('editWebJudulDiniyah1'),
+    jadwalKelas1: getVal('editWebJadwalKelas1'),
+    descDiniyah1: getVal('editWebDescDiniyah1'),
+    judulDiniyah2: getVal('editWebJudulDiniyah2'),
+    jadwalKelas2: getVal('editWebJadwalKelas2'),
+    descDiniyah2: getVal('editWebDescDiniyah2'),
+    judulDiniyah3: getVal('editWebJudulDiniyah3'),
+    jadwalKelas3: getVal('editWebJadwalKelas3'),
+    descDiniyah3: getVal('editWebDescDiniyah3'),
     daftarKitabDiniyah: getVal('editWebDaftarKitab'),
     jadwalDiniyah: getVal('editWebJadwalDiniyah'),
     linkBrosurCustom: getVal('editWebLinkBrosurCustom'),

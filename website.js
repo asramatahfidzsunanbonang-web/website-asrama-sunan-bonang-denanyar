@@ -4721,10 +4721,10 @@ function applyHeroPhotoPosition() {
   // Pada Desktop: adaptif proporsional untuk layar PC umum (1280px, 1366px, 1440px, 1920px+) agar muat 1 layar utuh
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const byWidth = vw >= 1600 ? Math.min(heroPhoto2Pos.size, 370) : Math.min(heroPhoto2Pos.size, Math.round(vw * 0.235));
-  const byHeight = Math.round(vh * 0.34);
-  const maxSafeW = Math.max(220, Math.min(byWidth, byHeight));
-  const effectiveY = (heroPhoto2Pos.y === 24 && vh <= 860) ? 21 : heroPhoto2Pos.y;
+  const byWidth = vw >= 1600 ? Math.min(heroPhoto2Pos.size, 385) : Math.min(heroPhoto2Pos.size, Math.round(vw * 0.255));
+  const byHeight = Math.round(vh * 0.40);
+  const maxSafeW = Math.max(230, Math.min(byWidth, byHeight));
+  const effectiveY = (heroPhoto2Pos.y === 24 && vh <= 860) ? 23 : heroPhoto2Pos.y;
   photo.style.left = `${heroPhoto2Pos.x}%`;
   photo.style.top = `${effectiveY}%`;
   photo.style.width = `${maxSafeW}px`;

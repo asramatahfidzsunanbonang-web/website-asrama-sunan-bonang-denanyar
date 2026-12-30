@@ -1532,11 +1532,12 @@ a.wa-floating-btn {
 
 @media (min-width: 1025px) {
   .hero-container {
-    align-items: start !important;
+    align-items: stretch !important;
   }
   .hero-right-column {
     padding-top: clamp(240px, 24vw, 355px);
-    justify-content: flex-start !important;
+    padding-bottom: 18px !important;
+    justify-content: flex-end !important;
     gap: 12px !important;
   }
   .hero-right-column .hero-card-banner {

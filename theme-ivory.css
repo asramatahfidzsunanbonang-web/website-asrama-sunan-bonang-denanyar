@@ -280,21 +280,9 @@ textarea.form-control:focus {
   box-shadow: var(--shadow-xs) !important;
 }
 
-/* Mobile Nav Chips Bar — crisp Warm Ivory */
+/* Mobile Nav Chips Bar — hidden on mobile/tablet (using clean ☰ drawer menu instead) */
 .mobile-nav-chips-bar {
-  background: var(--ivory-bg) !important;
-  border-bottom: 1px solid var(--ivory-border) !important;
-}
-.mobile-chip {
-  background: #ffffff !important;
-  border: 1px solid var(--ivory-border) !important;
-  color: var(--dark-700) !important;
-  font-weight: 600 !important;
-}
-.mobile-chip.active {
-  background: var(--primary-800) !important;
-  border-color: var(--primary-800) !important;
-  color: #ffffff !important;
+  display: none !important;
 }
 
 /* Hero Section — Original Deep Emerald + Pesantren Photo Background with High-Contrast Crisp Text */
@@ -1045,12 +1033,7 @@ a.wa-floating-btn {
     gap: 6px !important;
   }
   .mobile-nav-chips-bar {
-    padding: 7px 14px !important;
-    gap: 6px !important;
-  }
-  .mobile-chip {
-    font-size: 11.5px !important;
-    padding: 5px 11px !important;
+    display: none !important;
   }
 
   /* 2. Precision Hero top alignment: remove duplicate Hero logo, align badge beside Masyayikh portrait */

@@ -4200,12 +4200,14 @@ function togglePortalDropdown(e) {
       const rect = btn.getBoundingClientRect();
       const menuWidth = 280;
       const topPos = rect.bottom + 8;
-      let leftPos = rect.left;
+      let leftPos = rect.right - menuWidth;
       if (leftPos + menuWidth > window.innerWidth - 16) {
-        leftPos = Math.max(16, window.innerWidth - menuWidth - 16);
+        leftPos = window.innerWidth - menuWidth - 16;
       }
+      if (leftPos < 16) leftPos = 16;
       menu.style.top = `${topPos}px`;
-      menu.style.left = `${leftPos}px`;
+      menu.style.left = `${Math.round(leftPos)}px`;
+      menu.style.right = 'auto';
     }
     menu.classList.add('active');
   }

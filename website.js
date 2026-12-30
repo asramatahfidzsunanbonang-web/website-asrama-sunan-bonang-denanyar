@@ -947,11 +947,11 @@ function renderWebPengasuhSection() {
 
 function getActiveFacilities() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.FACILITIES || 'sitahfidz_web_facilities');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
+    const key = STORAGE_KEYS.FACILITIES || 'sitahfidz_web_facilities';
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse(key, null)
+      : JSON.parse(localStorage.getItem(key) || 'null');
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
   } catch (e) {}
   return DEFAULT_FACILITIES;
 }
@@ -1029,17 +1029,17 @@ function stripAkreditasi(str) {
 
 function getActiveFormalSchools() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SEKOLAH_FORMAL || 'sitahfidz_sekolah_formal');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        parsed.forEach(s => {
-          s.image = '';
-          s.brosurImage = s.brosurImage || '';
-          s.brosurImage2 = s.brosurImage2 || '';
-        });
-        return parsed;
-      }
+    const key = STORAGE_KEYS.SEKOLAH_FORMAL || 'sitahfidz_sekolah_formal';
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse(key, null)
+      : JSON.parse(localStorage.getItem(key) || 'null');
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      parsed.forEach(s => {
+        s.image = '';
+        s.brosurImage = s.brosurImage || '';
+        s.brosurImage2 = s.brosurImage2 || '';
+      });
+      return parsed;
     }
   } catch (e) {}
   const list = (typeof DEFAULT_FORMAL_SCHOOLS !== 'undefined') ? JSON.parse(JSON.stringify(DEFAULT_FORMAL_SCHOOLS)) : [];
@@ -3162,11 +3162,10 @@ const DEFAULT_STATIC_BROSUR_PONDOK = {
 
 function getUploadedBrosurPondokPublic() {
   try {
-    const raw = localStorage.getItem('sitahfidz_brosur_pondok');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && (parsed.page1 || parsed.page2)) return parsed;
-    }
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse('sitahfidz_brosur_pondok', null)
+      : JSON.parse(localStorage.getItem('sitahfidz_brosur_pondok') || 'null');
+    if (parsed && (parsed.page1 || parsed.page2)) return parsed;
   } catch (e) {}
   return DEFAULT_STATIC_BROSUR_PONDOK;
 }

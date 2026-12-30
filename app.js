@@ -14107,7 +14107,8 @@ function getStoredGalleryAdmin() {
 }
 
 function saveStoredGalleryAdmin(list) {
-  localStorage.setItem('pondok_gallery_data', JSON.stringify(list));
+  if (typeof window.safeLocalWrite === 'function') window.safeLocalWrite('pondok_gallery_data', list);
+  else { try { localStorage.setItem('pondok_gallery_data', JSON.stringify(list)); } catch (e) {} }
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
 }
 
@@ -14385,7 +14386,8 @@ function getStoredArticles() {
 }
 
 function saveStoredArticles(articles) {
-  localStorage.setItem('pondok_articles_data', JSON.stringify(articles));
+  if (typeof window.safeLocalWrite === 'function') window.safeLocalWrite('pondok_articles_data', articles);
+  else { try { localStorage.setItem('pondok_articles_data', JSON.stringify(articles)); } catch (e) {} }
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
 }
 
@@ -15273,9 +15275,15 @@ function simpanBiayaDanRekeningLangsung() {
   if (biayaList[3]) content.biayaKitab = biayaList[3].nominal;
   if (biayaList[4]) content.biayaBulanan = biayaList[4].nominal;
 
-  localStorage.setItem('sitahfidz_web_biaya', JSON.stringify(biayaList));
-  localStorage.setItem('sitahfidz_web_rekening', JSON.stringify(rekeningList));
-  localStorage.setItem('sitahfidz_website_content', JSON.stringify(content));
+  if (typeof window.safeLocalWrite === 'function') {
+    window.safeLocalWrite('sitahfidz_web_biaya', biayaList);
+    window.safeLocalWrite('sitahfidz_web_rekening', rekeningList);
+    window.safeLocalWrite('sitahfidz_website_content', content);
+  } else {
+    try { localStorage.setItem('sitahfidz_web_biaya', JSON.stringify(biayaList)); } catch (e) {}
+    try { localStorage.setItem('sitahfidz_web_rekening', JSON.stringify(rekeningList)); } catch (e) {}
+    try { localStorage.setItem('sitahfidz_website_content', JSON.stringify(content)); } catch (e) {}
+  }
 
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   showToast("✓ Seluruh rincian biaya & rekening berhasil disimpan & disinkronkan ke Cloud!", "success");
@@ -15557,17 +15565,20 @@ function getFacilityFallbackSvg(index) {
 
 function getStoredWebFacilities() {
   try {
-    const raw = localStorage.getItem('sitahfidz_web_facilities');
-    if (raw !== null) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse('sitahfidz_web_facilities', null)
+      : JSON.parse(localStorage.getItem('sitahfidz_web_facilities') || 'null');
+    if (Array.isArray(parsed)) return parsed;
   } catch (e) {}
   return JSON.parse(JSON.stringify(DEFAULT_WEB_FACILITIES));
 }
 
 function saveStoredWebFacilities(list) {
-  localStorage.setItem('sitahfidz_web_facilities', JSON.stringify(list));
+  if (typeof window.safeLocalWrite === 'function') {
+    window.safeLocalWrite('sitahfidz_web_facilities', list);
+  } else {
+    try { localStorage.setItem('sitahfidz_web_facilities', JSON.stringify(list)); } catch (e) {}
+  }
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
 }
 
@@ -15862,24 +15873,40 @@ function stripAkreditasi(str) {
 
 function getStoredFormalSchools() {
   try {
-    const raw = localStorage.getItem('sitahfidz_sekolah_formal');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        parsed.forEach(s => {
-          s.image = '';
-          s.brosurImage = s.brosurImage || '';
-        });
-        return parsed;
-      }
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse('sitahfidz_sekolah_formal', null)
+      : JSON.parse(localStorage.getItem('sitahfidz_sekolah_formal') || 'null');
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      parsed.forEach(s => {
+        s.image = '';
+        s.brosurImage = s.brosurImage || '';
+        s.brosurImage2 = s.brosurImage2 || '';
+      });
+      return parsed;
     }
   } catch (e) {}
   const list = (typeof DEFAULT_FORMAL_SCHOOLS !== 'undefined') ? JSON.parse(JSON.stringify(DEFAULT_FORMAL_SCHOOLS)) : [];
   list.forEach(s => {
     s.image = '';
     s.brosurImage = s.brosurImage || '';
+    s.brosurImage2 = s.brosurImage2 || '';
   });
   return list;
+}
+
+function saveFormalSchoolsSafe(schools) {
+  if (typeof window.safeLocalWrite === 'function') {
+    window.safeLocalWrite('sitahfidz_sekolah_formal', schools);
+  } else {
+    try { localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools)); } catch (e) {}
+  }
+}
+
+function readAllSchoolFormInputs(schools) {
+  if (!Array.isArray(schools)) return;
+  for (let i = 0; i < schools.length; i++) {
+    readSchoolFormData(i, schools);
+  }
 }
 
 function renderAdminFormalSchools() {
@@ -16117,31 +16144,54 @@ function readSchoolFormData(idx, schools) {
   sch.brosurImage2 = sch.brosurImage2 || '';
 }
 
-function simpanSingleAdminFormalSchool(index) {
+async function simpanSingleAdminFormalSchool(index) {
   const schools = getStoredFormalSchools();
   if (!schools[index]) return;
-  readSchoolFormData(index, schools);
+  // Baca SEMUA kartu sekolah agar ketikan di sekolah lain tidak pernah hilang saat simpan 1 sekolah
+  readAllSchoolFormInputs(schools);
+  saveFormalSchoolsSafe(schools);
 
-  localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
-  renderAdminFormalSchools();
-  showToast(`✓ Informasi "${schools[index].name}" berhasil disimpan!`, "success");
-}
-
-function simpanAdminFormalSchools() {
-  const schools = getStoredFormalSchools();
-  for (let idx = 0; idx < schools.length; idx++) {
-    readSchoolFormData(idx, schools);
+  const schoolName = schools[index].name || 'Sekolah';
+  if (typeof window.saveFormalSchoolsToCloudNow === 'function') {
+    showToast(`Menyimpan "${schoolName}" ke Cloud...`, "info");
+    const res = await window.saveFormalSchoolsToCloudNow(schools);
+    renderAdminFormalSchools();
+    if (res && res.ok) {
+      showToast(`✓ Informasi "${schoolName}" berhasil disimpan permanen ke Cloud!`, "success");
+    } else {
+      showToast(`⚠️ Tersimpan lokal, tetapi gagal sinkron ke Cloud: ${res?.error || 'periksa koneksi / login ulang'}.`, "warning");
+    }
+  } else {
+    if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+    renderAdminFormalSchools();
+    showToast(`✓ Informasi "${schoolName}" berhasil disimpan!`, "success");
   }
-
-  localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
-  renderAdminFormalSchools();
-  showToast("✓ Seluruh data informasi sekolah formal berhasil disimpan & disinkronkan!", "success");
 }
 
-function tambahAdminFormalSchool() {
+async function simpanAdminFormalSchools() {
   const schools = getStoredFormalSchools();
+  readAllSchoolFormInputs(schools);
+  saveFormalSchoolsSafe(schools);
+
+  if (typeof window.saveFormalSchoolsToCloudNow === 'function') {
+    showToast("Menyimpan seluruh data sekolah formal ke Cloud...", "info");
+    const res = await window.saveFormalSchoolsToCloudNow(schools);
+    renderAdminFormalSchools();
+    if (res && res.ok) {
+      showToast("✓ Seluruh data sekolah formal & brosur berhasil disimpan permanen ke Cloud!", "success");
+    } else {
+      showToast(`⚠️ Tersimpan lokal, tetapi gagal sinkron ke Cloud: ${res?.error || 'periksa koneksi / login ulang'}.`, "warning");
+    }
+  } else {
+    if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+    renderAdminFormalSchools();
+    showToast("✓ Seluruh data informasi sekolah formal berhasil disimpan & disinkronkan!", "success");
+  }
+}
+
+async function tambahAdminFormalSchool() {
+  const schools = getStoredFormalSchools();
+  readAllSchoolFormInputs(schools);
   const newIndex = schools.length + 1;
   const newSchool = {
     id: `sekolah_${Date.now()}`,
@@ -16159,39 +16209,45 @@ function tambahAdminFormalSchool() {
       'Pembiasaan karakter santri berakhlak mulia'
     ],
     syarat: 'Lulusan SD/MI/SMP, FC Ijazah, KK, Akta Kelahiran, Pas Foto 3x4',
-    kontak: '0812-3456-7890',
+    kontak: '0856-6808-0888',
     image: '',
-    brosurImage: ''
+    brosurImage: '',
+    brosurImage2: ''
   };
   schools.push(newSchool);
-  localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  saveFormalSchoolsSafe(schools);
+  if (typeof window.saveFormalSchoolsToCloudNow === 'function') await window.saveFormalSchoolsToCloudNow(schools);
+  else if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderAdminFormalSchools();
   showToast("✓ Sekolah baru berhasil ditambahkan! Silakan lengkapi informasinya lalu klik Simpan.", "success");
 }
 
-function hapusAdminFormalSchool(index) {
+async function hapusAdminFormalSchool(index) {
   const schools = getStoredFormalSchools();
   if (!schools[index]) return;
+  readAllSchoolFormInputs(schools);
   const name = schools[index].name;
   if (!confirm(`Hapus sekolah "${name}" dari daftar sekolah formal?`)) return;
 
   schools.splice(index, 1);
-  localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  saveFormalSchoolsSafe(schools);
+  if (typeof window.saveFormalSchoolsToCloudNow === 'function') await window.saveFormalSchoolsToCloudNow(schools);
+  else if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderAdminFormalSchools();
   showToast(`Sekolah "${name}" telah dihapus.`, "info");
 }
 
-function resetAdminFormalSchools() {
+async function resetAdminFormalSchools() {
   if (!confirm("Kembalikan data sekolah formal ke standar awal (6 sekolah)?")) return;
   const defaults = (typeof DEFAULT_FORMAL_SCHOOLS !== 'undefined') ? JSON.parse(JSON.stringify(DEFAULT_FORMAL_SCHOOLS)) : [];
   defaults.forEach(s => {
     s.image = '';
     s.brosurImage = s.brosurImage || '';
+    s.brosurImage2 = s.brosurImage2 || '';
   });
-  localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(defaults));
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  saveFormalSchoolsSafe(defaults);
+  if (typeof window.saveFormalSchoolsToCloudNow === 'function') await window.saveFormalSchoolsToCloudNow(defaults);
+  else if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderAdminFormalSchools();
   showToast("Data sekolah formal dikembalikan ke standar awal.", "info");
 }
@@ -16199,20 +16255,19 @@ function resetAdminFormalSchools() {
 // ================= UPLOAD FILE BROSUR RESMI PONDOK (HALAMAN 1 & 2) =================
 function getStoredBrosurPondok() {
   try {
-    const raw = localStorage.getItem('sitahfidz_brosur_pondok');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
-    }
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse('sitahfidz_brosur_pondok', null)
+      : JSON.parse(localStorage.getItem('sitahfidz_brosur_pondok') || 'null');
+    if (parsed && typeof parsed === 'object') return parsed;
   } catch (e) {}
   return { page1: '', page1Name: '', page1Type: '', page2: '', page2Name: '', page2Type: '' };
 }
 
 function saveStoredBrosurPondok(obj) {
-  try {
-    localStorage.setItem('sitahfidz_brosur_pondok', JSON.stringify(obj));
-  } catch (e) {
-    console.warn('Gagal simpan brosur pondok ke localStorage:', e);
+  if (typeof window.safeLocalWrite === 'function') {
+    window.safeLocalWrite('sitahfidz_brosur_pondok', obj);
+  } else {
+    try { localStorage.setItem('sitahfidz_brosur_pondok', JSON.stringify(obj)); } catch (e) {}
   }
 }
 
@@ -16316,8 +16371,17 @@ function handleUploadBrosurPondok(pageNum, event) {
       cur.updatedAt = new Date().toISOString();
       saveStoredBrosurPondok(cur);
       renderAdminBrosurPondok();
-      if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
-      showToast(`✅ Brosur Pondok halaman ${pageNum} berhasil diunggah & disinkronkan ke website!`, "success");
+      if (typeof window.saveBrosurPondokToCloudNow === 'function') {
+        const res = await window.saveBrosurPondokToCloudNow(cur);
+        if (res && res.ok) {
+          showToast(`✅ Brosur Pondok halaman ${pageNum} berhasil diunggah & tersimpan permanen ke Cloud!`, "success");
+        } else {
+          showToast(`⚠️ Brosur tampil lokal, namun gagal sinkron ke Cloud: ${res?.error || 'coba login ulang'}.`, "warning");
+        }
+      } else {
+        if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+        showToast(`✅ Brosur Pondok halaman ${pageNum} berhasil diunggah & disinkronkan ke website!`, "success");
+      }
     } catch (err) {
       showToast("Gagal memproses file brosur: " + (err?.message || err), "error");
     }
@@ -16346,7 +16410,7 @@ function previewBrosurPondokAdmin(pageNum) {
   }
 }
 
-function hapusBrosurPondok(pageNum) {
+async function hapusBrosurPondok(pageNum) {
   if (!confirm(`Hapus file Brosur Pondok halaman ${pageNum}?`)) return;
   const cur = getStoredBrosurPondok();
   cur[`page${pageNum}`] = '';
@@ -16355,7 +16419,8 @@ function hapusBrosurPondok(pageNum) {
   cur.updatedAt = new Date().toISOString();
   saveStoredBrosurPondok(cur);
   renderAdminBrosurPondok();
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  if (typeof window.saveBrosurPondokToCloudNow === 'function') await window.saveBrosurPondokToCloudNow(cur);
+  else if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   showToast(`Brosur Pondok halaman ${pageNum} berhasil dihapus.`, "info");
 }
 
@@ -16382,6 +16447,8 @@ function handleUploadBrosurSekolah(index, event, pageNum = 1) {
   if (!file) return;
 
   const schools = getStoredFormalSchools();
+  // Simpan dulu seluruh ketikan (nomor HP, nama, syarat, dll.) di semua kartu sekolah agar tidak pernah hilang!
+  readAllSchoolFormInputs(schools);
   const sch = schools[index];
   if (!sch) return;
 
@@ -16393,12 +16460,36 @@ function handleUploadBrosurSekolah(index, event, pageNum = 1) {
   reader.onload = function(e) {
     const rawSrc = e.target.result;
 
-    const processBrochure = function(dataUrl) {
-      sch[fieldKey] = dataUrl;
-      localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
-      if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
-      renderAdminFormalSchools();
-      showToast(`✓ Brosur ${labelLembar} "${schoolName}" berhasil diunggah & disimpan ke cloud!`, "success");
+    const processBrochure = async function(dataUrl) {
+      try {
+        // Pastikan selalu di bawah batas aman 650 KB agar 100% lolos batas 1 MB Firestore
+        let safeDataUrl = dataUrl;
+        if (typeof safeDataUrl === 'string' && safeDataUrl.length > 650000) {
+          safeDataUrl = await compressBrosurPondokImage(safeDataUrl);
+        }
+        // Baca ulang input terbaru sebelum menyimpan agar tidak menimpa ketikan apapun
+        const latestSchools = getStoredFormalSchools();
+        readAllSchoolFormInputs(latestSchools);
+        if (!latestSchools[index]) return;
+        latestSchools[index][fieldKey] = safeDataUrl;
+        saveFormalSchoolsSafe(latestSchools);
+        renderAdminFormalSchools();
+
+        if (typeof window.saveFormalSchoolsToCloudNow === 'function') {
+          showToast(`Mengunggah Brosur ${labelLembar} "${schoolName}" ke Cloud...`, "info");
+          const res = await window.saveFormalSchoolsToCloudNow(latestSchools);
+          if (res && res.ok) {
+            showToast(`✓ Brosur ${labelLembar} & data "${schoolName}" berhasil tersimpan permanen ke Cloud!`, "success");
+          } else {
+            showToast(`⚠️ Brosur tampil sementara, namun gagal simpan ke Cloud: ${res?.error || 'periksa koneksi / login ulang'}.`, "warning");
+          }
+        } else {
+          if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+          showToast(`✓ Brosur ${labelLembar} "${schoolName}" berhasil diunggah & disimpan ke cloud!`, "success");
+        }
+      } catch (err) {
+        showToast("Gagal memproses brosur sekolah: " + (err?.message || err), "error");
+      }
     };
 
     if (typeof openImageCropper === 'function') {
@@ -16414,39 +16505,16 @@ function handleUploadBrosurSekolah(index, event, pageNum = 1) {
         }
       });
     } else {
-      // Fallback kompresi canvas mandiri
-      const img = new Image();
-      img.onload = function() {
-        let w = img.width;
-        let h = img.height;
-        const maxW = 1100;
-        const maxH = 1500;
-        if (w > maxW || h > maxH) {
-          if (w / maxW > h / maxH) {
-            h = Math.round((h * maxW) / w);
-            w = maxW;
-          } else {
-            w = Math.round((w * maxH) / h);
-            h = maxH;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL('image/jpeg', 0.78);
-        processBrochure(compressed);
-      };
-      img.src = rawSrc;
+      compressBrosurPondokImage(rawSrc).then(processBrochure);
     }
   };
   reader.readAsDataURL(file);
   event.target.value = '';
 }
 
-function hapusBrosurSekolah(index, pageNum = 1) {
+async function hapusBrosurSekolah(index, pageNum = 1) {
   const schools = getStoredFormalSchools();
+  readAllSchoolFormInputs(schools);
   const sch = schools[index];
   if (!sch) return;
   const schoolName = sch.name || `Sekolah #${index + 1}`;
@@ -16456,9 +16524,13 @@ function hapusBrosurSekolah(index, pageNum = 1) {
   if (!confirm(`Hapus brosur ${labelLembar} sekolah "${schoolName}"?`)) return;
 
   sch[fieldKey] = '';
-  localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
-  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  saveFormalSchoolsSafe(schools);
   renderAdminFormalSchools();
+  if (typeof window.saveFormalSchoolsToCloudNow === 'function') {
+    await window.saveFormalSchoolsToCloudNow(schools);
+  } else if (typeof pushLocalToCloud === 'function') {
+    pushLocalToCloud(true);
+  }
   showToast(`Brosur ${labelLembar} "${schoolName}" telah dihapus.`, "info");
 }
 
@@ -16531,7 +16603,11 @@ function getStoredEkstrakurikulerAdmin() {
 }
 
 function saveStoredEkstrakurikulerAdmin(list) {
-  localStorage.setItem('sitahfidz_ekstrakurikuler', JSON.stringify(list));
+  if (typeof window.safeLocalWrite === 'function') {
+    window.safeLocalWrite('sitahfidz_ekstrakurikuler', list);
+  } else {
+    try { localStorage.setItem('sitahfidz_ekstrakurikuler', JSON.stringify(list)); } catch (e) {}
+  }
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
 }
 

@@ -163,9 +163,20 @@ let latestCloudArtikelMedia = null;
 let hasLoadedGaleriMediaSnapshot = false;
 let hasLoadedArtikelMediaSnapshot = false;
 
-// ================= UTILITAS UMUM =================
+// ================= UTILITAS UMUM & IN-MEMORY MIRROR (ANTI QUOTA CRASH) =================
+if (typeof window !== 'undefined' && !window.__SITAHFIDZ_MEM__) {
+  window.__SITAHFIDZ_MEM__ = {};
+}
+
+function cloneJsonSafe(val, fallback) {
+  try { return JSON.parse(JSON.stringify(val)); } catch (e) { return fallback; }
+}
+
 function safeLocalParse(key, fallback) {
   try {
+    if (typeof window !== 'undefined' && window.__SITAHFIDZ_MEM__ && Object.prototype.hasOwnProperty.call(window.__SITAHFIDZ_MEM__, key)) {
+      return cloneJsonSafe(window.__SITAHFIDZ_MEM__[key], fallback);
+    }
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
   } catch (e) {
@@ -173,23 +184,80 @@ function safeLocalParse(key, fallback) {
   }
 }
 
+function stripHeavyBase64ForLocalCache(key, value) {
+  const isHeavyImg = (v) => typeof v === 'string' && v.startsWith('data:') && v.length > 20000;
+  if (key === 'sitahfidz_settings' && value && typeof value === 'object') {
+    const slim = { ...value };
+    ['heroBannerPhoto', 'customBackground', 'fotoPengasuh', 'logoPondok'].forEach(k => {
+      if (isHeavyImg(slim[k])) slim[k] = '';
+    });
+    return slim;
+  }
+  if (key === 'sitahfidz_website_content' && value && typeof value === 'object') {
+    const slim = { ...value };
+    PROFIL_MEDIA_KEYS.forEach(k => { if (isHeavyImg(slim[k])) slim[k] = ''; });
+    return slim;
+  }
+  if (key === 'sitahfidz_sekolah_formal' && Array.isArray(value)) {
+    return value.map(s => s ? {
+      ...s,
+      image: '',
+      brosurImage: isHeavyImg(s.brosurImage) ? '' : (s.brosurImage || ''),
+      brosurImage2: isHeavyImg(s.brosurImage2) ? '' : (s.brosurImage2 || '')
+    } : s);
+  }
+  if (key === 'sitahfidz_web_facilities' && Array.isArray(value)) {
+    return value.map(f => f ? { ...f, image: isHeavyImg(f.image) ? '' : (f.image || '') } : f);
+  }
+  if ((key === 'pondok_gallery_data' || key === 'pondok_articles_data') && Array.isArray(value)) {
+    return value.map(it => it ? { ...it, image: isHeavyImg(it.image) ? '' : (it.image || '') } : it);
+  }
+  if (key === 'sitahfidz_brosur_pondok' && value && typeof value === 'object') {
+    return {
+      ...value,
+      page1: isHeavyImg(value.page1) ? '' : (value.page1 || ''),
+      page2: isHeavyImg(value.page2) ? '' : (value.page2 || '')
+    };
+  }
+  if (key === 'psb_pendaftar_list' && Array.isArray(value)) {
+    return value.map(p => p ? {
+      ...p,
+      fotoSantri: isHeavyImg(p.fotoSantri) ? 'ada' : (p.fotoSantri || ''),
+      fotoKK: isHeavyImg(p.fotoKK) ? 'ada' : (p.fotoKK || ''),
+      fotoKTP: isHeavyImg(p.fotoKTP) ? 'ada' : (p.fotoKTP || ''),
+      fotoKtpIbu: isHeavyImg(p.fotoKtpIbu) ? 'ada' : (p.fotoKtpIbu || ''),
+      fotoAkta: isHeavyImg(p.fotoAkta) ? 'ada' : (p.fotoAkta || '')
+    } : p);
+  }
+  return null;
+}
+
 function safeLocalWrite(key, value) {
+  // 1. Selalu simpan versi penuh tanpa kehilangan gambar di RAM agar UI & Cloud Push tidak pernah kehilangan data
+  if (typeof window !== 'undefined' && window.__SITAHFIDZ_MEM__) {
+    window.__SITAHFIDZ_MEM__[key] = cloneJsonSafe(value, value);
+  }
+  // 2. Coba simpan penuh ke localStorage
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch (err) {
-    if (key === 'sitahfidz_settings' && value && typeof value === 'object') {
-      try {
-        const slim = { ...value };
-        ['heroBannerPhoto', 'customBackground', 'fotoPengasuh', 'logoPondok'].forEach(k => {
-          if (typeof slim[k] === 'string' && slim[k].length > 50000) slim[k] = '';
-        });
+    // 3. Jika kuota localStorage (5 MB) penuh, simpan versi teks rampingnya agar nomor HP, profil, dll. tetap aman!
+    try {
+      const slim = stripHeavyBase64ForLocalCache(key, value);
+      if (slim !== null) {
         localStorage.setItem(key, JSON.stringify(slim));
         return true;
-      } catch (e2) {}
-    }
+      }
+    } catch (e2) {}
+    console.warn(`[Storage] Kuota localStorage penuh untuk ${key}; data penuh tetap aman di memori & Cloud.`);
     return false;
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.safeLocalParse = safeLocalParse;
+  window.safeLocalWrite = safeLocalWrite;
 }
 
 function fastHashStr(str) {
@@ -757,7 +825,9 @@ function applyBrosurSekolahToLocal(data) {
     });
     if (changed) {
       safeLocalWrite('sitahfidz_sekolah_formal', schools);
-      if (typeof renderAdminFormalSchools === 'function') renderAdminFormalSchools();
+      const activeEl = document.activeElement;
+      const isEditingSchoolInput = activeEl && typeof activeEl.id === 'string' && activeEl.id.startsWith('sch_');
+      if (!isEditingSchoolInput && typeof renderAdminFormalSchools === 'function') renderAdminFormalSchools();
       if (typeof renderFormalSchools === 'function') renderFormalSchools();
     }
   } catch (e) {}
@@ -1645,7 +1715,135 @@ async function pushLocalToCloudV2Internal(forceAll = false) {
     }
   }
 
-  await Promise.all(tasks);
+  const results = await Promise.allSettled(tasks);
+  const failed = results.filter(r => r.status === 'rejected');
+  if (failed.length > 0) {
+    console.warn(`[CloudSync v2] ${failed.length} modul gagal tersimpan:`, failed.map(f => f.reason?.message || f.reason));
+    throw failed[0].reason || new Error('Sebagian data gagal disimpan ke Cloud.');
+  }
+}
+
+// ================= SIMPAN LANGSUNG & TERVERIFIKASI (SEKOLAH FORMAL & BROSUR PONDOK) =================
+async function saveFormalSchoolsToCloudNow(schools) {
+  safeLocalWrite('sitahfidz_sekolah_formal', schools);
+  if (!cloudDb || !isFirebaseInitialized) {
+    return { ok: false, error: 'Database Cloud belum siap.' };
+  }
+  if (!isPengurusFirebaseUser()) {
+    return { ok: false, error: 'Sesi login Pengurus belum aktif di Firebase Auth. Silakan logout lalu login ulang.' };
+  }
+  isSyncingToCloud = true;
+  updateSyncStatusBadge('syncing', 'Menyimpan Sekolah & Brosur...');
+  try {
+    const cleanSekolah = (Array.isArray(schools) ? schools : []).map(s => ({
+      ...s,
+      image: '',
+      brosurImage: '',
+      brosurImage2: ''
+    }));
+
+    const ops = [
+      cloudDb.collection(V2_COLS.CONFIG).doc('website').set({
+        sekolahFormal: cleanSekolah,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true })
+    ];
+
+    (Array.isArray(schools) ? schools : []).forEach((s, idx) => {
+      if (!s) return;
+      const safeSchoolId = makeSafeDocId(s.id || idx, 'sch');
+      const docId1 = 'brosur_' + safeSchoolId;
+      const docId2 = 'brosur_p2_' + safeSchoolId;
+
+      if (s.brosurImage && String(s.brosurImage).startsWith('data:')) {
+        v2KnownDocIds.brosurMedia.add(docId1);
+        ops.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId1),
+          `${V2_COLS.MEDIA}/${docId1}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage: s.brosurImage },
+          false
+        ));
+      } else if (v2KnownDocIds.brosurMedia.has(docId1)) {
+        ops.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId1),
+          `${V2_COLS.MEDIA}/${docId1}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage: '' },
+          false
+        ));
+      }
+
+      if (s.brosurImage2 && String(s.brosurImage2).startsWith('data:')) {
+        v2KnownDocIds.brosurMedia.add(docId2);
+        ops.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId2),
+          `${V2_COLS.MEDIA}/${docId2}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage2: s.brosurImage2 },
+          false
+        ));
+      } else if (v2KnownDocIds.brosurMedia.has(docId2)) {
+        ops.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId2),
+          `${V2_COLS.MEDIA}/${docId2}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage2: '' },
+          false
+        ));
+      }
+    });
+
+    const settled = await Promise.allSettled(ops);
+    const failed = settled.filter(r => r.status === 'rejected');
+    if (failed.length > 0) {
+      const msg = failed[0].reason?.message || String(failed[0].reason);
+      console.error('[CloudSync v2] Gagal simpan sekolah formal:', msg);
+      updateSyncStatusBadge('offline', 'Gagal Simpan Cloud');
+      return { ok: false, error: msg };
+    }
+    updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
+    return { ok: true };
+  } catch (err) {
+    console.error('[CloudSync v2] saveFormalSchoolsToCloudNow error:', err);
+    updateSyncStatusBadge('offline', 'Gagal Simpan Cloud');
+    return { ok: false, error: err?.message || String(err) };
+  } finally {
+    setTimeout(() => { isSyncingToCloud = false; }, 900);
+  }
+}
+
+async function saveBrosurPondokToCloudNow(brosurObj) {
+  safeLocalWrite('sitahfidz_brosur_pondok', brosurObj);
+  if (!cloudDb || !isFirebaseInitialized) return { ok: false, error: 'Database Cloud belum siap.' };
+  if (!isPengurusFirebaseUser()) return { ok: false, error: 'Sesi login Pengurus belum aktif. Silakan login ulang.' };
+  isSyncingToCloud = true;
+  updateSyncStatusBadge('syncing', 'Menyimpan Brosur Pondok...');
+  try {
+    await Promise.all([
+      writeIfChanged(
+        cloudDb.collection(V2_COLS.MEDIA).doc('pondok_brosur_1'),
+        `${V2_COLS.MEDIA}/pondok_brosur_1`,
+        { page: 1, data: brosurObj.page1 || '', name: brosurObj.page1Name || '', type: brosurObj.page1Type || '' },
+        true
+      ),
+      writeIfChanged(
+        cloudDb.collection(V2_COLS.MEDIA).doc('pondok_brosur_2'),
+        `${V2_COLS.MEDIA}/pondok_brosur_2`,
+        { page: 2, data: brosurObj.page2 || '', name: brosurObj.page2Name || '', type: brosurObj.page2Type || '' },
+        true
+      )
+    ]);
+    updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
+    return { ok: true };
+  } catch (err) {
+    console.error('[CloudSync v2] saveBrosurPondokToCloudNow error:', err);
+    updateSyncStatusBadge('offline', 'Gagal Simpan Cloud');
+    return { ok: false, error: err?.message || String(err) };
+  } finally {
+    setTimeout(() => { isSyncingToCloud = false; }, 900);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.saveFormalSchoolsToCloudNow = saveFormalSchoolsToCloudNow;
+  window.saveBrosurPondokToCloudNow = saveBrosurPondokToCloudNow;
 }
 
 // ================= FALLBACK PUSH V1 (HANYA JIKA RULES V2 BELUM DI-PUBLISH) =================

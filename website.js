@@ -2620,7 +2620,8 @@ function applyWebsitePsbFormConfig() {
     const el = document.getElementById(id);
     if (el && val !== undefined && val !== '') el.textContent = val;
   };
-  const resolvedTag = (cfg.tag && cfg.tag.trim() === 'PSB Online 2025/2026') ? 'PSB Online 2027/2028' : cfg.tag;
+  const rawTag = (cfg.tag || '').trim();
+  const resolvedTag = (rawTag === 'PSB Online 2025/2026' || rawTag === 'PSB Online 2026/2027') ? 'PSB Online 2027/2028' : cfg.tag;
   setText('webPsbTag', resolvedTag);
   setText('webPsbTitle', cfg.title);
   setText('webPsbDesc', cfg.desc);
@@ -4798,8 +4799,11 @@ function verifikasiPinAdminAlumni(e) {
   if (e) e.preventDefault();
   const err = document.getElementById('pinAdminAlumniError');
   const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
+  const isPengurus = (typeof isPengurusFirebaseUser === 'function')
+    ? isPengurusFirebaseUser()
+    : Boolean(fbUser && fbUser.email && fbUser.email.toLowerCase() !== 'asatidz@sunanbonang.pondok.id');
 
-  if (fbUser && fbUser.email) {
+  if (isPengurus) {
     isAlumniAdminUnlocked = true;
     sessionStorage.setItem('sitahfidz_alumni_admin_unlocked', 'true');
     closeModalVerifikasiAdminAlumni();
@@ -4808,7 +4812,7 @@ function verifikasiPinAdminAlumni(e) {
   } else {
     if (err) {
       err.style.display = 'block';
-      err.innerHTML = '🔒 Akses edit alumni sekarang dilindungi <strong>Firebase Authentication</strong>. Silakan login dulu melalui <a href="admin-tahfidz.html" style="color:#047857; font-weight:800;">Panel Admin Pengurus</a> di browser ini, lalu kembali ke sini.';
+      err.innerHTML = '🔒 Akses edit alumni khusus akun <strong>Pengurus / Admin</strong> melalui Firebase Authentication. Silakan login dulu lewat <a href="admin-tahfidz.html" style="color:#047857; font-weight:800;">Panel Admin Pengurus</a> di browser ini, lalu kembali ke sini.';
     }
   }
 }

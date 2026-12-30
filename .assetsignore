@@ -1,0 +1,11 @@
+.git
+.gitignore
+.ssh
+.assetsignore
+firestore.rules
+Kode-Google-Spreadsheet-Drive.gs
+PANDUAN_GOOGLE_SHEETS_DAN_DRIVE.md
+*.md
+*.gs
+*.rules
+*.zip

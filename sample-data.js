@@ -308,7 +308,8 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-const FALLBACK_PHOTO_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23064e3b"/><stop offset="50%" stop-color="%23047857"/><stop offset="100%" stop-color="%23065f46"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><circle cx="400" cy="200" r="110" fill="none" stroke="%23f59e0b" stroke-width="2" opacity="0.3"/><circle cx="400" cy="200" r="85" fill="none" stroke="%23f59e0b" stroke-width="1.5" opacity="0.4"/><text x="400" y="195" font-family="sans-serif" font-size="52" fill="%23ffffff" text-anchor="middle" font-weight="bold">🕌</text><text x="400" y="240" font-family="sans-serif" font-size="20" fill="%23f59e0b" text-anchor="middle" font-weight="bold">DOKUMENTASI PESANTREN</text><text x="400" y="268" font-family="sans-serif" font-size="14" fill="%23a7f3d0" text-anchor="middle">Pondok Pesantren Tahfidz Al-Qur'an</text></svg>`;
+const FALLBACK_PHOTO_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23064e3b"/><stop offset="50%" stop-color="%23047857"/><stop offset="100%" stop-color="%23065f46"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><circle cx="400" cy="200" r="110" fill="none" stroke="%23f59e0b" stroke-width="2" opacity="0.3"/><circle cx="400" cy="200" r="85" fill="none" stroke="%23f59e0b" stroke-width="1.5" opacity="0.4"/><text x="400" y="195" font-family="sans-serif" font-size="52" fill="%23ffffff" text-anchor="middle" font-weight="bold">🕌</text><text x="400" y="240" font-family="sans-serif" font-size="20" fill="%23f59e0b" text-anchor="middle" font-weight="bold">DOKUMENTASI PESANTREN</text><text x="400" y="268" font-family="sans-serif" font-size="14" fill="%23a7f3d0" text-anchor="middle">Asrama Tahfidz Sunan Bonang</text></svg>`;
+if (typeof window !== 'undefined') window.FALLBACK_PHOTO_SVG = FALLBACK_PHOTO_SVG;
 
 const DEFAULT_GALLERY_PHOTOS = [
   {
@@ -407,7 +408,7 @@ function createInteractivePhotoSlider({
   photos.forEach((p, idx) => {
     const activeCls = idx === 0 ? 'active' : '';
     const badgeText = p.badge || p.category || 'Dokumentasi';
-    const fallbackAttr = `onerror="this.onerror=null; this.src='${FALLBACK_PHOTO_SVG}'"`;
+    const fallbackAttr = `onerror="this.onerror=null; this.src=window.FALLBACK_PHOTO_SVG || '';"`;
 
     slidesHtml += `
       <div class="photo-slide-item ${activeCls}" data-index="${idx}">
@@ -759,7 +760,7 @@ function renderLightboxSlide() {
   if (desc) desc.textContent = p.desc || '';
   if (badge) badge.textContent = (p.badge || p.category || 'Dokumentasi').toUpperCase();
   if (counter) counter.textContent = `${currentLightboxIndex + 1} / ${currentLightboxPhotos.length}`;
-  if (date) date.textContent = `📅 ${p.date || 'Pesantren Al-Barokah'}`;
+  if (date) date.textContent = `📅 ${p.date || 'Asrama Tahfidz Sunan Bonang'}`;
 }
 
 function stepLightbox(step) {
@@ -1156,14 +1157,14 @@ const DEFAULT_REKENING_PEMBAYARAN = [
     id: 'rek-1',
     bank: 'Bank Syariah Indonesia (BSI)',
     nomor: '7123456789',
-    atasNama: "PP Tahfidz Al-Qur'an Al-Barokah",
+    atasNama: "Asrama Tahfidz Sunan Bonang",
     catatan: 'Untuk Infaq Pendaftaran (PSB) & Sarana Asrama'
   },
   {
     id: 'rek-2',
     bank: 'Bank BRI',
     nomor: '0123-01-001234-53-0',
-    atasNama: 'Yayasan Pondok Pesantren Al-Barokah',
+    atasNama: "Yayasan PP. Mamba'ul Ma'arif Denanyar",
     catatan: 'Untuk Pembayaran Iuran Bulanan / Syahriah'
   }
 ];

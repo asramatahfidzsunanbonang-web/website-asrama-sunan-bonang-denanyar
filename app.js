@@ -18626,7 +18626,7 @@ function getPsbFormConfig() {
         alurList: Array.isArray(content.psbFormConfig.alurList) ? content.psbFormConfig.alurList : DEFAULT_PSB_FORM_CONFIG.alurList,
         customFields: Array.isArray(content.psbFormConfig.customFields) ? content.psbFormConfig.customFields : []
       };
-      if (mergedCfg.tag === 'PSB Online 2025/2026') mergedCfg.tag = 'PSB Online 2027/2028';
+      if (mergedCfg.tag === 'PSB Online 2025/2026' || mergedCfg.tag === 'PSB Online 2026/2027') mergedCfg.tag = 'PSB Online 2027/2028';
       return mergedCfg;
     }
   } catch (e) {}

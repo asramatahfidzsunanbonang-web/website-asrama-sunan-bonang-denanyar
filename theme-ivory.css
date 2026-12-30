@@ -929,6 +929,12 @@ a.wa-floating-btn {
   background: linear-gradient(145deg, #0a3629 0%, #0f4c3a 65%, #125642 100%) !important;
   border-bottom: 2px solid var(--gold-500) !important;
   padding: 28px 20px 44px 20px !important;
+  position: relative !important;
+  z-index: 1 !important;
+}
+.portal-container {
+  position: relative !important;
+  z-index: 5 !important;
 }
 .portal-logo {
   background: rgba(255, 255, 255, 0.1) !important;

@@ -25,9 +25,9 @@ service cloud.firestore {
       allow write: if isPengurus() && request.resource.data.version == 2;
     }
 
-    // 2. Arsip lama v1 (read-only sebagai cadangan migrasi; terkunci dari penulisan baru)
+    // 2. Arsip lama v1 (read-only khusus Pengurus sebagai cadangan migrasi; terkunci dari publik & penulisan baru)
     match /sitahfidz_data/{docId} {
-      allow read: if true;
+      allow read: if isPengurus();
       allow write: if false;
     }
 

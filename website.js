@@ -27,7 +27,7 @@ const DEFAULT_ARTICLES = [
     author: "Humas Pesantren",
     image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80",
     snippet: "Sebanyak 24 santri program Binnadzor resmi diwisuda setelah menuntaskan khatam bacaan 30 juz dan hafalan mutqin Juz 28, 29, dan 30, serta berhak naik ke program Tahfidz.",
-    content: `Alhamdulillah, segala puji bagi Allah Subhanahu wa Ta'ala. Pada hari Ahad kemarin, Pondok Pesantren Tahfidz Al-Qur'an Al-Barokah menggelar prosesi Wisuda Khotmil Qur'an Bi-An-Nadzor dan Tasmi' Juz 28, 29, dan 30 angkatan ke-IV.
+    content: `Alhamdulillah, segala puji bagi Allah Subhanahu wa Ta'ala. Pada hari Ahad kemarin, Asrama Tahfidz Sunan Bonang Denanyar menggelar prosesi Wisuda Khotmil Qur'an Bi-An-Nadzor dan Tasmi' Juz 28, 29, dan 30 angkatan ke-IV.
 
 Acara yang dihadiri oleh seluruh wali santri, dewan asatidz, dan tokoh masyarakat ini berlangsung dengan penuh haru dan khidmat. Dalam tausiyahnya, Pengasuh Pondok menyampaikan bahwa kelulusan Binnadzor adalah pondasi penting yang tak tergantikan.
 
@@ -79,7 +79,7 @@ const DEFAULT_FACILITIES = [
     capacity: "500 Jamaah",
     image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1200&q=80",
     snippet: "Pusat shalat berjamaah 5 waktu, qiyamul lail, dan halaqah setoran hafalan santri.",
-    fullDesc: "Masjid Jami' Pesantren merupakan pusat gravitasi spiritual santri Pondok Al-Barokah. Dilengkapi karpet tebal berkualitas tinggi, tata suara akustik jernih, area serambi luas untuk halaqah setoran, dan wudhu modern yang suci. Seluruh santri diwajibkan mendirikan shalat fardhu 5 waktu secara berjamaah tepat waktu.",
+    fullDesc: "Masjid Jami' Pesantren merupakan pusat gravitasi spiritual santri Asrama Tahfidz Sunan Bonang. Dilengkapi karpet tebal berkualitas tinggi, tata suara akustik jernih, area serambi luas untuk halaqah setoran, dan wudhu modern yang suci. Seluruh santri diwajibkan mendirikan shalat fardhu 5 waktu secara berjamaah tepat waktu.",
     specs: [
       "Kapasitas 500 Jamaah shalat berjamaah",
       "Full karpet empuk & wangi terjaga kebersihannya",
@@ -747,12 +747,12 @@ function initPondokIdentity() {
 
   // Social media links & handles
   const medsos = WebState.settings.medsos || {
-    igPutra: "@albarokah_putra",
-    igPutri: "@albarokah_putri",
-    tiktokPutra: "@tahfidz_putra",
-    tiktokPutri: "@tahfidz_putri",
-    youtube: "Pesantren Tahfidz Al-Barokah TV",
-    facebook: "Pondok Pesantren Tahfidz Al-Barokah"
+    igPutra: "@asrama.sunan.bonang",
+    igPutri: "@sunan.bonang.putri",
+    tiktokPutra: "@asrama.sunan.bonang",
+    tiktokPutri: "@asrama.sunan.bonang",
+    youtube: "Sunan Bonang Channel",
+    facebook: "Asrama Tahfidz Sunan Bonang"
   };
 
   const formatSocialUrl = (type, val) => {

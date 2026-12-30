@@ -1532,22 +1532,26 @@ a.wa-floating-btn {
 
 @media (min-width: 1025px) {
   .hero-container.has-pinned-articles {
-    align-items: end !important;
+    align-items: start !important;
   }
   .hero-right-column.has-pinned-articles {
-    padding-top: 155px;
-    justify-content: flex-end;
+    padding-top: 285px !important;
+    justify-content: flex-start !important;
+    gap: 11px !important;
+  }
+  .hero-right-column.has-pinned-articles .hero-pinned-card {
+    padding: 12px 14px !important;
   }
   .hero-right-column.has-pinned-articles .hero-card-banner {
-    padding: 13px 15px !important;
+    padding: 12px 14px !important;
     border-radius: 15px !important;
   }
   .hero-right-column.has-pinned-articles .hero-card-banner > div:first-child {
     margin-bottom: 8px !important;
   }
   .hero-right-column.has-pinned-articles .hero-card-banner > div:first-child h3 {
-    font-size: 13px !important;
-    letter-spacing: 0.4px;
+    font-size: 12px !important;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
     color: #fef08a !important;
   }
@@ -1559,7 +1563,7 @@ a.wa-floating-btn {
     border-radius: 10px !important;
   }
   .hero-right-column.has-pinned-articles .hero-stat-item h3 {
-    font-size: 17px !important;
+    font-size: 16.5px !important;
   }
   .hero-right-column.has-pinned-articles .hero-stat-item p {
     font-size: 10.5px !important;

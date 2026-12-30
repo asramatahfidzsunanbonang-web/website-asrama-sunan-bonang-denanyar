@@ -210,7 +210,21 @@ function stripHeavyBase64ForLocalCache(key, value) {
     return value.map(f => f ? { ...f, image: isHeavyImg(f.image) ? '' : (f.image || '') } : f);
   }
   if ((key === 'pondok_gallery_data' || key === 'pondok_articles_data') && Array.isArray(value)) {
-    return value.map(it => it ? { ...it, image: isHeavyImg(it.image) ? '' : (it.image || '') } : it);
+    return value.map(it => {
+      if (!it) return it;
+      const slimItem = { ...it, image: isHeavyImg(it.image) ? '' : (it.image || '') };
+      if (Array.isArray(slimItem.blocks)) {
+        slimItem.blocks = slimItem.blocks.map(b => {
+          if (!b || typeof b !== 'object') return b;
+          const sb = { ...b };
+          if (isHeavyImg(sb.src)) sb.src = '';
+          if (isHeavyImg(sb.src1)) sb.src1 = '';
+          if (isHeavyImg(sb.src2)) sb.src2 = '';
+          return sb;
+        });
+      }
+      return slimItem;
+    });
   }
   if (key === 'sitahfidz_brosur_pondok' && value && typeof value === 'object') {
     return {
@@ -1929,9 +1943,33 @@ async function saveBrosurPondokToCloudNow(brosurObj) {
   }
 }
 
+async function saveArticlesToCloudNow(articles) {
+  safeLocalWrite('pondok_articles_data', articles);
+  if (!cloudDb || !isFirebaseInitialized) return { ok: false, error: 'Database Cloud belum siap.' };
+  if (!isPengurusFirebaseUser()) return { ok: false, error: 'Sesi login Pengurus/Penulis belum aktif di Firebase Auth. Silakan login ulang.' };
+  isSyncingToCloud = true;
+  updateSyncStatusBadge('syncing', 'Menyimpan Artikel...');
+  try {
+    if (activeSchemaVersion === 2) {
+      await syncPerItemCollection(V2_COLS.ARTICLES, 'articles', Array.isArray(articles) ? articles : [], 'art', true);
+    } else {
+      await pushLocalToCloudV1Legacy();
+    }
+    updateSyncStatusBadge('online', activeSchemaVersion === 2 ? 'Tersinkron Cloud v2' : 'Tersinkron Cloud (v1)');
+    return { ok: true };
+  } catch (err) {
+    console.error('[CloudSync] saveArticlesToCloudNow error:', err);
+    updateSyncStatusBadge('offline', 'Gagal Simpan Artikel');
+    return { ok: false, error: err?.message || String(err) };
+  } finally {
+    setTimeout(() => { isSyncingToCloud = false; }, 900);
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.saveFormalSchoolsToCloudNow = saveFormalSchoolsToCloudNow;
   window.saveBrosurPondokToCloudNow = saveBrosurPondokToCloudNow;
+  window.saveArticlesToCloudNow = saveArticlesToCloudNow;
 }
 
 // ================= FALLBACK PUSH V1 (HANYA JIKA RULES V2 BELUM DI-PUBLISH) =================

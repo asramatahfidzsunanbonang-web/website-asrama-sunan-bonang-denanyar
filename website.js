@@ -2154,6 +2154,106 @@ function filterArticles(category, btnElement) {
 }
 
 let currentActiveArticleId = null;
+let currentArticleZoomPhotos = [];
+
+function formatRichArticleText(rawText) {
+  const safe = escapeHtml(String(rawText || ''));
+  return safe
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function openArticleInlinePhotoZoom(photoIndex) {
+  const item = currentArticleZoomPhotos[photoIndex];
+  if (!item || !item.image) return;
+  if (typeof openInteractiveLightbox === 'function') {
+    openInteractiveLightbox(item, photoIndex, currentArticleZoomPhotos);
+    return;
+  }
+  const lbImg = document.getElementById('lightboxImg');
+  const lbTitle = document.getElementById('lightboxTitle');
+  const lbModal = document.getElementById('modalLightbox');
+  if (lbImg) lbImg.src = item.image;
+  if (lbTitle) lbTitle.textContent = item.title || 'Dokumentasi Berita';
+  if (lbModal) lbModal.classList.add('active');
+}
+window.openArticleInlinePhotoZoom = openArticleInlinePhotoZoom;
+
+function renderArticleBlocksPublic(item) {
+  currentArticleZoomPhotos = [];
+  const registerPhoto = (src, caption) => {
+    const idx = currentArticleZoomPhotos.length;
+    currentArticleZoomPhotos.push({
+      id: `art-photo-${idx}`,
+      image: src,
+      title: caption || item.title || 'Dokumentasi Berita',
+      category: item.category || 'Berita Pondok',
+      date: item.date || '',
+      desc: caption || ''
+    });
+    return idx;
+  };
+
+  if (item.image) {
+    registerPhoto(item.image, item.title);
+  }
+
+  const blocks = Array.isArray(item.blocks) && item.blocks.length > 0
+    ? item.blocks
+    : String(item.content || item.snippet || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => ({ type: 'paragraph', text: p, align: 'left' }));
+
+  return blocks.map(b => {
+    if (!b || !b.type) return '';
+    if (b.type === 'heading') {
+      if (!String(b.text || '').trim()) return '';
+      return `<h4 class="article-block-heading">${escapeHtml(b.text)}</h4>`;
+    }
+    if (b.type === 'paragraph') {
+      if (!String(b.text || '').trim()) return '';
+      const align = (b.align === 'justify' || b.align === 'center') ? b.align : 'left';
+      return `<p class="article-block-paragraph" style="text-align:${align};">${formatRichArticleText(b.text)}</p>`;
+    }
+    if (b.type === 'quote') {
+      if (!String(b.text || '').trim()) return '';
+      const srcHtml = b.source ? `<cite class="article-block-quote-src">— ${escapeHtml(b.source)}</cite>` : '';
+      return `<blockquote class="article-block-quote"><p>${formatRichArticleText(b.text)}</p>${srcHtml}</blockquote>`;
+    }
+    if (b.type === 'image') {
+      if (!b.src) return '';
+      const zIdx = registerPhoto(b.src, b.caption);
+      const cls = b.layout === 'center' ? 'article-block-figure is-center' : 'article-block-figure is-full';
+      const capHtml = b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : '';
+      return `<figure class="${cls}"><img src="${b.src}" alt="${escapeHtml(b.caption || item.title || 'Foto Berita')}" onclick="openArticleInlinePhotoZoom(${zIdx})" title="Klik untuk memperbesar foto">${capHtml}</figure>`;
+    }
+    if (b.type === 'image_duo') {
+      if (!b.src1 && !b.src2) return '';
+      let fig1 = '';
+      let fig2 = '';
+      if (b.src1) {
+        const z1 = registerPhoto(b.src1, b.caption1);
+        fig1 = `<figure class="article-block-figure"><img src="${b.src1}" alt="${escapeHtml(b.caption1 || 'Foto 1')}" onclick="openArticleInlinePhotoZoom(${z1})" title="Klik untuk memperbesar foto">${b.caption1 ? `<figcaption>${escapeHtml(b.caption1)}</figcaption>` : ''}</figure>`;
+      }
+      if (b.src2) {
+        const z2 = registerPhoto(b.src2, b.caption2);
+        fig2 = `<figure class="article-block-figure"><img src="${b.src2}" alt="${escapeHtml(b.caption2 || 'Foto 2')}" onclick="openArticleInlinePhotoZoom(${z2})" title="Klik untuk memperbesar foto">${b.caption2 ? `<figcaption>${escapeHtml(b.caption2)}</figcaption>` : ''}</figure>`;
+      }
+      return `<div class="article-block-duo">${fig1}${fig2}</div>`;
+    }
+    if (b.type === 'image_side') {
+      if (!b.src && !String(b.text || '').trim()) return '';
+      const revClass = b.side === 'right' ? ' is-right' : '';
+      let imgCol = '';
+      if (b.src) {
+        const zIdx = registerPhoto(b.src, b.caption);
+        imgCol = `<figure class="article-block-figure" style="margin:0;"><img src="${b.src}" alt="${escapeHtml(b.caption || 'Foto Berita')}" onclick="openArticleInlinePhotoZoom(${zIdx})" title="Klik untuk memperbesar foto">${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+      }
+      const txtCol = `<div class="article-block-side-text"><p class="article-block-paragraph" style="margin:0;">${formatRichArticleText(b.text || '')}</p></div>`;
+      return `<div class="article-block-side${revClass}">${imgCol}${txtCol}</div>`;
+    }
+    return '';
+  }).join('');
+}
 
 function bacaArtikelDetail(id) {
   currentActiveArticleId = id;
@@ -2167,17 +2267,19 @@ function bacaArtikelDetail(id) {
     <span>✍️ Penulis: <strong>${escapeHtml(item.author || 'Admin')}</strong></span>
   `;
 
+  const formattedContent = renderArticleBlocksPublic(item);
+
   const imgEl = document.getElementById('modalArticleImg');
   if (item.image) {
     imgEl.src = item.image;
     imgEl.style.display = 'block';
+    imgEl.style.cursor = 'zoom-in';
+    imgEl.title = 'Klik untuk memperbesar foto sampul';
+    imgEl.onclick = () => openArticleInlinePhotoZoom(0);
   } else {
     imgEl.style.display = 'none';
+    imgEl.onclick = null;
   }
-
-  // Format content paragraphs
-  const paragraphs = (item.content || item.snippet || '').split(/\n\s*\n/);
-  const formattedContent = paragraphs.map(p => `<p style="margin-bottom:14px; font-size:14.5px; line-height:1.7; color:#334155;">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
 
   document.getElementById('modalArticleContent').innerHTML = formattedContent;
   document.getElementById('modalArticle').classList.add('active');

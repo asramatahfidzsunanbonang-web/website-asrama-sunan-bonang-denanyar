@@ -14338,12 +14338,11 @@ window.geserFotoGaleriAdmin = geserFotoGaleriAdmin;
 function getStoredArticles() {
   const deletedIds = (typeof getDeletedArticleIds === 'function') ? getDeletedArticleIds() : [];
   try {
-    const raw = localStorage.getItem('pondok_articles_data');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.filter(a => a && (!a.id || !deletedIds.includes(a.id)));
-      }
+    const parsed = (typeof window.safeLocalParse === 'function')
+      ? window.safeLocalParse('pondok_articles_data', [])
+      : JSON.parse(localStorage.getItem('pondok_articles_data') || '[]');
+    if (Array.isArray(parsed)) {
+      return parsed.filter(a => a && (!a.id || !deletedIds.includes(a.id)));
     }
   } catch (e) {}
   return [];
@@ -14477,6 +14476,413 @@ function bukaCropperArtikelAdmin() {
 }
 window.bukaCropperArtikelAdmin = bukaCropperArtikelAdmin;
 
+// ================= PENYUSUN BLOK ARTIKEL / BERITA (TEKS + FOTO SISIPAN + TATA LETAK) =================
+let adminArticleBlocks = [];
+let isAdminArticlePreviewMode = false;
+
+function makeArticleBlockId() {
+  return 'BLK-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+function formatRichInlineText(rawText) {
+  const safe = escapeHtml(String(rawText || ''));
+  return safe
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+
+function renderAdminArticleBlocksHtmlPreview(blocks, fallbackContent) {
+  const list = Array.isArray(blocks) && blocks.length > 0
+    ? blocks
+    : String(fallbackContent || '').split(/\n\s*\n/).filter(Boolean).map(p => ({ type: 'paragraph', text: p, align: 'left' }));
+
+  if (list.length === 0) {
+    return '<p style="color:#64748b; font-style:italic;">Belum ada isi artikel yang ditulis.</p>';
+  }
+
+  return list.map(b => {
+    if (!b || !b.type) return '';
+    if (b.type === 'heading') {
+      if (!String(b.text || '').trim()) return '';
+      return `<h4 class="article-block-heading">${escapeHtml(b.text)}</h4>`;
+    }
+    if (b.type === 'paragraph') {
+      if (!String(b.text || '').trim()) return '';
+      const align = (b.align === 'justify' || b.align === 'center') ? b.align : 'left';
+      return `<p class="article-block-paragraph" style="text-align:${align};">${formatRichInlineText(b.text)}</p>`;
+    }
+    if (b.type === 'quote') {
+      if (!String(b.text || '').trim()) return '';
+      const srcHtml = b.source ? `<cite class="article-block-quote-src">— ${escapeHtml(b.source)}</cite>` : '';
+      return `<blockquote class="article-block-quote"><p>${formatRichInlineText(b.text)}</p>${srcHtml}</blockquote>`;
+    }
+    if (b.type === 'image') {
+      if (!b.src) return '';
+      const cls = b.layout === 'center' ? 'article-block-figure is-center' : 'article-block-figure is-full';
+      const capHtml = b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : '';
+      return `<figure class="${cls}"><img src="${b.src}" alt="${escapeHtml(b.caption || 'Foto Berita')}">${capHtml}</figure>`;
+    }
+    if (b.type === 'image_duo') {
+      if (!b.src1 && !b.src2) return '';
+      const fig1 = b.src1 ? `<figure class="article-block-figure"><img src="${b.src1}" alt="${escapeHtml(b.caption1 || 'Foto 1')}">${b.caption1 ? `<figcaption>${escapeHtml(b.caption1)}</figcaption>` : ''}</figure>` : '';
+      const fig2 = b.src2 ? `<figure class="article-block-figure"><img src="${b.src2}" alt="${escapeHtml(b.caption2 || 'Foto 2')}">${b.caption2 ? `<figcaption>${escapeHtml(b.caption2)}</figcaption>` : ''}</figure>` : '';
+      return `<div class="article-block-duo">${fig1}${fig2}</div>`;
+    }
+    if (b.type === 'image_side') {
+      if (!b.src && !String(b.text || '').trim()) return '';
+      const revClass = b.side === 'right' ? ' is-right' : '';
+      const imgCol = b.src
+        ? `<figure class="article-block-figure" style="margin:0;"><img src="${b.src}" alt="${escapeHtml(b.caption || 'Foto Berita')}">${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`
+        : '';
+      const txtCol = `<div class="article-block-side-text"><p class="article-block-paragraph" style="margin:0;">${formatRichInlineText(b.text || '')}</p></div>`;
+      return `<div class="article-block-side${revClass}">${imgCol}${txtCol}</div>`;
+    }
+    return '';
+  }).join('');
+}
+
+function blocksToPlainText(blocks) {
+  if (!Array.isArray(blocks)) return '';
+  return blocks.map(b => {
+    if (!b) return '';
+    if (b.type === 'paragraph' || b.type === 'heading') return String(b.text || '').trim();
+    if (b.type === 'quote') return String(b.text || '').trim() + (b.source ? ` (${b.source})` : '');
+    if (b.type === 'image_side') return String(b.text || '').trim();
+    return '';
+  }).filter(Boolean).join('\n\n');
+}
+
+function compressArticleInlinePhoto(file, maxDim = 960, quality = 0.76) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+    reader.onload = (e) => {
+      const rawUrl = e.target.result;
+      const img = new Image();
+      img.onerror = () => resolve(rawUrl);
+      img.onload = () => {
+        try {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        } catch (err) {
+          resolve(rawUrl);
+        }
+      };
+      img.src = rawUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function recompressDataUrl(dataUrl, maxDim = 760, quality = 0.65) {
+  return new Promise((resolve) => {
+    if (!dataUrl || !String(dataUrl).startsWith('data:image/')) { resolve(dataUrl); return; }
+    const img = new Image();
+    img.onerror = () => resolve(dataUrl);
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          const ratio = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch (e) {
+        resolve(dataUrl);
+      }
+    };
+    img.src = dataUrl;
+  });
+}
+
+function updateArticleSizeIndicator() {
+  const badge = document.getElementById('articleSizeBadge');
+  if (!badge) return;
+  const cover = document.getElementById('adminArticleImgBase64')?.value || '';
+  const payload = JSON.stringify({ cover, blocks: adminArticleBlocks });
+  const kb = Math.max(1, Math.round(payload.length / 1024));
+  if (kb > 850) {
+    badge.style.color = '#dc2626';
+    badge.textContent = `Ukuran: ~${kb} KB (Akan dikompres otomatis saat simpan)`;
+  } else if (kb > 620) {
+    badge.style.color = '#b45309';
+    badge.textContent = `Ukuran: ~${kb} KB / 850 KB`;
+  } else {
+    badge.style.color = '#0f4c3a';
+    badge.textContent = `Ukuran: ~${kb} KB / 850 KB (Aman)`;
+  }
+}
+
+function addArticleBlock(type) {
+  const id = makeArticleBlockId();
+  if (type === 'paragraph') {
+    adminArticleBlocks.push({ id, type: 'paragraph', text: '', align: 'left' });
+  } else if (type === 'heading') {
+    adminArticleBlocks.push({ id, type: 'heading', text: '' });
+  } else if (type === 'image') {
+    adminArticleBlocks.push({ id, type: 'image', src: '', caption: '', layout: 'full' });
+  } else if (type === 'image_duo') {
+    adminArticleBlocks.push({ id, type: 'image_duo', src1: '', caption1: '', src2: '', caption2: '' });
+  } else if (type === 'image_side') {
+    adminArticleBlocks.push({ id, type: 'image_side', src: '', caption: '', text: '', side: 'left' });
+  } else if (type === 'quote') {
+    adminArticleBlocks.push({ id, type: 'quote', text: '', source: '' });
+  }
+  renderAdminArticleBlocks();
+  const listEl = document.getElementById('articleBlocksList');
+  if (listEl && listEl.lastElementChild) {
+    const focusable = listEl.lastElementChild.querySelector('textarea, input[type="text"]');
+    if (focusable) focusable.focus();
+  }
+}
+
+function moveArticleBlock(idx, dir) {
+  const target = idx + dir;
+  if (target < 0 || target >= adminArticleBlocks.length) return;
+  const tmp = adminArticleBlocks[idx];
+  adminArticleBlocks[idx] = adminArticleBlocks[target];
+  adminArticleBlocks[target] = tmp;
+  renderAdminArticleBlocks();
+}
+
+function removeArticleBlock(idx) {
+  if (adminArticleBlocks.length <= 1) {
+    showToast("Minimal harus ada 1 bagian di dalam artikel.", "info");
+    return;
+  }
+  adminArticleBlocks.splice(idx, 1);
+  renderAdminArticleBlocks();
+}
+
+function updateArticleBlockField(idx, field, value) {
+  if (!adminArticleBlocks[idx]) return;
+  adminArticleBlocks[idx][field] = value;
+  if (field === 'align' || field === 'layout' || field === 'side') {
+    renderAdminArticleBlocks();
+  } else {
+    updateArticleSizeIndicator();
+  }
+}
+
+async function handleArticleBlockPhotoUpload(idx, field, event) {
+  const input = event.target;
+  const file = input && input.files ? input.files[0] : null;
+  if (!file || !adminArticleBlocks[idx]) return;
+  try {
+    showToast("Memproses & mengompres foto sisipan...", "info");
+    const maxDim = adminArticleBlocks[idx].type === 'image_duo' ? 760 : 960;
+    const compressed = await compressArticleInlinePhoto(file, maxDim, 0.76);
+    adminArticleBlocks[idx][field] = compressed;
+    renderAdminArticleBlocks();
+    showToast("Foto sisipan siap ditampilkan di dalam berita.", "success");
+  } catch (err) {
+    showToast("Gagal memuat foto: " + (err?.message || err), "error");
+  } finally {
+    if (input) input.value = '';
+  }
+}
+
+function clearArticleBlockPhoto(idx, field) {
+  if (!adminArticleBlocks[idx]) return;
+  adminArticleBlocks[idx][field] = '';
+  renderAdminArticleBlocks();
+}
+
+function renderAdminArticleBlocks() {
+  const container = document.getElementById('articleBlocksList');
+  if (!container) return;
+
+  const typeLabels = {
+    paragraph: 'Paragraf Teks',
+    heading: 'Sub-Judul Bagian',
+    image: 'Foto di Dalam Tulisan',
+    image_duo: '2 Foto Berdampingan',
+    image_side: 'Foto & Teks Berdampingan',
+    quote: 'Kutipan / Sorotan'
+  };
+
+  container.innerHTML = adminArticleBlocks.map((b, idx) => {
+    const label = typeLabels[b.type] || 'Bagian';
+    const headerHtml = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #efebe2;">
+        <span style="font-size:11.5px; font-weight:800; color:#0f4c3a;">#${idx + 1} • ${label}</span>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="moveArticleBlock(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} style="padding:2px 7px; font-size:11px;" title="Naikkan urutan">▲</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="moveArticleBlock(${idx}, 1)" ${idx === adminArticleBlocks.length - 1 ? 'disabled' : ''} style="padding:2px 7px; font-size:11px;" title="Turunkan urutan">▼</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="removeArticleBlock(${idx})" style="padding:2px 7px; font-size:11px; color:#dc2626; border-color:#fca5a5;" title="Hapus bagian ini">✕</button>
+        </div>
+      </div>
+    `;
+
+    let bodyHtml = '';
+    if (b.type === 'paragraph') {
+      const alignBtn = (val, txt) => `<button type="button" onclick="updateArticleBlockField(${idx}, 'align', '${val}')" style="padding:3px 9px; font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; border:1px solid ${b.align === val ? '#0f4c3a' : '#d6ccb8'}; background:${b.align === val ? '#edf5f0' : '#fff'}; color:${b.align === val ? '#0f4c3a' : '#505752'};">${txt}</button>`;
+      bodyHtml = `
+        <div style="display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap; align-items:center;">
+          <span style="font-size:11px; color:#64748b;">Perataan:</span>
+          ${alignBtn('left', 'Rata Kiri')}
+          ${alignBtn('justify', 'Rata Kanan-Kiri')}
+          ${alignBtn('center', 'Tengah')}
+        </div>
+        <textarea class="form-control" rows="4" placeholder="Tulis paragraf berita di sini..." oninput="updateArticleBlockField(${idx}, 'text', this.value)">${escapeHtml(b.text || '')}</textarea>
+      `;
+    } else if (b.type === 'heading') {
+      bodyHtml = `
+        <input type="text" class="form-control" placeholder="Contoh: Rangkaian Acara & Penyerahan Syahadah" value="${escapeHtml(b.text || '')}" oninput="updateArticleBlockField(${idx}, 'text', this.value)" style="font-weight:700;">
+      `;
+    } else if (b.type === 'quote') {
+      bodyHtml = `
+        <textarea class="form-control" rows="2" placeholder="Tuliskan kutipan penting / dawuh / sambutan..." oninput="updateArticleBlockField(${idx}, 'text', this.value)" style="margin-bottom:6px;">${escapeHtml(b.text || '')}</textarea>
+        <input type="text" class="form-control" placeholder="Sumber kutipan (opsional), misal: Pengasuh Asrama" value="${escapeHtml(b.source || '')}" oninput="updateArticleBlockField(${idx}, 'source', this.value)" style="font-size:12px;">
+      `;
+    } else if (b.type === 'image') {
+      const layBtn = (val, txt) => `<button type="button" onclick="updateArticleBlockField(${idx}, 'layout', '${val}')" style="padding:3px 9px; font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; border:1px solid ${b.layout === val ? '#0f4c3a' : '#d6ccb8'}; background:${b.layout === val ? '#edf5f0' : '#fff'}; color:${b.layout === val ? '#0f4c3a' : '#505752'};">${txt}</button>`;
+      bodyHtml = `
+        <div style="display:flex; gap:5px; margin-bottom:8px; flex-wrap:wrap; align-items:center;">
+          <span style="font-size:11px; color:#64748b;">Ukuran Tampil:</span>
+          ${layBtn('full', 'Lebar Penuh')}
+          ${layBtn('center', 'Tengah Rapi')}
+        </div>
+        ${b.src ? `
+          <div style="position:relative; margin-bottom:8px;">
+            <img src="${b.src}" alt="Preview" style="display:block; width:${b.layout === 'center' ? '72%' : '100%'}; margin:0 auto; max-height:220px; object-fit:cover; border-radius:8px; border:1px solid #d6ccb8;">
+            <div style="display:flex; gap:6px; margin-top:6px; justify-content:center;">
+              <label style="padding:4px 10px; border-radius:7px; border:1px solid #0f4c3a; color:#0f4c3a; background:#edf5f0; font-size:11.5px; font-weight:700; cursor:pointer;">
+                Ganti Foto <input type="file" accept="image/*" onchange="handleArticleBlockPhotoUpload(${idx}, 'src', event)" style="display:none;">
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearArticleBlockPhoto(${idx}, 'src')" style="font-size:11.5px; padding:4px 10px; color:#dc2626; border-color:#fca5a5;">Hapus Foto</button>
+            </div>
+          </div>
+        ` : `
+          <label style="display:flex; align-items:center; justify-content:center; gap:6px; padding:16px 12px; border:1.5px dashed #0f4c3a; border-radius:9px; background:#edf5f0; color:#0f4c3a; font-size:12.5px; font-weight:700; cursor:pointer; margin-bottom:8px;">
+            Pilih Foto Sisipan dari Galeri / Kamera
+            <input type="file" accept="image/*" onchange="handleArticleBlockPhotoUpload(${idx}, 'src', event)" style="display:none;">
+          </label>
+        `}
+        <input type="text" class="form-control" placeholder="Keterangan di bawah foto / caption (opsional)..." value="${escapeHtml(b.caption || '')}" oninput="updateArticleBlockField(${idx}, 'caption', this.value)" style="font-size:12px;">
+      `;
+    } else if (b.type === 'image_duo') {
+      const renderSlot = (slotNum, srcKey, capKey) => `
+        <div style="background:#faf8f3; border:1px solid #e4dbca; border-radius:9px; padding:8px;">
+          <div style="font-size:11px; font-weight:700; color:#505752; margin-bottom:6px;">Foto ${slotNum}</div>
+          ${b[srcKey] ? `
+            <img src="${b[srcKey]}" alt="Foto ${slotNum}" style="display:block; width:100%; height:130px; object-fit:cover; border-radius:7px; margin-bottom:6px; border:1px solid #d6ccb8;">
+            <div style="display:flex; gap:5px; margin-bottom:6px;">
+              <label style="flex:1; text-align:center; padding:4px 6px; border-radius:6px; border:1px solid #0f4c3a; color:#0f4c3a; background:#edf5f0; font-size:11px; font-weight:700; cursor:pointer;">
+                Ganti <input type="file" accept="image/*" onchange="handleArticleBlockPhotoUpload(${idx}, '${srcKey}', event)" style="display:none;">
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="clearArticleBlockPhoto(${idx}, '${srcKey}')" style="font-size:11px; padding:4px 8px; color:#dc2626;">Hapus</button>
+            </div>
+          ` : `
+            <label style="display:flex; align-items:center; justify-content:center; height:105px; border:1.5px dashed #0f4c3a; border-radius:7px; background:#edf5f0; color:#0f4c3a; font-size:11.5px; font-weight:700; cursor:pointer; margin-bottom:6px; text-align:center; padding:8px;">
+              + Pilih Foto ${slotNum}
+              <input type="file" accept="image/*" onchange="handleArticleBlockPhotoUpload(${idx}, '${srcKey}', event)" style="display:none;">
+            </label>
+          `}
+          <input type="text" class="form-control" placeholder="Caption foto ${slotNum} (opsional)" value="${escapeHtml(b[capKey] || '')}" oninput="updateArticleBlockField(${idx}, '${capKey}', this.value)" style="font-size:11.5px;">
+        </div>
+      `;
+      bodyHtml = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:8px;">
+          ${renderSlot(1, 'src1', 'caption1')}
+          ${renderSlot(2, 'src2', 'caption2')}
+        </div>
+      `;
+    } else if (b.type === 'image_side') {
+      const sideBtn = (val, txt) => `<button type="button" onclick="updateArticleBlockField(${idx}, 'side', '${val}')" style="padding:3px 9px; font-size:11px; font-weight:700; border-radius:6px; cursor:pointer; border:1px solid ${b.side === val ? '#0f4c3a' : '#d6ccb8'}; background:${b.side === val ? '#edf5f0' : '#fff'}; color:${b.side === val ? '#0f4c3a' : '#505752'};">${txt}</button>`;
+      bodyHtml = `
+        <div style="display:flex; gap:5px; margin-bottom:8px; flex-wrap:wrap; align-items:center;">
+          <span style="font-size:11px; color:#64748b;">Posisi Foto:</span>
+          ${sideBtn('left', 'Foto Kiri + Teks Kanan')}
+          ${sideBtn('right', 'Teks Kiri + Foto Kanan')}
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; align-items:start;">
+          <div>
+            ${b.src ? `
+              <img src="${b.src}" alt="Foto samping" style="display:block; width:100%; height:140px; object-fit:cover; border-radius:8px; margin-bottom:6px; border:1px solid #d6ccb8;">
+              <div style="display:flex; gap:5px; margin-bottom:6px;">
+                <label style="flex:1; text-align:center; padding:4px 6px; border-radius:6px; border:1px solid #0f4c3a; color:#0f4c3a; background:#edf5f0; font-size:11px; font-weight:700; cursor:pointer;">
+                  Ganti Foto <input type="file" accept="image/*" onchange="handleArticleBlockPhotoUpload(${idx}, 'src', event)" style="display:none;">
+                </label>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="clearArticleBlockPhoto(${idx}, 'src')" style="font-size:11px; padding:4px 8px; color:#dc2626;">Hapus</button>
+              </div>
+            ` : `
+              <label style="display:flex; align-items:center; justify-content:center; height:120px; border:1.5px dashed #0f4c3a; border-radius:8px; background:#edf5f0; color:#0f4c3a; font-size:12px; font-weight:700; cursor:pointer; margin-bottom:6px; text-align:center; padding:8px;">
+                + Pilih Foto Samping
+                <input type="file" accept="image/*" onchange="handleArticleBlockPhotoUpload(${idx}, 'src', event)" style="display:none;">
+              </label>
+            `}
+            <input type="text" class="form-control" placeholder="Caption foto (opsional)" value="${escapeHtml(b.caption || '')}" oninput="updateArticleBlockField(${idx}, 'caption', this.value)" style="font-size:11.5px;">
+          </div>
+          <div>
+            <textarea class="form-control" rows="6" placeholder="Tuliskan penjelasan/paragraf di samping foto ini..." oninput="updateArticleBlockField(${idx}, 'text', this.value)">${escapeHtml(b.text || '')}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    return `<div style="background:#ffffff; border:1px solid #d6ccb8; border-radius:11px; padding:11px 12px;">${headerHtml}${bodyHtml}</div>`;
+  }).join('');
+
+  updateArticleSizeIndicator();
+}
+
+function toggleAdminArticlePreview(forceState = null) {
+  isAdminArticlePreviewMode = (typeof forceState === 'boolean') ? forceState : !isAdminArticlePreviewMode;
+  const editorWrap = document.getElementById('articleBlocksEditorWrap');
+  const previewWrap = document.getElementById('articlePreviewWrap');
+  const previewBody = document.getElementById('articlePreviewBody');
+  const btn = document.getElementById('btnToggleArticlePreview');
+  if (!editorWrap || !previewWrap) return;
+
+  if (isAdminArticlePreviewMode) {
+    const title = (document.getElementById('adminArticleTitle')?.value || '').trim() || 'Judul Artikel';
+    const cover = document.getElementById('adminArticleImgBase64')?.value || '';
+    const coverHtml = cover ? `<img src="${cover}" alt="Sampul" style="width:100%; max-height:260px; object-fit:cover; border-radius:10px; margin-bottom:14px;">` : '';
+    if (previewBody) {
+      previewBody.innerHTML = `<h3 style="margin:0 0 12px 0; font-size:19px; color:#181c1a; line-height:1.3;">${escapeHtml(title)}</h3>${coverHtml}${renderAdminArticleBlocksHtmlPreview(adminArticleBlocks, '')}`;
+    }
+    editorWrap.style.display = 'none';
+    previewWrap.style.display = 'block';
+    if (btn) btn.textContent = 'Kembali ke Editor';
+  } else {
+    editorWrap.style.display = 'block';
+    previewWrap.style.display = 'none';
+    if (btn) btn.textContent = 'Pratinjau Berita';
+  }
+}
+
+window.addArticleBlock = addArticleBlock;
+window.moveArticleBlock = moveArticleBlock;
+window.removeArticleBlock = removeArticleBlock;
+window.updateArticleBlockField = updateArticleBlockField;
+window.handleArticleBlockPhotoUpload = handleArticleBlockPhotoUpload;
+window.clearArticleBlockPhoto = clearArticleBlockPhoto;
+window.toggleAdminArticlePreview = toggleAdminArticlePreview;
+
 function openModalAdminAddArticle(editId = null) {
   const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
   if (role !== 'ADMIN' && role !== 'PENULIS') {
@@ -14497,16 +14903,19 @@ function openModalAdminAddArticle(editId = null) {
   if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
   setAdminArticlePreviewUI('');
   selectAdminArticleCategory('Berita Pondok');
+  toggleAdminArticlePreview(false);
 
   const activeName = sessionStorage.getItem('sitahfidz_active_name') || '';
   if (authorEl && activeName) authorEl.value = activeName;
+
+  adminArticleBlocks = [{ id: makeArticleBlockId(), type: 'paragraph', text: '', align: 'left' }];
 
   if (editId) {
     const art = getStoredArticles().find(a => a.id === editId);
     if (art) {
       if (idEl) idEl.value = art.id;
-      if (titleHead) titleHead.textContent = '✏️ Edit Artikel Website';
-      if (btnSubmit) btnSubmit.textContent = '💾 Simpan Perubahan Artikel';
+      if (titleHead) titleHead.textContent = 'Edit Artikel Website';
+      if (btnSubmit) btnSubmit.textContent = 'Simpan Perubahan Artikel';
       const setV = (i, v) => { const el = document.getElementById(i); if (el) el.value = v || ''; };
       setV('adminArticleTitle', art.title);
       selectAdminArticleCategory(art.category || 'Berita Pondok');
@@ -14514,14 +14923,24 @@ function openModalAdminAddArticle(editId = null) {
       setV('adminArticleDate', art.date || new Date().toISOString().split('T')[0]);
       setV('adminArticleSnippet', art.snippet);
       setV('adminArticleContent', art.content);
+      if (Array.isArray(art.blocks) && art.blocks.length > 0) {
+        adminArticleBlocks = JSON.parse(JSON.stringify(art.blocks));
+      } else if (art.content) {
+        const paras = String(art.content).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+        adminArticleBlocks = paras.length > 0
+          ? paras.map(p => ({ id: makeArticleBlockId(), type: 'paragraph', text: p, align: 'left' }))
+          : [{ id: makeArticleBlockId(), type: 'paragraph', text: '', align: 'left' }];
+      }
       if (art.image) {
         setAdminArticlePreviewUI(art.image, '✓ Foto sampul tersimpan');
       }
     }
   } else {
-    if (titleHead) titleHead.textContent = '✍️ Publikasikan Artikel / Berita Baru ke Website';
-    if (btnSubmit) btnSubmit.textContent = '🚀 Publikasikan ke Website';
+    if (titleHead) titleHead.textContent = 'Publikasikan Artikel / Berita Baru ke Website';
+    if (btnSubmit) btnSubmit.textContent = 'Publikasikan ke Website';
   }
+
+  renderAdminArticleBlocks();
 
   const modal = document.getElementById('modalAdminAddArticle');
   if (modal) {
@@ -14597,7 +15016,7 @@ function previewAdminArticleImage(event) {
   reader.readAsDataURL(file);
 }
 
-function submitAdminNewArticle(e) {
+async function submitAdminNewArticle(e) {
   e.preventDefault();
   const role = sessionStorage.getItem('sitahfidz_active_role') || 'ADMIN';
   if (role !== 'ADMIN' && role !== 'PENULIS') {
@@ -14612,53 +15031,118 @@ function submitAdminNewArticle(e) {
   const author = (document.getElementById('adminArticleAuthor')?.value || '').trim() || defaultAuthor;
   const date = document.getElementById('adminArticleDate')?.value || new Date().toISOString().split('T')[0];
   const snippet = (document.getElementById('adminArticleSnippet')?.value || '').trim();
-  const content = (document.getElementById('adminArticleContent')?.value || '').trim();
-  const image = document.getElementById('adminArticleImgBase64')?.value || 'https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80';
+  let image = document.getElementById('adminArticleImgBase64')?.value || 'https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80';
+
+  // Bersihkan blok yang benar-benar kosong
+  const cleanedBlocks = (Array.isArray(adminArticleBlocks) ? adminArticleBlocks : []).filter(b => {
+    if (!b || !b.type) return false;
+    if (b.type === 'paragraph' || b.type === 'heading' || b.type === 'quote') return String(b.text || '').trim().length > 0;
+    if (b.type === 'image') return Boolean(b.src);
+    if (b.type === 'image_duo') return Boolean(b.src1 || b.src2);
+    if (b.type === 'image_side') return Boolean(b.src || String(b.text || '').trim());
+    return false;
+  });
+
+  const plainContent = blocksToPlainText(cleanedBlocks);
+  const contentEl = document.getElementById('adminArticleContent');
+  if (contentEl) contentEl.value = plainContent;
 
   if (!title) {
     showToast("Judul artikel wajib diisi!", "error");
     return;
   }
+  if (cleanedBlocks.length === 0) {
+    showToast("Isi artikel masih kosong. Tambahkan minimal 1 paragraf atau foto.", "error");
+    return;
+  }
 
-  const articles = getStoredArticles();
-  if (editId) {
-    const idx = articles.findIndex(a => a.id === editId);
-    if (idx !== -1) {
-      articles[idx] = {
-        ...articles[idx],
+  const btnSubmit = document.getElementById('btnSubmitAdminArticle');
+  const prevBtnText = btnSubmit ? btnSubmit.textContent : '';
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Menyimpan ke Cloud...';
+  }
+
+  try {
+    // Jaga agar total 1 dokumen artikel selalu aman di bawah batas 1 MB Firestore
+    let finalBlocks = JSON.parse(JSON.stringify(cleanedBlocks));
+    const calcSize = () => JSON.stringify({ title, category, author, date, snippet, content: plainContent, image, blocks: finalBlocks }).length;
+
+    if (calcSize() > 860000) {
+      if (String(image).startsWith('data:image/')) {
+        image = await recompressDataUrl(image, 900, 0.68);
+      }
+      for (let i = 0; i < finalBlocks.length; i++) {
+        const b = finalBlocks[i];
+        if (b.src && String(b.src).startsWith('data:image/')) b.src = await recompressDataUrl(b.src, 780, 0.65);
+        if (b.src1 && String(b.src1).startsWith('data:image/')) b.src1 = await recompressDataUrl(b.src1, 640, 0.64);
+        if (b.src2 && String(b.src2).startsWith('data:image/')) b.src2 = await recompressDataUrl(b.src2, 640, 0.64);
+      }
+    }
+    if (calcSize() > 930000) {
+      for (let i = 0; i < finalBlocks.length; i++) {
+        const b = finalBlocks[i];
+        if (b.src && String(b.src).startsWith('data:image/')) b.src = await recompressDataUrl(b.src, 620, 0.54);
+        if (b.src1 && String(b.src1).startsWith('data:image/')) b.src1 = await recompressDataUrl(b.src1, 520, 0.52);
+        if (b.src2 && String(b.src2).startsWith('data:image/')) b.src2 = await recompressDataUrl(b.src2, 520, 0.52);
+      }
+    }
+
+    const articles = getStoredArticles();
+    let savedArtObj = null;
+    if (editId) {
+      const idx = articles.findIndex(a => a.id === editId);
+      if (idx !== -1) {
+        articles[idx] = {
+          ...articles[idx],
+          title,
+          category,
+          author,
+          date,
+          snippet,
+          content: plainContent || snippet,
+          blocks: finalBlocks,
+          image: image || articles[idx].image
+        };
+        savedArtObj = articles[idx];
+      }
+    }
+    if (!savedArtObj) {
+      savedArtObj = {
+        id: "ART-" + Date.now(),
         title,
         category,
         author,
         date,
         snippet,
-        content,
-        image: image || articles[idx].image
+        content: plainContent || snippet,
+        blocks: finalBlocks,
+        image
       };
+      articles.unshift(savedArtObj);
+    }
+
+    if (typeof window.saveArticlesToCloudNow === 'function') {
+      const res = await window.saveArticlesToCloudNow(articles);
+      if (!res || !res.ok) {
+        showToast("⚠️ Gagal menyimpan artikel ke Cloud: " + (res?.error || 'Periksa koneksi internet Anda.'), "error");
+        return;
+      }
+    } else {
       saveStoredArticles(articles);
-      closeModalAdminAddArticle();
-      renderWebArticlesTable();
-      showToast("✅ Perubahan artikel berhasil disimpan ke website!", "success");
-      return;
+    }
+
+    closeModalAdminAddArticle();
+    renderWebArticlesTable();
+    showToast(editId ? "Perubahan artikel berhasil disimpan ke website!" : "Artikel berhasil dipublikasikan ke website!", "success");
+  } catch (err) {
+    showToast("Gagal menyimpan artikel: " + (err?.message || err), "error");
+  } finally {
+    if (btnSubmit) {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = prevBtnText || 'Publikasikan ke Website';
     }
   }
-
-  const newArt = {
-    id: "ART-" + Date.now(),
-    title: title,
-    category: category,
-    author: author,
-    date: date,
-    snippet: snippet,
-    content: content,
-    image: image
-  };
-
-  articles.unshift(newArt);
-  saveStoredArticles(articles);
-
-  closeModalAdminAddArticle();
-  renderWebArticlesTable();
-  showToast("🚀 Artikel berhasil dipublikasikan ke website!", "success");
 }
 
 function hapusArtikelAdmin(id) {

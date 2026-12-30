@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-toastfix">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-auditfix">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-artblocks">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -5266,14 +5266,56 @@
             <textarea id="adminArticleSnippet" class="form-control" rows="2" placeholder="Satu atau dua kalimat ringkasan artikel..." required></textarea>
           </div>
 
+          <!-- PENYUSUN ISI & TATA LETAK BERITA (BLOK TEKS, SUB-JUDUL, FOTO SISIPAN, 2 FOTO, KUTIPAN) -->
           <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label">Isi Lengkap Artikel <span style="color:red;">*</span></label>
-            <textarea id="adminArticleContent" class="form-control" rows="6" placeholder="Tuliskan isi artikel secara lengkap di sini..." required></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <div>
+                <label class="form-label" style="margin-bottom:2px;">Isi &amp; Tata Letak Artikel <span style="color:red;">*</span></label>
+                <div style="font-size:11.5px; color:#64748b;">Susun paragraf, sub-judul, kutipan, dan foto di dalam tulisan lalu atur urutannya dengan tombol ▲ / ▼.</div>
+              </div>
+              <button type="button" id="btnToggleArticlePreview" class="btn btn-secondary btn-sm" onclick="toggleAdminArticlePreview()" style="font-size:12px; font-weight:700; padding:6px 12px; border-radius:8px;">
+                Pratinjau Berita
+              </button>
+            </div>
+
+            <textarea id="adminArticleContent" style="display:none;"></textarea>
+
+            <!-- Area Edit Blok -->
+            <div id="articleBlocksEditorWrap">
+              <div id="articleBlocksList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:10px;">
+                <!-- Dynamic blocks rendered by renderAdminArticleBlocks() -->
+              </div>
+
+              <!-- Toolbar Tambah Blok (Ramah HP & PC) -->
+              <div style="background:#f8f6f0; border:1px dashed #c4b89f; border-radius:11px; padding:10px;">
+                <div style="font-size:11px; font-weight:700; color:#505752; margin-bottom:7px; text-transform:uppercase; letter-spacing:0.4px;">+ Tambah Bagian ke Dalam Tulisan:</div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('paragraph')" style="font-size:12px; font-weight:700; padding:6px 11px;">+ Paragraf</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('heading')" style="font-size:12px; font-weight:700; padding:6px 11px;">+ Sub-Judul</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ Foto Sisipan</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image_duo')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ 2 Foto Berdampingan</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image_side')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ Foto &amp; Teks Samping</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('quote')" style="font-size:12px; font-weight:700; padding:6px 11px;">+ Kutipan</button>
+                </div>
+                <div id="articleSizeIndicator" style="margin-top:8px; font-size:11px; color:#505752; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                  <span>Tips: Gunakan **teks** untuk menebalkan kata penting di paragraf.</span>
+                  <span id="articleSizeBadge" style="font-weight:700; color:#0f4c3a;">Ukuran: ~1 KB / 850 KB</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Area Pratinjau Tampilan Pembaca -->
+            <div id="articlePreviewWrap" style="display:none; background:#ffffff; border:1.5px solid #d6ccb8; border-radius:12px; padding:18px 20px;">
+              <div style="font-size:11px; font-weight:800; color:#0f4c3a; text-transform:uppercase; letter-spacing:0.6px; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #ece6d8;">
+                Pratinjau Tampilan Berita di Website
+              </div>
+              <div id="articlePreviewBody"></div>
+            </div>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeModalAdminAddArticle()">Batal</button>
-          <button type="submit" id="btnSubmitAdminArticle" class="btn btn-primary" style="background:#7c3aed; border-color:#7c3aed;">🚀 Publikasikan ke Website</button>
+          <button type="submit" id="btnSubmitAdminArticle" class="btn btn-primary" style="background:#0f4c3a; border-color:#0f4c3a;">Publikasikan ke Website</button>
         </div>
       </form>
     </div>
@@ -5523,9 +5565,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261231-v2mig"></script>
+  <script src="firebase-sync.js?v=20261231-artblocks"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-galclear"></script>
+  <script src="app.js?v=20261231-artblocks"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

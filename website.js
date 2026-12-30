@@ -1309,7 +1309,7 @@ function openModalBrosurSekolah(index) {
       </div>
 
       <p style="font-size:13px; color:#475569; line-height:1.6; margin:0 0 16px 0;">
-        ${escapeHtml(school.desc || 'Sekolah formal terpadu di kawasan Denanyar yang terintegrasi dengan jadwal mengaji dan setoran hafalan pondok pesantren.')}
+        ${escapeHtml((school.desc || "Sekolah formal terpadu di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang yang terintegrasi dengan jadwal mengaji dan setoran hafalan pondok pesantren.").replace(/di kawasan Denanyar/gi, "di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang"))}
       </p>
 
       <h5 style="font-size:13.5px; font-weight:700; color:#065f46; margin:0 0 10px 0; display:flex; align-items:center; gap:6px;">

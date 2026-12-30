@@ -818,7 +818,7 @@ const DEFAULT_FORMAL_SCHOOLS = [
     icon: '🏛️',
     tagColor: '#059669',
     gradient: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
-    desc: 'Madrasah Tsanawiyah rujukan nasional di kawasan Denanyar dengan integrasi kurikulum Kemenag dan kelas riset sains terpadu tahfidz Al-Qur\'an.',
+    desc: "Madrasah Tsanawiyah rujukan nasional di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang dengan integrasi kurikulum Kemenag dan kelas riset sains terpadu tahfidz Al-Qur'an.",
     highlights: [
       'Kelas Unggulan Sains, Riset & Digital Terpadu',
       'Pengembangan Minat Riset, Sains & Teknologi Digital',

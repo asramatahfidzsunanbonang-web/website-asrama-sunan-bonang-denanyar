@@ -1590,12 +1590,56 @@ a.wa-floating-btn {
   .site-navbar {
     padding: 7px 20px !important;
   }
+  body.portal-mode-simple.view-beranda {
+    min-height: 100vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
   body.portal-mode-simple.view-beranda header#beranda,
   .hero-section {
-    min-height: calc(100vh - 82px) !important;
-    padding: 18px 24px 20px 24px !important;
+    flex: 1 0 auto !important;
+    min-height: 0 !important;
+    padding: 16px 24px 18px 24px !important;
     display: flex !important;
     align-items: center !important;
+  }
+  /* Sleek Compact Single-Screen Footer Bar on Desktop Beranda (Pengasuh + IG/TikTok/YT/FB + Maps visible without scrolling!) */
+  body.portal-mode-simple.view-beranda .site-footer {
+    flex-shrink: 0 !important;
+    padding: 10px 24px 9px 24px !important;
+  }
+  body.portal-mode-simple.view-beranda .site-footer .footer-container {
+    display: none !important;
+  }
+  body.portal-mode-simple.view-beranda .site-footer .footer-social-bar {
+    max-width: 1360px !important;
+    margin: 0 auto !important;
+    padding: 0 175px 7px 0 !important;
+    border-top: none !important;
+    gap: 8px 14px !important;
+  }
+  body.portal-mode-simple.view-beranda .site-footer .footer-compact-pimpinan {
+    display: inline-block !important;
+  }
+  body.portal-mode-simple.view-beranda .site-footer .footer-compact-maps-link {
+    display: inline-flex !important;
+  }
+  body.portal-mode-simple.view-beranda .site-footer .footer-social-links a {
+    padding: 4px 10px !important;
+    font-size: 11.5px !important;
+  }
+  body.portal-mode-simple.view-beranda .site-footer .footer-bottom {
+    max-width: 1360px !important;
+    margin: 0 auto !important;
+    padding: 7px 175px 0 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    font-size: 11px !important;
+  }
+  body.portal-mode-simple.view-beranda .floating-wa-btn {
+    bottom: 14px !important;
+    right: 16px !important;
+    padding: 8px 14px !important;
+    font-size: 12px !important;
   }
   .hero-container {
     width: 100% !important;

@@ -2901,16 +2901,37 @@ function handleFormPSB(e) {
   updatePendaftarCount();
 
   // Sinkronisasi otomatis ke Firebase Cloud Firestore (hanya tulis dokumen baru ke koleksi psb_submissions)
-  // Dokumen sitahfidz_data/main dilindungi Firestore Rules; Panel Admin akan otomatis menarik pendaftar baru dari psb_submissions.
-  try {
-    if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
-      const db = firebase.firestore();
-      db.collection('psb_submissions').doc(regNo).set(pendaftar)
-        .catch(err => console.warn('Firestore psb_submissions write error:', err));
+  // Foto HD tetap penuh dikirim ke Google Drive; versi Firebase otomatis diperkecil (< 800 KB total) agar 100% aman dari batas 1 MB dokumen Firestore.
+  (async () => {
+    try {
+      if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) {
+        const db = firebase.firestore();
+        const shrinkDoc = async (b64, maxDim, q) => {
+          if (!b64 || !String(b64).startsWith('data:image')) return b64 || '';
+          return await shrinkBase64Image(b64, maxDim, q);
+        };
+        const buildCloudPsb = async (maxDim, q) => ({
+          ...pendaftar,
+          fotoSantri: await shrinkDoc(fotoSantri, maxDim, q),
+          fotoKK: await shrinkDoc(fotoKK, maxDim, q),
+          fotoKTP: await shrinkDoc(fotoKTP, maxDim, q),
+          fotoKtpIbu: await shrinkDoc(fotoKtpIbu, maxDim, q),
+          fotoAkta: await shrinkDoc(fotoAkta, maxDim, q)
+        });
+
+        let cloudPsb = await buildCloudPsb(560, 0.52);
+        if (JSON.stringify(cloudPsb).length > 820000) {
+          cloudPsb = await buildCloudPsb(380, 0.42);
+        }
+        if (JSON.stringify(cloudPsb).length > 900000) {
+          cloudPsb = { ...pendaftar, fotoSantri: 'ada', fotoKK: 'ada', fotoKTP: 'ada', fotoKtpIbu: 'ada', fotoAkta: 'ada' };
+        }
+        await db.collection('psb_submissions').doc(regNo).set(cloudPsb);
+      }
+    } catch (errCloud) {
+      console.warn('PSB cloud sync exception:', errCloud);
     }
-  } catch (errCloud) {
-    console.warn('PSB cloud sync exception:', errCloud);
-  }
+  })();
 
   // Alumni Data (Kosongkan data contoh/dummy bawaan)
   try {
@@ -3004,6 +3025,34 @@ function handleFileCompress(event, previewId, hiddenInputId) {
       const newKb = (newSize / 1024).toFixed(0);
       previewEl.textContent = `✓ Siap (${origMb} MB dioptimalkan jadi ${newKb} KB)`;
       previewEl.style.color = '#059669';
+    }
+  });
+}
+
+function shrinkBase64Image(dataUrl, maxDim, quality) {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    } catch (e) {
+      resolve(dataUrl);
     }
   });
 }

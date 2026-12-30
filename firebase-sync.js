@@ -1720,6 +1720,13 @@ function initFirebaseSync() {
       firebase.initializeApp(FIREBASE_CONFIG);
     }
     cloudDb = firebase.firestore();
+    try {
+      cloudDb.enablePersistence({ synchronizeTabs: true }).catch((err) => {
+        if (err && err.code !== 'failed-precondition' && err.code !== 'unimplemented') {
+          console.warn('[CloudSync] Persistence notice:', err.code);
+        }
+      });
+    } catch (e) {}
     cloudAuth = (typeof firebase.auth === 'function') ? firebase.auth() : null;
     isFirebaseInitialized = true;
     updateSyncStatusBadge('syncing', 'Menghubungkan Cloud...');

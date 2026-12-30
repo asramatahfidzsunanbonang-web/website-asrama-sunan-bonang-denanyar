@@ -619,7 +619,7 @@ textarea.form-control:focus {
   display: none !important;
 }
 
-/* Navbar readability & cleaner full-width non-scrolling layout */
+/* Navbar readability & cleaner full-width non-scrolling layout (Desktop >= 1025px ONLY) */
 .site-navbar {
   padding: 9px 20px !important;
 }
@@ -627,23 +627,6 @@ textarea.form-control:focus {
   max-width: 1360px !important;
   gap: 16px !important;
   justify-content: space-between !important;
-}
-.navbar-track-wrapper {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  overflow: visible !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-}
-.navbar-scrollable-track {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  width: 100% !important;
-  gap: 14px !important;
-  overflow: visible !important;
-  padding: 0 !important;
 }
 .nav-track-btn {
   display: none !important;
@@ -657,14 +640,6 @@ textarea.form-control:focus {
   font-size: 10.5px !important;
   white-space: nowrap !important;
 }
-.nav-menu {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  flex-wrap: nowrap !important;
-  flex: 1 1 auto !important;
-  gap: 3px !important;
-}
 .nav-link {
   color: #141917 !important;
   font-size: 12.5px !important;
@@ -672,12 +647,46 @@ textarea.form-control:focus {
   padding: 6px 9px !important;
   white-space: nowrap !important;
 }
-.nav-actions {
-  flex-shrink: 0 !important;
-  margin-left: auto !important;
-}
 .portal-dropdown {
   position: relative !important;
+}
+@media (min-width: 1025px) {
+  .navbar-track-wrapper {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+  }
+  .navbar-scrollable-track {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 14px !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .nav-menu {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    flex: 1 1 auto !important;
+    gap: 3px !important;
+  }
+  .nav-actions {
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+  }
+}
+@media (max-width: 1024px) {
+  .navbar-track-wrapper,
+  .navbar-scrollable-track,
+  .nav-menu {
+    display: none !important;
+  }
 }
 @media (max-width: 1240px) and (min-width: 1025px) {
   .site-navbar {
@@ -2102,6 +2111,9 @@ a.wa-floating-btn {
   .hero-pinned-thumb {
     width: 70px;
     height: 62px;
+  }
+  .site-footer {
+    padding-bottom: 72px !important;
   }
 }
 

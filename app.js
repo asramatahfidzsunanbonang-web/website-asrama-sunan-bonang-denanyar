@@ -15905,7 +15905,9 @@ function renderAdminFormalSchools() {
   container.innerHTML = schools.map((sch, idx) => {
     const highlightsText = (sch.highlights || []).join('\n');
     const colorVal = sch.tagColor || '#059669';
-    const hasBrosur = !!(sch.brosurImage && sch.brosurImage.trim() !== '');
+    const hasBrosur1 = !!(sch.brosurImage && sch.brosurImage.trim() !== '');
+    const hasBrosur2 = !!(sch.brosurImage2 && sch.brosurImage2.trim() !== '');
+    const brosurCount = (hasBrosur1 ? 1 : 0) + (hasBrosur2 ? 1 : 0);
 
     return `
       <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; box-shadow:0 4px 14px rgba(0,0,0,0.03); display:flex; flex-direction:column; gap:12px; transition:border-color 0.2s;" onfocusin="this.style.borderColor='#10b981'" onfocusout="this.style.borderColor='#e2e8f0'">
@@ -16001,55 +16003,78 @@ function renderAdminFormalSchools() {
           </div>
         </div>
 
-        <!-- Row 7: Upload Brosur Resmi Sekolah -->
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-top:2px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <label style="font-size:11.5px; font-weight:700; color:#1e293b; margin:0; display:flex; align-items:center; gap:6px;">
-              <span>📄</span> Brosur Resmi Lembaga
+        <!-- Row 7: Upload Brosur Resmi Sekolah (Mendukung 2 Lembar: Depan & Belakang) -->
+        <div style="background:#faf7f0; border:1px solid #e6e1d6; border-radius:10px; padding:12px; margin-top:2px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+            <label style="font-size:11.5px; font-weight:800; color:#0f4c3a; margin:0;">
+              Brosur Resmi Lembaga (Mendukung 1 atau 2 Lembar)
             </label>
-            ${hasBrosur ? `
-              <span style="font-size:10.5px; background:#ecfdf5; color:#047857; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid #a7f3d0;">
-                ✓ Brosur Siap &amp; Aktif
+            ${brosurCount > 0 ? `
+              <span style="font-size:10.5px; background:#edf5f0; color:#0f4c3a; font-weight:700; padding:2px 8px; border-radius:999px; border:1px solid #c5ddd2;">
+                ✓ ${brosurCount} Lembar Siap &amp; Aktif
               </span>
             ` : `
-              <span style="font-size:10.5px; background:#f1f5f9; color:#64748b; font-weight:600; padding:2px 8px; border-radius:999px;">
+              <span style="font-size:10.5px; background:#f1ede4; color:#636a65; font-weight:600; padding:2px 8px; border-radius:999px;">
                 Belum ada brosur
               </span>
             `}
           </div>
 
-          ${hasBrosur ? `
-            <div style="display:flex; gap:12px; align-items:center; background:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">
-              <img src="${sch.brosurImage}" alt="Brosur ${escapeHtml(sch.name)}" style="width:68px; height:92px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.06);" onclick="zoomBrosurSekolah('${sch.brosurImage}', '${escapeHtml(sch.name)}')" title="Klik untuk memperbesar brosur">
-              <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
-                <p style="font-size:11.5px; color:#334155; margin:0; line-height:1.4;">
-                  Brosur resmi aktif dan otomatis tampil di website &amp; modal rincian calon wali santri.
-                </p>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-gold btn-sm" onclick="zoomBrosurSekolah('${sch.brosurImage}', '${escapeHtml(sch.name)}')" style="font-size:11px; padding:3px 8px; font-weight:700; display:inline-flex; align-items:center; gap:4px;">
-                    <span>🔍</span> Lihat
-                  </button>
-                  <label class="btn btn-secondary btn-sm" style="font-size:11px; padding:3px 8px; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; gap:4px; margin:0;">
-                    <span>🔄</span> Ganti Brosur
-                    <input type="file" accept="image/*" style="display:none;" onchange="handleUploadBrosurSekolah(${idx}, event)">
-                  </label>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="hapusBrosurSekolah(${idx})" style="font-size:11px; padding:3px 8px; color:#ef4444; border-color:#fca5a5; font-weight:600; display:inline-flex; align-items:center; gap:4px;">
-                    <span>🗑️</span> Hapus
-                  </button>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px;">
+            <!-- Lembar 1 (Depan / Utama) -->
+            <div style="background:#ffffff; border:1px solid #e6e1d6; border-radius:8px; padding:10px;">
+              <div style="font-size:11px; font-weight:700; color:#3a403c; margin-bottom:6px;">Lembar 1 (Depan / Utama)</div>
+              ${hasBrosur1 ? `
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <img src="${sch.brosurImage}" alt="Brosur Lembar 1 ${escapeHtml(sch.name)}" style="width:58px; height:80px; object-fit:cover; border-radius:6px; border:1px solid #d6ccb8; cursor:pointer;" onclick="zoomBrosurSekolahByIndex(${idx}, 1)" title="Klik untuk memperbesar">
+                  <div style="flex:1; display:flex; flex-direction:column; gap:5px;">
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-gold btn-sm" onclick="zoomBrosurSekolahByIndex(${idx}, 1)" style="font-size:10.5px; padding:3px 7px; font-weight:700;">Lihat</button>
+                      <label class="btn btn-secondary btn-sm" style="font-size:10.5px; padding:3px 7px; cursor:pointer; font-weight:600; margin:0;">
+                        Ganti
+                        <input type="file" accept="image/*" style="display:none;" onchange="handleUploadBrosurSekolah(${idx}, event, 1)">
+                      </label>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="hapusBrosurSekolah(${idx}, 1)" style="font-size:10.5px; padding:3px 7px; color:#dc2626; border-color:#fca5a5; font-weight:600;">Hapus</button>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ` : `
+                <div style="border:1px dashed #d6ccb8; border-radius:7px; padding:12px 8px; text-align:center; background:#fcfbf8;">
+                  <label class="btn btn-primary btn-sm" style="font-size:11px; padding:5px 12px; cursor:pointer; font-weight:700; margin:0;">
+                    Upload Lembar 1
+                    <input type="file" accept="image/*" style="display:none;" onchange="handleUploadBrosurSekolah(${idx}, event, 1)">
+                  </label>
+                </div>
+              `}
             </div>
-          ` : `
-            <div style="border:1.5px dashed #cbd5e1; border-radius:8px; padding:14px; text-align:center; background:#ffffff;">
-              <p style="font-size:11.5px; color:#64748b; margin:0 0 8px 0;">
-                Unggah gambar brosur / pamflet resmi PPDB sekolah mitra (${escapeHtml(sch.name)}).
-              </p>
-              <label class="btn btn-primary btn-sm" style="font-size:11.5px; padding:6px 14px; cursor:pointer; font-weight:700; display:inline-flex; align-items:center; gap:6px; margin:0;">
-                <span>📤</span> Upload Brosur Sekolah
-                <input type="file" accept="image/*" style="display:none;" onchange="handleUploadBrosurSekolah(${idx}, event)">
-              </label>
+
+            <!-- Lembar 2 (Belakang - Opsional) -->
+            <div style="background:#ffffff; border:1px solid #e6e1d6; border-radius:8px; padding:10px;">
+              <div style="font-size:11px; font-weight:700; color:#3a403c; margin-bottom:6px;">Lembar 2 (Belakang — Opsional)</div>
+              ${hasBrosur2 ? `
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <img src="${sch.brosurImage2}" alt="Brosur Lembar 2 ${escapeHtml(sch.name)}" style="width:58px; height:80px; object-fit:cover; border-radius:6px; border:1px solid #d6ccb8; cursor:pointer;" onclick="zoomBrosurSekolahByIndex(${idx}, 2)" title="Klik untuk memperbesar">
+                  <div style="flex:1; display:flex; flex-direction:column; gap:5px;">
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-gold btn-sm" onclick="zoomBrosurSekolahByIndex(${idx}, 2)" style="font-size:10.5px; padding:3px 7px; font-weight:700;">Lihat</button>
+                      <label class="btn btn-secondary btn-sm" style="font-size:10.5px; padding:3px 7px; cursor:pointer; font-weight:600; margin:0;">
+                        Ganti
+                        <input type="file" accept="image/*" style="display:none;" onchange="handleUploadBrosurSekolah(${idx}, event, 2)">
+                      </label>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="hapusBrosurSekolah(${idx}, 2)" style="font-size:10.5px; padding:3px 7px; color:#dc2626; border-color:#fca5a5; font-weight:600;">Hapus</button>
+                    </div>
+                  </div>
+                </div>
+              ` : `
+                <div style="border:1px dashed #d6ccb8; border-radius:7px; padding:12px 8px; text-align:center; background:#fcfbf8;">
+                  <label class="btn btn-secondary btn-sm" style="font-size:11px; padding:5px 12px; cursor:pointer; font-weight:700; margin:0;">
+                    + Upload Lembar 2
+                    <input type="file" accept="image/*" style="display:none;" onchange="handleUploadBrosurSekolah(${idx}, event, 2)">
+                  </label>
+                </div>
+              `}
             </div>
-          `}
+          </div>
         </div>
 
       </div>
@@ -16089,6 +16114,7 @@ function readSchoolFormData(idx, schools) {
   }
   sch.image = '';
   sch.brosurImage = sch.brosurImage || '';
+  sch.brosurImage2 = sch.brosurImage2 || '';
 }
 
 function simpanSingleAdminFormalSchool(index) {
@@ -16351,7 +16377,7 @@ window.previewBrosurPondokAdmin = previewBrosurPondokAdmin;
 window.hapusBrosurPondok = hapusBrosurPondok;
 window.scrollToUploadBrosurPondok = scrollToUploadBrosurPondok;
 
-function handleUploadBrosurSekolah(index, event) {
+function handleUploadBrosurSekolah(index, event, pageNum = 1) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
 
@@ -16360,27 +16386,29 @@ function handleUploadBrosurSekolah(index, event) {
   if (!sch) return;
 
   const schoolName = sch.name || `Sekolah #${index + 1}`;
+  const fieldKey = pageNum === 2 ? 'brosurImage2' : 'brosurImage';
+  const labelLembar = pageNum === 2 ? 'Lembar 2' : 'Lembar 1';
 
   const reader = new FileReader();
   reader.onload = function(e) {
     const rawSrc = e.target.result;
 
     const processBrochure = function(dataUrl) {
-      sch.brosurImage = dataUrl;
+      sch[fieldKey] = dataUrl;
       localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
       if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
       renderAdminFormalSchools();
-      showToast(`✓ Brosur resmi "${schoolName}" berhasil diunggah & disimpan ke cloud!`, "success");
+      showToast(`✓ Brosur ${labelLembar} "${schoolName}" berhasil diunggah & disimpan ke cloud!`, "success");
     };
 
     if (typeof openImageCropper === 'function') {
       openImageCropper({
         imageSrc: rawSrc,
-        title: `Sesuaikan Brosur PPDB: ${schoolName}`,
+        title: `Sesuaikan Brosur ${labelLembar}: ${schoolName}`,
         aspectRatio: 'free',
-        maxWidth: 900,
-        maxHeight: 1200,
-        quality: 0.75,
+        maxWidth: 1100,
+        maxHeight: 1500,
+        quality: 0.78,
         onSave: function(croppedDataUrl) {
           processBrochure(croppedDataUrl);
         }
@@ -16391,8 +16419,8 @@ function handleUploadBrosurSekolah(index, event) {
       img.onload = function() {
         let w = img.width;
         let h = img.height;
-        const maxW = 900;
-        const maxH = 1200;
+        const maxW = 1100;
+        const maxH = 1500;
         if (w > maxW || h > maxH) {
           if (w / maxW > h / maxH) {
             h = Math.round((h * maxW) / w);
@@ -16407,7 +16435,7 @@ function handleUploadBrosurSekolah(index, event) {
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL('image/jpeg', 0.75);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
         processBrochure(compressed);
       };
       img.src = rawSrc;
@@ -16417,20 +16445,32 @@ function handleUploadBrosurSekolah(index, event) {
   event.target.value = '';
 }
 
-function hapusBrosurSekolah(index) {
+function hapusBrosurSekolah(index, pageNum = 1) {
   const schools = getStoredFormalSchools();
   const sch = schools[index];
   if (!sch) return;
   const schoolName = sch.name || `Sekolah #${index + 1}`;
+  const fieldKey = pageNum === 2 ? 'brosurImage2' : 'brosurImage';
+  const labelLembar = pageNum === 2 ? 'Lembar 2' : 'Lembar 1';
 
-  if (!confirm(`Hapus brosur sekolah "${schoolName}"? Brosur yang dihapus tidak akan lagi muncul di website.`)) return;
+  if (!confirm(`Hapus brosur ${labelLembar} sekolah "${schoolName}"?`)) return;
 
-  sch.brosurImage = '';
+  sch[fieldKey] = '';
   localStorage.setItem('sitahfidz_sekolah_formal', JSON.stringify(schools));
   if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   renderAdminFormalSchools();
-  showToast(`Brosur "${schoolName}" telah dihapus.`, "info");
+  showToast(`Brosur ${labelLembar} "${schoolName}" telah dihapus.`, "info");
 }
+
+function zoomBrosurSekolahByIndex(index, pageNum = 1) {
+  const schools = getStoredFormalSchools();
+  const sch = schools[index];
+  if (!sch) return;
+  const src = pageNum === 2 ? sch.brosurImage2 : sch.brosurImage;
+  if (!src) return;
+  zoomBrosurSekolah(src, `${sch.name || 'Sekolah'} — Lembar ${pageNum}`);
+}
+window.zoomBrosurSekolahByIndex = zoomBrosurSekolahByIndex;
 
 function zoomBrosurSekolah(imgSrc, title) {
   let zoomModal = document.getElementById('modalBrosurZoom');

@@ -1006,6 +1006,7 @@ function getActiveFormalSchools() {
         parsed.forEach(s => {
           s.image = '';
           s.brosurImage = s.brosurImage || '';
+          s.brosurImage2 = s.brosurImage2 || '';
         });
         return parsed;
       }
@@ -1015,6 +1016,7 @@ function getActiveFormalSchools() {
   list.forEach(s => {
     s.image = '';
     s.brosurImage = s.brosurImage || '';
+    s.brosurImage2 = s.brosurImage2 || '';
   });
   return list;
 }
@@ -1141,9 +1143,9 @@ function renderFormalSchools(filterCategory = currentSchoolFilter) {
             <span class="school-level-tag" style="margin-bottom:0;">
               <span>🏷️</span> <span>${escapeHtml(item.level || '')}</span>
             </span>
-            ${item.brosurImage ? `
+            ${(item.brosurImage || item.brosurImage2) ? `
               <span style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:800; background:#ecfdf5; color:#047857; padding:2px 8px; border-radius:999px; border:1px solid #a7f3d0;">
-                <span>📄</span> Brosur Resmi Siap
+                Brosur Resmi Siap${(item.brosurImage && item.brosurImage2) ? ' (2 Lembar)' : ''}
               </span>
             ` : ''}
           </div>
@@ -1155,7 +1157,7 @@ function renderFormalSchools(filterCategory = currentSchoolFilter) {
 
           <div class="school-card-footer" style="margin-top:auto; padding-top:14px; border-top:1px solid #f1f5f9;">
             <button type="button" class="btn btn-gold btn-sm" onclick="event.stopPropagation(); openModalBrosurSekolah(${idx})" style="width:100%; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; box-shadow:0 3px 10px rgba(245,158,11,0.25);">
-              <span>📋</span> ${item.brosurImage ? 'Lihat Brosur &amp; Syarat PPDB' : 'Lihat Profil &amp; Syarat PPDB'}
+              ${(item.brosurImage || item.brosurImage2) ? 'Lihat Brosur &amp; Syarat PPDB' : 'Lihat Profil &amp; Syarat PPDB'}
             </button>
           </div>
         </div>
@@ -1175,6 +1177,20 @@ function filterFormalSchools(category, btnElement) {
 }
 
 let activeSchoolModalIndex = null;
+
+function zoomSchoolBrosurPublic(index, pageNum = 1) {
+  const schools = getWebsiteFormalSchools();
+  const school = schools[index];
+  if (!school) return;
+  const src = pageNum === 2 ? school.brosurImage2 : school.brosurImage;
+  if (!src) return;
+  if (typeof zoomBrosurSekolah === 'function') {
+    zoomBrosurSekolah(src, `${school.name || 'Sekolah'} — Lembar ${pageNum}`);
+  } else {
+    window.open(src, '_blank');
+  }
+}
+window.zoomSchoolBrosurPublic = zoomSchoolBrosurPublic;
 
 function openModalBrosurSekolah(index) {
   const allSchools = getActiveFormalSchools();
@@ -1219,30 +1235,36 @@ function openModalBrosurSekolah(index) {
   const contentHtml = `
     <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; box-shadow:0 4px 14px rgba(0,0,0,0.03);">
       
-      ${school.brosurImage ? `
-        <!-- Brosur Resmi Lembaga Display -->
-        <div style="background:#0f172a; border-radius:12px; overflow:hidden; margin-bottom:18px; box-shadow:0 6px 20px rgba(0,0,0,0.12); position:relative; text-align:center;">
-          <div style="padding:10px 14px; background:rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); flex-wrap:wrap; gap:8px;">
-            <span style="color:#f8fafc; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px;">
-              <span>📄</span> Brosur Resmi PPDB ${escapeHtml(school.name)}
-            </span>
-            <div style="display:flex; gap:8px;">
-              <button type="button" class="btn btn-gold btn-sm" onclick="zoomBrosurSekolah('${school.brosurImage}', '${escapeHtml(school.name)}')" style="font-size:11px; padding:3px 10px; font-weight:700;">
-                🔍 Perbesar
-              </button>
-              <a href="${school.brosurImage}" download="Brosur_${escapeHtml(school.name.replace(/\s+/g, '_'))}.jpg" class="btn btn-secondary btn-sm" style="font-size:11px; padding:3px 10px; background:rgba(255,255,255,0.15); color:#fff; border-color:rgba(255,255,255,0.3); font-weight:600;">
-                📥 Unduh
-              </a>
+      ${(() => {
+        const sheets = [];
+        if (school.brosurImage) sheets.push({ num: 1, src: school.brosurImage });
+        if (school.brosurImage2) sheets.push({ num: 2, src: school.brosurImage2 });
+        if (sheets.length === 0) return '';
+        const cleanFileName = escapeHtml(school.name.replace(/\s+/g, '_'));
+        return sheets.map(sh => `
+          <div style="background:#0f172a; border-radius:12px; overflow:hidden; margin-bottom:14px; box-shadow:0 6px 20px rgba(0,0,0,0.12); position:relative; text-align:center;">
+            <div style="padding:10px 14px; background:rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); flex-wrap:wrap; gap:8px;">
+              <span style="color:#f8fafc; font-size:12px; font-weight:700;">
+                Brosur Resmi PPDB ${escapeHtml(school.name)}${sheets.length > 1 ? ` — Lembar ${sh.num}` : ''}
+              </span>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-gold btn-sm" onclick="zoomSchoolBrosurPublic(${index}, ${sh.num})" style="font-size:11px; padding:3px 10px; font-weight:700;">
+                  Perbesar
+                </button>
+                <a href="${sh.src}" download="Brosur_${cleanFileName}_Lembar_${sh.num}.jpg" class="btn btn-secondary btn-sm" style="font-size:11px; padding:3px 10px; background:rgba(255,255,255,0.15); color:#fff; border-color:rgba(255,255,255,0.3); font-weight:600;">
+                  Unduh
+                </a>
+              </div>
+            </div>
+            <div style="padding:12px; display:flex; justify-content:center; background:#020617; cursor:pointer;" onclick="zoomSchoolBrosurPublic(${index}, ${sh.num})">
+              <img src="${sh.src}" alt="Brosur Resmi ${escapeHtml(school.name)} Lembar ${sh.num}" style="max-height:380px; max-width:100%; object-fit:contain; border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,0.4);" title="Klik untuk memperbesar gambar brosur">
+            </div>
+            <div style="padding:6px; font-size:11px; color:#94a3b8; background:rgba(0,0,0,0.3);">
+              Klik gambar untuk melihat tampilan layar penuh (zoom)
             </div>
           </div>
-          <div style="padding:12px; display:flex; justify-content:center; background:#020617; cursor:pointer;" onclick="zoomBrosurSekolah('${school.brosurImage}', '${escapeHtml(school.name)}')">
-            <img src="${school.brosurImage}" alt="Brosur Resmi ${escapeHtml(school.name)}" style="max-height:360px; max-width:100%; object-fit:contain; border-radius:6px; box-shadow:0 4px 16px rgba(0,0,0,0.4);" title="Klik untuk memperbesar gambar brosur">
-          </div>
-          <div style="padding:6px; font-size:11px; color:#94a3b8; background:rgba(0,0,0,0.3);">
-            Klik gambar untuk melihat tampilan layar penuh (zoom)
-          </div>
-        </div>
-      ` : ''}
+        `).join('');
+      })()}
 
       <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:12px; border-bottom:1px solid #f1f5f9; padding-bottom:12px;">
         <div>

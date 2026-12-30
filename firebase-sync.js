@@ -753,6 +753,7 @@ function applyBrosurSekolahToLocal(data) {
       if (!b) return;
       const sch = schools.find((s, idx) => (b.id && s.id === b.id) || (b.name && s.name === b.name) || idx === b.index);
       if (sch && b.brosurImage !== undefined && sch.brosurImage !== b.brosurImage) { sch.brosurImage = b.brosurImage; changed = true; }
+      if (sch && b.brosurImage2 !== undefined && sch.brosurImage2 !== b.brosurImage2) { sch.brosurImage2 = b.brosurImage2; changed = true; }
     });
     if (changed) {
       safeLocalWrite('sitahfidz_sekolah_formal', schools);
@@ -898,7 +899,7 @@ function startV2Listeners() {
             const localSch = safeLocalParse('sitahfidz_sekolah_formal', []);
             const mergedSch = d.sekolahFormal.map((s, idx) => {
               const ls = localSch.find((x, i) => (x && s.id && x.id === s.id) || (x && s.name && x.name === s.name) || i === idx);
-              return { ...s, image: '', brosurImage: s.brosurImage || (ls && ls.brosurImage) || '' };
+              return { ...s, image: '', brosurImage: s.brosurImage || (ls && ls.brosurImage) || '', brosurImage2: s.brosurImage2 || (ls && ls.brosurImage2) || '' };
             });
             if (JSON.stringify(localSch) !== JSON.stringify(mergedSch)) {
               safeLocalWrite('sitahfidz_sekolah_formal', mergedSch);
@@ -1145,6 +1146,7 @@ function applyCloudDataToLocal(cloudData) {
           s.image = '';
           const ls = localSchools.find((x, i) => (x && s.id && x.id === s.id) || (x && s.name && x.name === s.name) || i === idx);
           s.brosurImage = s.brosurImage || (ls && ls.brosurImage) || '';
+          s.brosurImage2 = s.brosurImage2 || (ls && ls.brosurImage2) || '';
         });
       }
       if (cloudKey === 'webFacilities' && Array.isArray(incomingData)) {
@@ -1474,7 +1476,8 @@ async function pushLocalToCloudV2Internal(forceAll = false) {
     const cleanSekolahFormal = (Array.isArray(rawSekolahFormal) ? rawSekolahFormal : []).map(s => ({
       ...s,
       image: '',
-      brosurImage: ''
+      brosurImage: '',
+      brosurImage2: ''
     }));
 
     const deletedArtIds = getDeletedArticleIds();
@@ -1555,13 +1558,41 @@ async function pushLocalToCloudV2Internal(forceAll = false) {
       }
     });
     (Array.isArray(rawSekolahFormal) ? rawSekolahFormal : []).forEach((s, idx) => {
+      const safeSchoolId = makeSafeDocId(s?.id || idx, 'sch');
       if (s && s.brosurImage && String(s.brosurImage).startsWith('data:')) {
-        const docId = 'brosur_' + makeSafeDocId(s.id || idx, 'sch');
+        const docId = 'brosur_' + safeSchoolId;
         v2KnownDocIds.brosurMedia.add(docId);
         tasks.push(writeIfChanged(
           cloudDb.collection(V2_COLS.MEDIA).doc(docId),
           `${V2_COLS.MEDIA}/${docId}`,
           { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage: s.brosurImage },
+          forceAll
+        ));
+      } else if (s && v2KnownDocIds.brosurMedia.has('brosur_' + safeSchoolId)) {
+        const docId = 'brosur_' + safeSchoolId;
+        tasks.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId),
+          `${V2_COLS.MEDIA}/${docId}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage: '' },
+          forceAll
+        ));
+      }
+
+      if (s && s.brosurImage2 && String(s.brosurImage2).startsWith('data:')) {
+        const docId2 = 'brosur_p2_' + safeSchoolId;
+        v2KnownDocIds.brosurMedia.add(docId2);
+        tasks.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId2),
+          `${V2_COLS.MEDIA}/${docId2}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage2: s.brosurImage2 },
+          forceAll
+        ));
+      } else if (s && v2KnownDocIds.brosurMedia.has('brosur_p2_' + safeSchoolId)) {
+        const docId2 = 'brosur_p2_' + safeSchoolId;
+        tasks.push(writeIfChanged(
+          cloudDb.collection(V2_COLS.MEDIA).doc(docId2),
+          `${V2_COLS.MEDIA}/${docId2}`,
+          { id: s.id || `sekolah_${idx}`, name: s.name || '', index: idx, brosurImage2: '' },
           forceAll
         ));
       }

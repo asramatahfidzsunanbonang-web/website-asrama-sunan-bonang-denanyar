@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-dropfix">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-diniyah">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -102,7 +102,7 @@
           <ul class="nav-menu">
             <li><a href="#beranda" class="nav-link active" onclick="navigateToView('beranda'); return false;">Beranda</a></li>
             <li><a href="#profil" class="nav-link" onclick="navigateToView('profil'); return false;">Profil</a></li>
-            <li><a href="#program" class="nav-link" onclick="navigateToView('program'); return false;">Tahfidz</a></li>
+            <li><a href="#program" class="nav-link" onclick="navigateToView('program'); return false;">Program</a></li>
             <li><a href="#ekstrakurikuler" class="nav-link" onclick="navigateToView('ekstrakurikuler'); return false;">Ekskul</a></li>
             <li><a href="#sekolah-formal" class="nav-link" onclick="navigateToView('sekolah-formal'); return false;">Sekolah Formal</a></li>
             <li><a href="#alumni" class="nav-link" onclick="navigateToView('alumni'); return false;">Alumni</a></li>
@@ -191,7 +191,7 @@
       <ul class="mobile-nav-list">
         <li><a href="#beranda" class="mobile-nav-item active" onclick="navigateToView('beranda'); toggleMobileNav(true); return false;">Beranda</a></li>
         <li><a href="#profil" class="mobile-nav-item" onclick="navigateToView('profil'); toggleMobileNav(true); return false;">Profil &amp; Fasilitas</a></li>
-        <li><a href="#program" class="mobile-nav-item" onclick="navigateToView('program'); toggleMobileNav(true); return false;">Program Tahfidz</a></li>
+        <li><a href="#program" class="mobile-nav-item" onclick="navigateToView('program'); toggleMobileNav(true); return false;">Program Tahfidz &amp; Diniyah</a></li>
         <li><a href="#ekstrakurikuler" class="mobile-nav-item" onclick="navigateToView('ekstrakurikuler'); toggleMobileNav(true); return false;">Ekstrakurikuler Santri</a></li>
         <li><a href="#sekolah-formal" class="mobile-nav-item" onclick="navigateToView('sekolah-formal'); toggleMobileNav(true); return false;"><span class="bind-school-count">7</span> Sekolah Formal &amp; Kampus</a></li>
         <li><a href="#alumni" class="mobile-nav-item" onclick="navigateToView('alumni'); toggleMobileNav(true); return false;">Data Lulusan / Alumni</a></li>
@@ -309,8 +309,8 @@
             <button type="button" class="launcher-pill" onclick="navigateToView('program')">
               <span class="launcher-icon">📖</span>
               <div class="launcher-info">
-                <span class="launcher-text">Program Tahfidz</span>
-                <small class="launcher-sub">Binnadzor &amp; 30 Juz</small>
+                <span class="launcher-text">Program Pesantren</span>
+                <small class="launcher-sub">Tahfidz 30 Juz &amp; Diniyah</small>
               </div>
             </button>
             <button type="button" class="launcher-pill" onclick="navigateToView('ekstrakurikuler')">
@@ -764,13 +764,13 @@
         <button type="button" class="btn btn-secondary btn-sm" onclick="navigateToView('beranda')">
           <span>←</span> Kembali ke Beranda Utama
         </button>
-        <span class="view-indicator-pill">📖 Program Tahfidz &amp; Kurikulum 4 Tahap</span>
+        <span class="view-indicator-pill">Program Tahfidz &amp; Madrasah Diniyah</span>
       </div>
 
       <div class="section-header reveal-on-scroll reveal-up">
         <span class="section-tag tag-gold">Kurikulum Pesantren</span>
-        <h2 class="section-title">Jenjang 4 Tahap Kurikulum Al-Qur'an Pesantren</h2>
-        <p class="section-desc">Sistem tahfidz bertingkat dari pembinaan fashahah Binnadzor, akselerasi Program Maqbul, hafalan 30 Juz Bil-Ghaib, hingga Kelas Pasca Tahfidz (Progres Tasmi' & Sanad).</p>
+        <h2 class="section-title">Program Tahfidz Al-Qur'an &amp; Madrasah Diniyah</h2>
+        <p class="section-desc">Memadukan sistem tahfidz bertingkat 4 tahap (Binnadzor, Maqbul, Tahfidz 30 Juz, Pasca Tahfidz) dengan pengajian Madrasah Diniyah serta Ngaji Kitab Kuning Bandongan khas pesantren salaf.</p>
       </div>
 
       <div class="program-cards-grid">
@@ -875,6 +875,75 @@
               <span>📖 Klik Rincian Kurikulum & Syarat</span>
               <span class="arrow-hint">→</span>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-BAGIAN 2: MADRASAH DINIYAH & NGAJI KITAB KUNING BANDONGAN -->
+      <div class="diniyah-showcase-wrap reveal-on-scroll reveal-up" id="programDiniyahSection">
+        <div class="diniyah-showcase-head">
+          <span class="section-tag tag-gold">Kajian Salaf &amp; Tafaqquh Fiddin</span>
+          <h3 class="diniyah-showcase-title">Madrasah Diniyah &amp; Ngaji Kitab Kuning Bandongan</h3>
+          <p class="diniyah-showcase-desc">
+            Selain menghafal Al-Qur'an, seluruh santri dibekali dasar-dasar ilmu syariat, adab, serta kemampuan memahami kitab kuning melalui Madrasah Diniyah Reguler dan pengajian bandongan khas pesantren salaf.
+          </p>
+        </div>
+
+        <div class="diniyah-cards-grid">
+          <!-- 1. Diniyah Reguler -->
+          <div class="diniyah-card">
+            <div class="diniyah-card-top">
+              <span class="diniyah-pill">Diniyah Reguler</span>
+              <span class="diniyah-time">KBM Malam</span>
+            </div>
+            <h4 class="diniyah-card-title">Kajian Kitab Kuning (Diniyah Reguler)</h4>
+            <p class="diniyah-card-desc" id="webDescDiniyahReguler">
+              Pembelajaran klasikal malam hari untuk membekali santri dengan pemahaman ilmu syariat dasar meliputi Fiqih ibadah, Tauhid/Aqidah, Akhlaq santri, Tajwid, serta kaidah dasar Nahwu &amp; Shorof.
+            </p>
+          </div>
+
+          <!-- 2. Ngaji Bandongan -->
+          <div class="diniyah-card is-highlight">
+            <div class="diniyah-card-top">
+              <span class="diniyah-pill">Tradisi Salaf</span>
+              <span class="diniyah-time">Ngaji Bandongan</span>
+            </div>
+            <h4 class="diniyah-card-title">Ngaji Kitab Kuning Bandongan</h4>
+            <p class="diniyah-card-desc" id="webDescBandongan">
+              Pengajian kitab kuning dengan metode bandongan (wetonan) bersama Pengasuh dan Dewan Asatidz. Santri menyimak langsung pembacaan, memaknai lafadz kitab (utawi-iki), serta mendalami kandungan adab dan hikmah para ulama salaf.
+            </p>
+          </div>
+
+          <!-- 3. Metode Cepat Baca Kitab -->
+          <div class="diniyah-card">
+            <div class="diniyah-card-top">
+              <span class="diniyah-pill">Pasca 30 Juz</span>
+              <span class="diniyah-time">Program Unggulan</span>
+            </div>
+            <h4 class="diniyah-card-title">Metode Cepat Baca Kitab Kuning</h4>
+            <p class="diniyah-card-desc" id="webDescCepatKitab">
+              Program pendampingan khusus bagi santri yang telah menuntaskan hafalan 30 Juz untuk mempercepat penguasaan qawa'id Nahwu-Shorof serta latihan praktis membaca dan memahami kitab kuning gundul.
+            </p>
+          </div>
+        </div>
+
+        <!-- Ringkasan Materi Kitab & Jadwal Ngaji -->
+        <div class="diniyah-meta-bar">
+          <div class="diniyah-meta-col">
+            <div class="diniyah-meta-label">Bidang Kajian &amp; Kitab Kuning</div>
+            <ul class="diniyah-kitab-list" id="webListDiniyahKitab">
+              <li>Fiqih Ibadah &amp; Ubudiyah</li>
+              <li>Aqidah / Tauhid Ahlussunnah wal Jama'ah</li>
+              <li>Akhlaq &amp; Adab Penghafal Al-Qur'an</li>
+              <li>Ilmu Tajwid &amp; Ghorib Al-Qur'an</li>
+              <li>Nahwu &amp; Shorof Dasar (Metode Cepat Baca Kitab)</li>
+            </ul>
+          </div>
+          <div class="diniyah-meta-col">
+            <div class="diniyah-meta-label">Waktu &amp; Sistem Pelaksanaan</div>
+            <p class="diniyah-jadwal-text" id="webJadwalDiniyah">
+              Dilaksanakan rutin pada jam KBM Malam (20.00 – 22.00 WIB) dan jadwal ngaji bandongan asrama, terintegrasi penuh tanpa mengganggu jadwal setoran tahfidz maupun sekolah formal.
+            </p>
           </div>
         </div>
       </div>
@@ -2776,7 +2845,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-psbart"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261231-dropfix"></script>
+  <script src="website.js?v=20261231-diniyah"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

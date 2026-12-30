@@ -1680,6 +1680,31 @@ function renderDynamicWebContent() {
       const el = document.getElementById('webDescPascaTahfidz');
       if (el) el.innerHTML = escapeHtml(data.descPascaTahfidz).replace(/\n/g, '<br>');
     }
+    if (data.descDiniyahReguler) {
+      const el = document.getElementById('webDescDiniyahReguler');
+      if (el) el.innerHTML = escapeHtml(data.descDiniyahReguler).replace(/\n/g, '<br>');
+    }
+    if (data.descBandongan) {
+      const el = document.getElementById('webDescBandongan');
+      if (el) el.innerHTML = escapeHtml(data.descBandongan).replace(/\n/g, '<br>');
+    }
+    if (data.descCepatKitab) {
+      const el = document.getElementById('webDescCepatKitab');
+      if (el) el.innerHTML = escapeHtml(data.descCepatKitab).replace(/\n/g, '<br>');
+    }
+    if (data.daftarKitabDiniyah) {
+      const el = document.getElementById('webListDiniyahKitab');
+      if (el) {
+        const lines = data.daftarKitabDiniyah.split('\n').map(l => l.replace(/^[•\-\*]\s*/, '').trim()).filter(Boolean);
+        if (lines.length > 0) {
+          el.innerHTML = lines.map(line => `<li>${escapeHtml(line)}</li>`).join('');
+        }
+      }
+    }
+    if (data.jadwalDiniyah) {
+      const el = document.getElementById('webJadwalDiniyah');
+      if (el) el.innerHTML = escapeHtml(data.jadwalDiniyah).replace(/\n/g, '<br>');
+    }
 
     // Foto 4 Kartu Program (Binnadzor, Maqbul, Tahfidz, Pasca Tahfidz)
     const programImgMap = [

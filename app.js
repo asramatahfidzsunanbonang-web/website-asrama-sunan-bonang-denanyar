@@ -15472,6 +15472,11 @@ function renderWebContentForm() {
   setVal('editWebDescMaqbul', content.descMaqbul);
   setVal('editWebDescTahfidz', content.descTahfidz);
   setVal('editWebDescPasca', content.descPascaTahfidz);
+  setVal('editWebDescDiniyahReguler', content.descDiniyahReguler || '');
+  setVal('editWebDescBandongan', content.descBandongan || '');
+  setVal('editWebDescCepatKitab', content.descCepatKitab || '');
+  setVal('editWebDaftarKitab', content.daftarKitabDiniyah || '');
+  setVal('editWebJadwalDiniyah', content.jadwalDiniyah || '');
   setVal('editWebLinkBrosurCustom', content.linkBrosurCustom || '');
 
   // Render info biaya, rekening & upload brosur pondok dinamis
@@ -15522,6 +15527,11 @@ function simpanKontenWebsiteAdmin() {
     descMaqbul: getVal('editWebDescMaqbul'),
     descTahfidz: getVal('editWebDescTahfidz'),
     descPascaTahfidz: getVal('editWebDescPasca'),
+    descDiniyahReguler: getVal('editWebDescDiniyahReguler'),
+    descBandongan: getVal('editWebDescBandongan'),
+    descCepatKitab: getVal('editWebDescCepatKitab'),
+    daftarKitabDiniyah: getVal('editWebDaftarKitab'),
+    jadwalDiniyah: getVal('editWebJadwalDiniyah'),
     linkBrosurCustom: getVal('editWebLinkBrosurCustom'),
     biayaList: biayaList,
     rekeningList: rekeningList,

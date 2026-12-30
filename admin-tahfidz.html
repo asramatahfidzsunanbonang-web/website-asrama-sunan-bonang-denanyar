@@ -5243,11 +5243,11 @@
 
           <!-- Upload Foto Sampul Ramah HP (Otomatis Kompres Cepat + Opsional Crop) -->
           <div class="form-group">
-            <label class="form-label">Foto Sampul Artikel (Opsional)</label>
+            <label class="form-label">Foto Sampul Artikel <span style="font-weight:500; color:#64748b;">(Opsional — ukuran foto bebas, otomatis diperkecil)</span></label>
             <div style="position:relative;">
               <input type="file" id="adminArticleImgInput" accept="image/*" onchange="previewAdminArticleImage(event)" style="position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none;">
-              <label for="adminArticleImgInput" style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 14px; border-radius:10px; border:1.5px dashed #8b5cf6; background:#faf5ff; color:#6d28d9; font-size:13px; font-weight:700; cursor:pointer; text-align:center; box-sizing:border-box;">
-                <span>📷</span> <span id="adminArticleImgBtnText">Pilih Foto dari Galeri / Kamera</span>
+              <label for="adminArticleImgInput" style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 14px; border-radius:10px; border:1.5px dashed #0f4c3a; background:#edf5f0; color:#0f4c3a; font-size:13px; font-weight:700; cursor:pointer; text-align:center; box-sizing:border-box;">
+                <span id="adminArticleImgBtnText">Pilih Foto Sampul (Opsional, Ukuran Bebas)</span>
               </label>
             </div>
             <div id="adminArticleImgStatus" style="display:none; font-size:11.5px; color:#047857; font-weight:700; margin-top:6px;"></div>
@@ -5271,7 +5271,9 @@
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
               <div>
                 <label class="form-label" style="margin-bottom:2px;">Isi &amp; Tata Letak Artikel <span style="color:red;">*</span></label>
-                <div style="font-size:11.5px; color:#64748b;">Susun paragraf, sub-judul, kutipan, dan foto di dalam tulisan lalu atur urutannya dengan tombol ▲ / ▼.</div>
+                <div style="font-size:11.5px; color:#505752; line-height:1.45;">
+                  Cukup tulis paragraf saja sudah bisa langsung dipublikasikan. <strong>Foto di dalam tulisan bersifat opsional</strong> (tidak wajib) — jika menambahkan foto, ukuran file bebas dan akan <strong>diperkecil otomatis</strong> agar ringan di website.
+                </div>
               </div>
               <button type="button" id="btnToggleArticlePreview" class="btn btn-secondary btn-sm" onclick="toggleAdminArticlePreview()" style="font-size:12px; font-weight:700; padding:6px 12px; border-radius:8px;">
                 Pratinjau Berita
@@ -5288,18 +5290,18 @@
 
               <!-- Toolbar Tambah Blok (Ramah HP & PC) -->
               <div style="background:#f8f6f0; border:1px dashed #c4b89f; border-radius:11px; padding:10px;">
-                <div style="font-size:11px; font-weight:700; color:#505752; margin-bottom:7px; text-transform:uppercase; letter-spacing:0.4px;">+ Tambah Bagian ke Dalam Tulisan:</div>
+                <div style="font-size:11px; font-weight:700; color:#505752; margin-bottom:7px; text-transform:uppercase; letter-spacing:0.4px;">+ Tambah Bagian Tambahan (Opsional — foto di dalam tulisan tidak wajib):</div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px;">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('paragraph')" style="font-size:12px; font-weight:700; padding:6px 11px;">+ Paragraf</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('heading')" style="font-size:12px; font-weight:700; padding:6px 11px;">+ Sub-Judul</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ Foto Sisipan</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ Foto Sisipan (Opsional)</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image_duo')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ 2 Foto Berdampingan</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('image_side')" style="font-size:12px; font-weight:700; padding:6px 11px; border-color:#0f4c3a; color:#0f4c3a;">+ Foto &amp; Teks Samping</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="addArticleBlock('quote')" style="font-size:12px; font-weight:700; padding:6px 11px;">+ Kutipan</button>
                 </div>
                 <div id="articleSizeIndicator" style="margin-top:8px; font-size:11px; color:#505752; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                  <span>Tips: Gunakan **teks** untuk menebalkan kata penting di paragraf.</span>
-                  <span id="articleSizeBadge" style="font-weight:700; color:#0f4c3a;">Ukuran: ~1 KB / 850 KB</span>
+                  <span>Tips: Pakai **teks** untuk huruf tebal. Semua foto bebas ukuran, otomatis diperkecil saat upload.</span>
+                  <span id="articleSizeBadge" style="font-weight:700; color:#0f4c3a;">Total: ~1 KB (Ringan)</span>
                 </div>
               </div>
             </div>
@@ -5567,7 +5569,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-artblocks"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-artblocks"></script>
+  <script src="app.js?v=20261231-artopt"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

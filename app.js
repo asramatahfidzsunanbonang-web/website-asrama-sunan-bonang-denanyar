@@ -13673,40 +13673,63 @@ function handleBackgroundUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
 
-  if (file.size > 12 * 1024 * 1024) {
-    showToast("Ukuran foto maksimal 12 MB.", "warning");
-    return;
-  }
-
   const reader = new FileReader();
   reader.onload = function(e) {
-    if (typeof window.openImageCropper === 'function') {
-      window.openImageCropper({
-        imageSrc: e.target.result,
-        aspectRatio: '16:9',
-        title: 'Sesuaikan & Potong Foto Background (Latar Belakang)',
-        onSave: function(croppedBase64) {
-          AppState.settings.customBackground = croppedBase64;
-          AppState.settings.backgroundType = 'custom';
-          saveToStorage();
-          if (typeof applyAppBackground === 'function') {
-            applyAppBackground(AppState.settings);
+    const rawUrl = e.target.result;
+    const applyLoaded = (imgSrc) => {
+      if (typeof window.openImageCropper === 'function') {
+        window.openImageCropper({
+          imageSrc: imgSrc,
+          aspectRatio: '16:9',
+          title: 'Sesuaikan & Potong Foto Background (Latar Belakang)',
+          onSave: function(croppedBase64) {
+            AppState.settings.customBackground = croppedBase64;
+            AppState.settings.backgroundType = 'custom';
+            saveToStorage();
+            if (typeof applyAppBackground === 'function') {
+              applyAppBackground(AppState.settings);
+            }
+            renderPengaturanBackgroundUI();
+            showToast("Foto background berhasil diunggah & diperkecil otomatis!", "success");
           }
-          renderPengaturanBackgroundUI();
-          showToast("Foto background berhasil diunggah dan diterapkan!", "success");
+        });
+      } else {
+        AppState.settings.customBackground = imgSrc;
+        AppState.settings.backgroundType = 'custom';
+        saveToStorage();
+        if (typeof applyAppBackground === 'function') {
+          applyAppBackground(AppState.settings);
         }
-      });
-    } else {
-      AppState.settings.customBackground = e.target.result;
-      AppState.settings.backgroundType = 'custom';
-      saveToStorage();
-      if (typeof applyAppBackground === 'function') {
-        applyAppBackground(AppState.settings);
+        renderPengaturanBackgroundUI();
+        showToast("Foto background berhasil diunggah & diperkecil otomatis!", "success");
       }
-      renderPengaturanBackgroundUI();
-      showToast("Foto background berhasil diunggah dan diterapkan!", "success");
-    }
-    event.target.value = '';
+      event.target.value = '';
+    };
+    const img = new Image();
+    img.onerror = () => applyLoaded(rawUrl);
+    img.onload = () => {
+      try {
+        const MAX_DIM = 1400;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > MAX_DIM || h > MAX_DIM) {
+          const ratio = Math.min(MAX_DIM / w, MAX_DIM / h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        applyLoaded(canvas.toDataURL('image/jpeg', 0.78));
+      } catch (err) {
+        applyLoaded(rawUrl);
+      }
+    };
+    img.src = rawUrl;
   };
   reader.readAsDataURL(file);
 }
@@ -14553,7 +14576,13 @@ function blocksToPlainText(blocks) {
   }).filter(Boolean).join('\n\n');
 }
 
-function compressArticleInlinePhoto(file, maxDim = 960, quality = 0.76) {
+function formatFileBytesLabel(bytes) {
+  if (!bytes || bytes < 1024) return `${Math.max(1, Math.round(bytes || 0))} B`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+function compressArticleInlinePhoto(file, maxDim = 1000, quality = 0.78, targetMaxKb = 135) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
@@ -14563,21 +14592,31 @@ function compressArticleInlinePhoto(file, maxDim = 960, quality = 0.76) {
       img.onerror = () => resolve(rawUrl);
       img.onload = () => {
         try {
-          let w = img.naturalWidth || img.width;
-          let h = img.naturalHeight || img.height;
-          if (w > maxDim || h > maxDim) {
-            const ratio = Math.min(maxDim / w, maxDim / h);
-            w = Math.round(w * ratio);
-            h = Math.round(h * ratio);
+          let curMax = maxDim;
+          let curQ = quality;
+          let out = rawUrl;
+          for (let pass = 0; pass < 4; pass++) {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > curMax || h > curMax) {
+              const ratio = Math.min(curMax / w, curMax / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            out = canvas.toDataURL('image/jpeg', curQ);
+            const approxKb = Math.round((out.length * 3) / 4 / 1024);
+            if (approxKb <= targetMaxKb) break;
+            curQ = Math.max(0.52, curQ - 0.1);
+            curMax = Math.round(curMax * 0.85);
           }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+          resolve(out);
         } catch (err) {
           resolve(rawUrl);
         }
@@ -14625,14 +14664,11 @@ function updateArticleSizeIndicator() {
   const payload = JSON.stringify({ cover, blocks: adminArticleBlocks });
   const kb = Math.max(1, Math.round(payload.length / 1024));
   if (kb > 850) {
-    badge.style.color = '#dc2626';
-    badge.textContent = `Ukuran: ~${kb} KB (Akan dikompres otomatis saat simpan)`;
-  } else if (kb > 620) {
     badge.style.color = '#b45309';
-    badge.textContent = `Ukuran: ~${kb} KB / 850 KB`;
+    badge.textContent = `Total: ~${kb} KB (Otomatis diperkecil lagi saat publikasi)`;
   } else {
     badge.style.color = '#0f4c3a';
-    badge.textContent = `Ukuran: ~${kb} KB / 850 KB (Aman)`;
+    badge.textContent = `Total: ~${kb} KB (Ringan & Siap Tayang)`;
   }
 }
 
@@ -14692,12 +14728,16 @@ async function handleArticleBlockPhotoUpload(idx, field, event) {
   const file = input && input.files ? input.files[0] : null;
   if (!file || !adminArticleBlocks[idx]) return;
   try {
-    showToast("Memproses & mengompres foto sisipan...", "info");
-    const maxDim = adminArticleBlocks[idx].type === 'image_duo' ? 760 : 960;
-    const compressed = await compressArticleInlinePhoto(file, maxDim, 0.76);
+    const origLabel = formatFileBytesLabel(file.size);
+    showToast(`Memperkecil foto otomatis (${origLabel})...`, "info");
+    const isDuo = adminArticleBlocks[idx].type === 'image_duo';
+    const maxDim = isDuo ? 780 : 1000;
+    const targetKb = isDuo ? 95 : 135;
+    const compressed = await compressArticleInlinePhoto(file, maxDim, 0.78, targetKb);
     adminArticleBlocks[idx][field] = compressed;
     renderAdminArticleBlocks();
-    showToast("Foto sisipan siap ditampilkan di dalam berita.", "success");
+    const outKb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
+    showToast(`Foto siap! Diperkecil otomatis (${origLabel} → ${outKb} KB).`, "success");
   } catch (err) {
     showToast("Gagal memuat foto: " + (err?.message || err), "error");
   } finally {
@@ -14955,65 +14995,33 @@ function closeModalAdminAddArticle() {
   if (modal) modal.classList.remove('active');
 }
 
-function previewAdminArticleImage(event) {
+async function previewAdminArticleImage(event) {
   const input = event.target;
   const file = input && input.files ? input.files[0] : null;
   if (!file) return;
 
   const statusEl = document.getElementById('adminArticleImgStatus');
+  const origLabel = formatFileBytesLabel(file.size);
   if (statusEl) {
-    statusEl.textContent = '⏳ Memproses & mengompres foto...';
+    statusEl.textContent = `⏳ Memperkecil foto sampul otomatis (${origLabel})...`;
     statusEl.style.color = '#0369a1';
     statusEl.style.display = 'block';
   }
 
-  const reader = new FileReader();
-  reader.onerror = function() {
+  try {
+    const compressed = await compressArticleInlinePhoto(file, 1100, 0.8, 160);
+    const outKb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
+    setAdminArticlePreviewUI(compressed, `✓ Foto sampul siap (diperkecil otomatis ${origLabel} → ~${outKb} KB)`);
+    updateArticleSizeIndicator();
+  } catch (err) {
     if (statusEl) {
       statusEl.textContent = '⚠️ Gagal membaca file gambar. Coba pilih foto lain (JPG/PNG).';
       statusEl.style.color = '#dc2626';
     }
     showToast("Gagal membaca file foto. Coba pilih foto JPG/PNG lain.", "error");
+  } finally {
     if (input) input.value = '';
-  };
-
-  reader.onload = function(e) {
-    const rawDataUrl = e.target.result;
-    const img = new Image();
-    img.onerror = function() {
-      // Fallback jika browser tidak bisa decode ke canvas
-      setAdminArticlePreviewUI(rawDataUrl, '✓ Foto siap dipublikasikan');
-      if (input) input.value = '';
-    };
-    img.onload = function() {
-      try {
-        const MAX_W = 1200;
-        const MAX_H = 1200;
-        let w = img.naturalWidth || img.width;
-        let h = img.naturalHeight || img.height;
-        if (w > MAX_W || h > MAX_H) {
-          const ratio = Math.min(MAX_W / w, MAX_H / h);
-          w = Math.round(w * ratio);
-          h = Math.round(h * ratio);
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        const kb = Math.max(1, Math.round((compressed.length * 3) / 4 / 1024));
-        setAdminArticlePreviewUI(compressed, `✓ Foto siap (~${kb} KB) — opsional klik Potong jika ingin atur bingkai`);
-      } catch (err) {
-        setAdminArticlePreviewUI(rawDataUrl, '✓ Foto siap dipublikasikan');
-      }
-      if (input) input.value = '';
-    };
-    img.src = rawDataUrl;
-  };
-  reader.readAsDataURL(file);
+  }
 }
 
 async function submitAdminNewArticle(e) {
@@ -15064,27 +15072,25 @@ async function submitAdminNewArticle(e) {
   }
 
   try {
-    // Jaga agar total 1 dokumen artikel selalu aman di bawah batas 1 MB Firestore
+    // Jaga agar total 1 dokumen artikel selalu aman di bawah batas 1 MB Firestore (kompresi bertahap otomatis)
     let finalBlocks = JSON.parse(JSON.stringify(cleanedBlocks));
     const calcSize = () => JSON.stringify({ title, category, author, date, snippet, content: plainContent, image, blocks: finalBlocks }).length;
-
-    if (calcSize() > 860000) {
+    const compressPasses = [
+      { coverDim: 920, dim: 800, duoDim: 660, q: 0.68 },
+      { coverDim: 760, dim: 660, duoDim: 540, q: 0.58 },
+      { coverDim: 640, dim: 540, duoDim: 440, q: 0.48 },
+      { coverDim: 520, dim: 460, duoDim: 380, q: 0.42 }
+    ];
+    for (const p of compressPasses) {
+      if (calcSize() <= 860000) break;
       if (String(image).startsWith('data:image/')) {
-        image = await recompressDataUrl(image, 900, 0.68);
+        image = await recompressDataUrl(image, p.coverDim, p.q);
       }
       for (let i = 0; i < finalBlocks.length; i++) {
         const b = finalBlocks[i];
-        if (b.src && String(b.src).startsWith('data:image/')) b.src = await recompressDataUrl(b.src, 780, 0.65);
-        if (b.src1 && String(b.src1).startsWith('data:image/')) b.src1 = await recompressDataUrl(b.src1, 640, 0.64);
-        if (b.src2 && String(b.src2).startsWith('data:image/')) b.src2 = await recompressDataUrl(b.src2, 640, 0.64);
-      }
-    }
-    if (calcSize() > 930000) {
-      for (let i = 0; i < finalBlocks.length; i++) {
-        const b = finalBlocks[i];
-        if (b.src && String(b.src).startsWith('data:image/')) b.src = await recompressDataUrl(b.src, 620, 0.54);
-        if (b.src1 && String(b.src1).startsWith('data:image/')) b.src1 = await recompressDataUrl(b.src1, 520, 0.52);
-        if (b.src2 && String(b.src2).startsWith('data:image/')) b.src2 = await recompressDataUrl(b.src2, 520, 0.52);
+        if (b.src && String(b.src).startsWith('data:image/')) b.src = await recompressDataUrl(b.src, p.dim, p.q);
+        if (b.src1 && String(b.src1).startsWith('data:image/')) b.src1 = await recompressDataUrl(b.src1, p.duoDim, p.q);
+        if (b.src2 && String(b.src2).startsWith('data:image/')) b.src2 = await recompressDataUrl(b.src2, p.duoDim, p.q);
       }
     }
 

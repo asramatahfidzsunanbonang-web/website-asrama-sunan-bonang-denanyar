@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-mobilepro">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-brosurhome">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -344,11 +344,18 @@
                 <small class="launcher-sub">MTs, SMP, MA, SMK</small>
               </div>
             </button>
+            <button type="button" class="launcher-pill" onclick="openModalBrosurPSB()">
+              <span class="launcher-icon">📄</span>
+              <div class="launcher-info">
+                <span class="launcher-text">Brosur Pondok</span>
+                <small class="launcher-sub">Resmi PSB 2027/2028</small>
+              </div>
+            </button>
             <button type="button" class="launcher-pill" onclick="navigateToView('psb')">
               <span class="launcher-icon">📝</span>
               <div class="launcher-info">
                 <span class="launcher-text">Pendaftaran (PSB)</span>
-                <small class="launcher-sub">Biaya &amp; Brosur</small>
+                <small class="launcher-sub">Formulir Online</small>
               </div>
             </button>
             <button type="button" class="launcher-pill" onclick="navigateToView('artikel')">
@@ -375,16 +382,22 @@
           </div>
         </div>
 
-        <!-- Banner Tombol PSB Online (SEKARANG DI ATAS - Menggantikan Posisi 300+) -->
+        <!-- Banner PSB Online + Tombol Langsung Lihat Brosur Pondok -->
         <div class="hero-cta-strip reveal-on-scroll reveal-up reveal-delay-4" style="margin: 0 0 16px 0;">
-          <a href="#psb" class="hero-psb-banner-btn" onclick="navigateToView('psb'); return false;">
-            <span class="btn-psb-icon">📝</span>
+          <div class="hero-psb-banner-btn">
             <div class="btn-psb-text">
               <strong>Pendaftaran Santri Baru (PSB Online)</strong>
               <small>Tahun Ajaran 2027/2028 Telah Dibuka • Kuota Terbatas</small>
             </div>
-            <span class="btn-psb-badge">Daftar Sekarang →</span>
-          </a>
+            <div class="hero-psb-actions">
+              <button type="button" class="btn-psb-brosur" onclick="openModalBrosurPSB()">
+                Lihat Brosur
+              </button>
+              <button type="button" class="btn-psb-badge" onclick="navigateToView('psb')">
+                Daftar Sekarang →
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- ================= 3 KOTAK GERBANG LAYANAN UTAMA PESANTREN ================= -->

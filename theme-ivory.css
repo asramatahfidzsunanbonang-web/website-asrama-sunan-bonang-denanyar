@@ -411,7 +411,13 @@ textarea.form-control:focus {
   border: 1.5px solid #e2c588 !important;
   border-radius: 14px !important;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22) !important;
-  padding: 15px 20px !important;
+  padding: 15px 18px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  cursor: default !important;
 }
 .hero-psb-banner-btn .btn-psb-icon {
   display: none !important;
@@ -425,12 +431,42 @@ textarea.form-control:focus {
   font-size: 12.5px !important;
   font-weight: 500 !important;
 }
+.hero-psb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.hero-psb-banner-btn .btn-psb-brosur {
+  background: #ffffff !important;
+  color: #0f4c3a !important;
+  border: 1.5px solid #0f4c3a !important;
+  font-weight: 700 !important;
+  font-size: 12.5px !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background-color 0.16s ease, color 0.16s ease !important;
+}
+.hero-psb-banner-btn .btn-psb-brosur:hover {
+  background: #edf5f0 !important;
+  color: #0a3629 !important;
+}
 .hero-psb-banner-btn .btn-psb-badge {
   background: #0f4c3a !important;
   color: #ffffff !important;
+  border: 1.5px solid #0f4c3a !important;
   font-weight: 700 !important;
+  font-size: 12.5px !important;
   border-radius: 999px !important;
-  padding: 8px 16px !important;
+  padding: 7px 16px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background-color 0.16s ease !important;
+}
+.hero-psb-banner-btn .btn-psb-badge:hover {
+  background: #0a3629 !important;
 }
 
 /* 3 Portal Cards inside Emerald Hero */
@@ -1061,16 +1097,15 @@ a.wa-floating-btn {
     padding: 13px 14px !important;
     border-radius: 14px !important;
     display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
     gap: 10px !important;
   }
   .hero-psb-banner-btn .btn-psb-text {
-    flex: 1 !important;
-    min-width: 0 !important;
+    width: 100% !important;
   }
   .hero-psb-banner-btn .btn-psb-text strong {
-    font-size: 13.5px !important;
+    font-size: 14px !important;
     line-height: 1.25 !important;
     display: block !important;
     margin-bottom: 2px !important;
@@ -1080,11 +1115,18 @@ a.wa-floating-btn {
     line-height: 1.35 !important;
     display: block !important;
   }
+  .hero-psb-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .hero-psb-banner-btn .btn-psb-brosur,
   .hero-psb-banner-btn .btn-psb-badge {
-    flex-shrink: 0 !important;
-    font-size: 11.5px !important;
-    padding: 8px 13px !important;
-    white-space: nowrap !important;
+    width: 100% !important;
+    text-align: center !important;
+    font-size: 12px !important;
+    padding: 9px 10px !important;
   }
   .hero-portals-wrapper {
     padding: 12px 12px !important;

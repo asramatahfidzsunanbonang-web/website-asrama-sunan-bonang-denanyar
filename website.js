@@ -744,6 +744,9 @@ function initPondokIdentity() {
   const floatingImg = document.getElementById('webHeroFloatingImg');
   if (floatingImg) {
     const fotoYai = WebState.settings.heroFloatingPhoto || 'foto-masyayikh.png';
+    floatingImg.onload = () => {
+      if (typeof syncDesktopHeroRightColumnClearance === 'function') syncDesktopHeroRightColumnClearance();
+    };
     floatingImg.src = fotoYai;
   }
   applyHeroPhotoPosition();
@@ -2278,6 +2281,9 @@ function renderHeroPinnedArticles() {
     startHeroPinnedAutoSlide();
   } else {
     stopHeroPinnedAutoSlide();
+  }
+  if (typeof syncDesktopHeroRightColumnClearance === 'function') {
+    requestAnimationFrame(syncDesktopHeroRightColumnClearance);
   }
 }
 
@@ -4681,13 +4687,40 @@ function toggleHeroPhotoControls(forceState = null, event = null) {
   }
 }
 
+function syncDesktopHeroRightColumnClearance() {
+  const rightCol = document.getElementById('webHeroRightColumn');
+  const heroContainer = document.querySelector('#beranda .hero-container');
+  const photo = document.getElementById('webHeroFloatingPhoto');
+  if (!rightCol) return;
+
+  if (window.innerWidth < 1025) {
+    rightCol.style.paddingTop = '';
+    return;
+  }
+
+  if (!heroContainer || !photo) return;
+  // Hitung jarak bersih otomatis di bawah Foto Masyayikh pada semua ukuran layar PC (1280px, 1366px, 1440px, 1920px+)
+  const photoRect = photo.getBoundingClientRect();
+  const containerRect = heroContainer.getBoundingClientRect();
+  const rightRect = rightCol.getBoundingClientRect();
+
+  // Hanya beri jarak atas jika Foto Masyayikh berada di atas area kolom kanan
+  const overlapsHorizontally = photoRect.right > (rightRect.left + 20) && photoRect.left < (rightRect.right - 20);
+  if (overlapsHorizontally && photoRect.height > 20) {
+    const neededTop = Math.max(0, Math.ceil(photoRect.bottom - containerRect.top + 14));
+    rightCol.style.paddingTop = `${neededTop}px`;
+  } else {
+    rightCol.style.paddingTop = '0px';
+  }
+}
+
 function applyHeroPhotoPosition() {
   const photo = document.getElementById('webHeroFloatingPhoto');
   if (!photo) return;
 
   const isMobile = window.innerWidth <= 768;
   if (isMobile) {
-    // Pada HP/Mobile: jika pengguna belum menggeser kustom, posisikan rapi di pojok kanan atas
+    // Pada HP/Mobile: jika pengguna belum menggeser kustom, posisikan rapi di tengah atas (diatur CSS)
     if (heroPhoto2Pos.mobileCustom && heroPhoto2Pos.mx !== undefined) {
       photo.style.left = `${heroPhoto2Pos.mx}%`;
       photo.style.top = `${heroPhoto2Pos.my}%`;
@@ -4701,15 +4734,20 @@ function applyHeroPhotoPosition() {
       photo.style.transform = '';
       photo.style.width = '';
     }
+    syncDesktopHeroRightColumnClearance();
     return;
   }
 
-  // Pada Desktop: terapkan posisi kustom
+  // Pada Desktop: adaptif proporsional untuk layar PC umum (1280px, 1366px, 1440px, 1920px+)
+  const vw = window.innerWidth;
+  const maxSafeW = vw >= 1600 ? heroPhoto2Pos.size : Math.min(heroPhoto2Pos.size, Math.round(vw * 0.275));
   photo.style.left = `${heroPhoto2Pos.x}%`;
   photo.style.top = `${heroPhoto2Pos.y}%`;
-  photo.style.width = `${heroPhoto2Pos.size}px`;
+  photo.style.width = `${Math.max(240, maxSafeW)}px`;
   photo.style.right = 'auto';
   photo.style.transform = 'translate(-50%, -50%)';
+
+  requestAnimationFrame(syncDesktopHeroRightColumnClearance);
 }
 
 function saveHeroPhotoPosition() {

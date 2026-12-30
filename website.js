@@ -2143,6 +2143,42 @@ function startHeroPinnedAutoSlide() {
 window.goToHeroPinnedSlide = goToHeroPinnedSlide;
 window.stepHeroPinnedSlide = stepHeroPinnedSlide;
 
+// [DEMO SEMENTARA - HAPUS JIKA USER BILANG SUDAH]
+const TEMP_DEMO_PINNED_ARTICLES = [
+  {
+    id: "DEMO-PIN-1",
+    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028 Resmi Dibuka",
+    category: "Pengumuman",
+    date: "2026-12-31",
+    author: "Panitia PSB Asrama",
+    image: "brosur-psb-1.jpg",
+    pinned: true,
+    snippet: "Pendaftaran Santri Baru Putra & Putri Asrama Tahfidz Sunan Bonang Denanyar Tahun Ajaran 2027/2028 telah dibuka secara online.",
+    blocks: [
+      { type: "paragraph", align: "justify", text: "Alhamdulillah, **Asrama Tahfidz Sunan Bonang** di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang resmi membuka **Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028** untuk jenjang Putra maupun Putri." },
+      { type: "heading", text: "Program Tahfidz & Pendidikan Formal" },
+      { type: "paragraph", align: "left", text: "Santri dibimbing secara terarah melalui Program Binnadzor, Program Tahfidz 30 Juz bersanad mutqin, kajian kitab kuning, serta terintegrasi dengan pilihan sekolah formal mulai MTsN 4, MTs/MA Muallimin Muallimat, SMP, MAN 4, SMK Bisri Syansuri hingga Ma'had Aly." },
+      { type: "image", layout: "center", src: "brosur-psb-2.jpg", caption: "Jadwal kegiatan harian, ekstrakurikuler, dan syarat pendaftaran PSB 2027/2028." },
+      { type: "quote", text: "Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya.", source: "HR. Bukhari" }
+    ]
+  },
+  {
+    id: "DEMO-PIN-2",
+    title: "Suasana Khidmat Wisuda Khotmil Qur'an & Tasmi' Bil-Ghaib Santri",
+    category: "Berita Pondok",
+    date: "2026-12-28",
+    author: "Redaksi Asrama",
+    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=900&q=80",
+    pinned: true,
+    snippet: "Para santri menunjukkan capaian hafalan mutqin di hadapan dewan asatidz dan wali santri dalam rangkaian acara khotmil Qur'an.",
+    blocks: [
+      { type: "paragraph", align: "justify", text: "Suasana penuh haru dan syukur menyelimuti serambi masjid saat para santri **Asrama Tahfidz Sunan Bonang Denanyar** mengikuti rangkaian uji publik Tasmi' Bil-Ghaib sekali duduk." },
+      { type: "heading", text: "Apresiasi Dewan Asatidz & Wali Santri" },
+      { type: "paragraph", align: "left", text: "Kegiatan ini menjadi tolok ukur kemutqinan hafalan sekaligus wujud pertanggungjawaban pembinaan harian santri kepada para orang tua." }
+    ]
+  }
+];
+
 function renderHeroPinnedArticles() {
   const wrap = document.getElementById('webHeroPinnedWrap');
   const listEl = document.getElementById('webHeroPinnedList');
@@ -2153,9 +2189,10 @@ function renderHeroPinnedArticles() {
   const heroContainer = document.querySelector('#beranda .hero-container');
   if (!wrap || !listEl) return;
 
-  const pinned = (Array.isArray(WebState.articles) ? WebState.articles : [])
+  const realPinned = (Array.isArray(WebState.articles) ? WebState.articles : [])
     .filter(a => a && a.pinned === true)
     .slice(0, 3);
+  const pinned = realPinned.length > 0 ? realPinned : TEMP_DEMO_PINNED_ARTICLES;
 
   heroPinnedSlideCount = pinned.length;
 
@@ -2404,7 +2441,10 @@ function renderArticleBlocksPublic(item) {
 
 function bacaArtikelDetail(id) {
   currentActiveArticleId = id;
-  const item = WebState.articles.find(a => a.id === id);
+  let item = WebState.articles.find(a => a.id === id);
+  if (!item && typeof TEMP_DEMO_PINNED_ARTICLES !== 'undefined') {
+    item = TEMP_DEMO_PINNED_ARTICLES.find(a => a.id === id);
+  }
   if (!item) return;
 
   document.getElementById('modalArticleTitle').textContent = item.title;

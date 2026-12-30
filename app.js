@@ -15038,7 +15038,6 @@ async function submitAdminNewArticle(e) {
   const defaultAuthor = sessionStorage.getItem('sitahfidz_active_name') || 'Admin Pondok';
   const author = (document.getElementById('adminArticleAuthor')?.value || '').trim() || defaultAuthor;
   const date = document.getElementById('adminArticleDate')?.value || new Date().toISOString().split('T')[0];
-  const snippet = (document.getElementById('adminArticleSnippet')?.value || '').trim();
   let image = document.getElementById('adminArticleImgBase64')?.value || 'https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80';
 
   // Bersihkan blok yang benar-benar kosong
@@ -15052,6 +15051,8 @@ async function submitAdminNewArticle(e) {
   });
 
   const plainContent = blocksToPlainText(cleanedBlocks);
+  const autoSnippetText = plainContent.replace(/\*\*/g, '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+  const snippet = autoSnippetText.length > 140 ? autoSnippetText.slice(0, 137).trim() + '...' : autoSnippetText;
   const contentEl = document.getElementById('adminArticleContent');
   if (contentEl) contentEl.value = plainContent;
 

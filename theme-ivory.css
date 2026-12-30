@@ -1036,9 +1036,23 @@ a.wa-floating-btn {
     display: none !important;
   }
 
-  /* 2. Precision Symmetrical Mobile Hero: Centered Masyayikh portrait, balanced title & subtitle */
+  /* 2. Precision Symmetrical Mobile Hero: Vertical column stack, centered Masyayikh portrait, full-width cards */
+  body.portal-mode-simple.view-beranda header#beranda,
   .hero-section {
-    padding: 18px 16px 34px 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    min-height: auto !important;
+    padding: 16px 16px 34px 16px !important;
+  }
+  .hero-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 14px !important;
+    margin: 0 !important;
   }
   .hero-crest-column {
     display: none !important;
@@ -1048,6 +1062,7 @@ a.wa-floating-btn {
     inset: auto !important;
     width: 100% !important;
     height: auto !important;
+    flex: 0 0 auto !important;
     display: flex !important;
     justify-content: center !important;
     align-items: center !important;

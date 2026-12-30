@@ -9788,7 +9788,7 @@ function backupDatabaseJSON() {
     exportDate: new Date().toISOString()
   };
   const jsonStr = JSON.stringify(fullBackup, null, 2);
-  downloadBlob(jsonStr, `Backup_SiTahfidz_${getTodayDateStr()}.json`, 'application/json');
+  downloadBlob(jsonStr, `Backup_SunanBonang_${getTodayDateStr()}.json`, 'application/json');
   showToast("File backup database JSON berhasil diunduh!", "success");
 }
 

@@ -1201,18 +1201,30 @@ function renderDashboard() {
   }
 
   // Inisialisasi Widget Foto Slider Interaktif (Sorotan Pesantren)
+  const showcaseWrap = document.getElementById('adminPhotoShowcaseWrap');
   const showcaseContainer = document.getElementById('adminPhotoShowcaseContainer');
-  if (showcaseContainer && (!showcaseContainer.dataset.initialized || showcaseContainer.innerHTML.trim() === '')) {
-    showcaseContainer.dataset.initialized = 'true';
-    const photos = typeof getGalleryPhotos === 'function' ? getGalleryPhotos() : (typeof DEFAULT_GALLERY_PHOTOS !== 'undefined' ? DEFAULT_GALLERY_PHOTOS : []);
-    if (typeof createInteractivePhotoSlider === 'function' && photos.length > 0) {
-      createInteractivePhotoSlider({
-        containerId: 'adminPhotoShowcaseContainer',
-        photos: photos,
-        autoPlay: true,
-        autoPlayDelay: 4800,
-        height: 360
-      });
+  if (showcaseContainer) {
+    const photos = typeof getStoredGalleryAdmin === 'function'
+      ? getStoredGalleryAdmin()
+      : (typeof getGalleryPhotos === 'function' ? getGalleryPhotos() : []);
+    if (!photos || photos.length === 0) {
+      if (showcaseWrap) showcaseWrap.style.display = 'none';
+      showcaseContainer.innerHTML = '';
+      showcaseContainer.dataset.initialized = '';
+    } else {
+      if (showcaseWrap) showcaseWrap.style.display = '';
+      if (!showcaseContainer.dataset.initialized || showcaseContainer.innerHTML.trim() === '') {
+        showcaseContainer.dataset.initialized = 'true';
+        if (typeof createInteractivePhotoSlider === 'function') {
+          createInteractivePhotoSlider({
+            containerId: 'adminPhotoShowcaseContainer',
+            photos: photos,
+            autoPlay: true,
+            autoPlayDelay: 4800,
+            height: 360
+          });
+        }
+      }
     }
   }
 }
@@ -14041,69 +14053,21 @@ function renderWebManager() {
 }
 
 // ================= MANAJEMEN GALERI FOTO KEGIATAN SANTRI (ADMIN WEBSITE) =================
-const DEFAULT_ADMIN_GALLERY = [
-  {
-    id: "GAL-201",
-    title: "Halaqah Setoran Shubuh Santri",
-    category: "Halaqah Setoran",
-    date: "2024-11-18",
-    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80",
-    desc: "Suasana khusyuk kegiatan setoran ziyadah ba'da shalat Shubuh di Masjid Jami' Pesantren."
-  },
-  {
-    id: "GAL-202",
-    title: "Prosesi Wisuda Kelulusan Binnadzor",
-    category: "Wisuda & Tasmi'",
-    date: "2024-11-15",
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80",
-    desc: "Penyerahan piagam kelulusan binnadzor kepada santri yang tuntas Juz 28, 29, dan 30."
-  },
-  {
-    id: "GAL-203",
-    title: "Ujian Tasmi' Bil-Ghaib 5 Juz Sekali Duduk",
-    category: "Wisuda & Tasmi'",
-    date: "2024-11-05",
-    image: "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80",
-    desc: "Santri tahfidz menyetorkan hafalan 5 juz sekali duduk disimak asatidz dan rekan santri."
-  },
-  {
-    id: "GAL-204",
-    title: "Kajian Kitab Kuning di Serambi Masjid",
-    category: "Kegiatan Santri",
-    date: "2024-10-28",
-    image: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80",
-    desc: "Kajian rutin kitab Tuhfatul Athfal dan Fiqih Ibadah bersama Dewan Asatidz."
-  },
-  {
-    id: "GAL-205",
-    title: "Masjid Jami' Pesantren",
-    category: "Fasilitas",
-    date: "2024-10-15",
-    image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80",
-    desc: "Pusat peribadahan dan halaqah tahfidz yang sejuk dan nyaman."
-  },
-  {
-    id: "GAL-206",
-    title: "Perpustakaan Kitab & Mushaf Santri",
-    category: "Fasilitas",
-    date: "2024-10-10",
-    image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80",
-    desc: "Koleksi kitab tafsir, hadits, dan literatur Islam untuk menunjang wawasan santri."
-  }
-];
+const DEFAULT_ADMIN_GALLERY = [];
 
 function getStoredGalleryAdmin() {
   const deletedIds = (typeof getDeletedGalleryIds === 'function') ? getDeletedGalleryIds() : [];
+  const legacyDummyIds = (typeof LEGACY_DUMMY_GALLERY_IDS !== 'undefined') ? LEGACY_DUMMY_GALLERY_IDS : ['GAL-001', 'GAL-002', 'GAL-003', 'GAL-004', 'GAL-005', 'GAL-006', 'GAL-201', 'GAL-202', 'GAL-203', 'GAL-204', 'GAL-205', 'GAL-206'];
   try {
     const raw = localStorage.getItem('pondok_gallery_data');
     if (raw !== null) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        return parsed.filter(g => g && (!g.id || !deletedIds.includes(g.id)));
+        return parsed.filter(g => g && (!g.id || (!deletedIds.includes(g.id) && !legacyDummyIds.includes(g.id))));
       }
     }
   } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_ADMIN_GALLERY)).filter(g => !deletedIds.includes(g.id));
+  return [];
 }
 
 function saveStoredGalleryAdmin(list) {

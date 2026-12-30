@@ -67,56 +67,7 @@ Pendaftaran dapat dilakukan secara online melalui formulir di website ini atau d
   }
 ];
 
-const DEFAULT_GALLERY = [
-  {
-    id: "GAL-201",
-    title: "Halaqah Setoran Shubuh Santri",
-    category: "Halaqah Setoran",
-    date: "2024-11-18",
-    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80",
-    desc: "Suasana khusyuk kegiatan setoran ziyadah ba'da shalat Shubuh di Masjid Jami' Pesantren."
-  },
-  {
-    id: "GAL-202",
-    title: "Prosesi Wisuda Kelulusan Binnadzor",
-    category: "Wisuda & Tasmi'",
-    date: "2024-11-15",
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80",
-    desc: "Penyerahan piagam kelulusan binnadzor kepada santri yang tuntas Juz 28, 29, dan 30."
-  },
-  {
-    id: "GAL-203",
-    title: "Ujian Tasmi' Bil-Ghaib 5 Juz Sekali Duduk",
-    category: "Wisuda & Tasmi'",
-    date: "2024-11-05",
-    image: "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80",
-    desc: "Santri tahfidz menyetorkan hafalan 5 juz sekali duduk disimak asatidz dan rekan santri."
-  },
-  {
-    id: "GAL-204",
-    title: "Kajian Kitab Kuning di Serambi Masjid",
-    category: "Kegiatan Santri",
-    date: "2024-10-28",
-    image: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80",
-    desc: "Kajian rutin kitab Tuhfatul Athfal dan Fiqih Ibadah bersama Dewan Asatidz."
-  },
-  {
-    id: "GAL-205",
-    title: "Masjid Jami' Pesantren Al-Barokah",
-    category: "Fasilitas",
-    date: "2024-10-15",
-    image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80",
-    desc: "Pusat peribadahan dan halaqah tahfidz yang sejuk dan nyaman."
-  },
-  {
-    id: "GAL-206",
-    title: "Perpustakaan Kitab & Mushaf Santri",
-    category: "Fasilitas",
-    date: "2024-10-10",
-    image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80",
-    desc: "Koleksi kitab tafsir, hadits, dan literatur Islam untuk menunjang wawasan santri."
-  }
-];
+const DEFAULT_GALLERY = [];
 
 // ================= SARANA & FASILITAS PESANTREN =================
 const DEFAULT_FACILITIES = [
@@ -476,15 +427,16 @@ function initStorage() {
     WebState.articles = DEFAULT_ARTICLES.filter(a => !deletedArtIds.includes(a.id));
   }
 
-  // Gallery (hormati array kosong & filter foto yang sudah dihapus admin)
+  // Gallery (kosong secara default & bersihkan 6 foto contoh bawaan lama + foto terhapus)
   const deletedGalIds = (typeof getDeletedGalleryIds === 'function') ? getDeletedGalleryIds() : [];
+  const legacyDummyGalIds = (typeof LEGACY_DUMMY_GALLERY_IDS !== 'undefined') ? LEGACY_DUMMY_GALLERY_IDS : ['GAL-001', 'GAL-002', 'GAL-003', 'GAL-004', 'GAL-005', 'GAL-006', 'GAL-201', 'GAL-202', 'GAL-203', 'GAL-204', 'GAL-205', 'GAL-206'];
   const gal = localStorage.getItem(STORAGE_KEYS.GALLERY);
   try {
     const parsed = gal !== null ? JSON.parse(gal) : null;
-    const rawGal = Array.isArray(parsed) ? parsed : [ ...DEFAULT_GALLERY ];
-    WebState.gallery = rawGal.filter(g => g && (!g.id || !deletedGalIds.includes(g.id)));
+    const rawGal = Array.isArray(parsed) ? parsed : [];
+    WebState.gallery = rawGal.filter(g => g && (!g.id || (!deletedGalIds.includes(g.id) && !legacyDummyGalIds.includes(g.id))));
   } catch (e) {
-    WebState.gallery = DEFAULT_GALLERY.filter(g => !deletedGalIds.includes(g.id));
+    WebState.gallery = [];
   }
 
   // PSB - Inisialisasi daftar calon santri pendaftar
@@ -2478,10 +2430,18 @@ function closeAboutDetailModal() {
 // ================= GALLERY & INTERACTIVE PHOTO SHOWCASE =================
 function renderWebsitePhotoSlider() {
   const container = document.getElementById('websiteFeaturedShowcase');
+  const wrap = document.getElementById('websiteFeaturedShowcaseWrap');
   if (!container) return;
 
-  const photos = WebState.gallery && WebState.gallery.length > 0 ? WebState.gallery : (typeof DEFAULT_GALLERY_PHOTOS !== 'undefined' ? DEFAULT_GALLERY_PHOTOS : DEFAULT_GALLERY);
-  if (typeof createInteractivePhotoSlider === 'function' && photos.length > 0) {
+  const photos = Array.isArray(WebState.gallery) ? WebState.gallery : [];
+  if (photos.length === 0) {
+    if (wrap) wrap.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
+
+  if (wrap) wrap.style.display = '';
+  if (typeof createInteractivePhotoSlider === 'function') {
     createInteractivePhotoSlider({
       containerId: 'websiteFeaturedShowcase',
       photos: photos,
@@ -2504,7 +2464,10 @@ function renderGallery() {
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:40px; color:#64748b;">Belum ada dokumentasi foto dalam kategori ini.</div>`;
+    const emptyMsg = WebState.gallery.length === 0
+      ? 'Belum ada dokumentasi foto yang diunggah. Foto kegiatan santri akan tampil di sini setelah ditambahkan oleh Pengurus.'
+      : 'Belum ada dokumentasi foto dalam kategori ini.';
+    container.innerHTML = `<div style="grid-column: 1/-1; text-align:center; padding:42px 24px; color:#505752; background:#ffffff; border:1px dashed #d6ccb8; border-radius:14px; font-size:14px; line-height:1.6;">${emptyMsg}</div>`;
     return;
   }
 

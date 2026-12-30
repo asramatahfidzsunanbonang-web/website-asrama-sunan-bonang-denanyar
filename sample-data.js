@@ -311,69 +311,17 @@ function escapeHtml(str) {
 const FALLBACK_PHOTO_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23064e3b"/><stop offset="50%" stop-color="%23047857"/><stop offset="100%" stop-color="%23065f46"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><circle cx="400" cy="200" r="110" fill="none" stroke="%23f59e0b" stroke-width="2" opacity="0.3"/><circle cx="400" cy="200" r="85" fill="none" stroke="%23f59e0b" stroke-width="1.5" opacity="0.4"/><text x="400" y="195" font-family="sans-serif" font-size="52" fill="%23ffffff" text-anchor="middle" font-weight="bold">🕌</text><text x="400" y="240" font-family="sans-serif" font-size="20" fill="%23f59e0b" text-anchor="middle" font-weight="bold">DOKUMENTASI PESANTREN</text><text x="400" y="268" font-family="sans-serif" font-size="14" fill="%23a7f3d0" text-anchor="middle">Asrama Tahfidz Sunan Bonang</text></svg>`;
 if (typeof window !== 'undefined') window.FALLBACK_PHOTO_SVG = FALLBACK_PHOTO_SVG;
 
-const DEFAULT_GALLERY_PHOTOS = [
-  {
-    id: "GAL-001",
-    title: "Halaqah Setoran Shubuh Santri di Masjid Jami'",
-    category: "Halaqah Tahfidz",
-    badge: "🌟 Rutinitas Harian",
-    date: "2024-11-18",
-    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=80",
-    desc: "Suasana khusyuk setoran ziyadah dan muraja'ah ba'da Shubuh santri bimbingan Asatidz di serambi masjid utama."
-  },
-  {
-    id: "GAL-002",
-    title: "Prosesi Wisuda Khotmil Qur'an & Syahadah Binnadzor",
-    category: "Wisuda & Prestasi",
-    badge: "🎓 Milestone Kelulusan",
-    date: "2024-11-15",
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80",
-    desc: "Penganugerahan syahadah dan piagam kelulusan binnadzor kepada santri yang telah menuntaskan bacaan dan hafalan Juz 28-30."
-  },
-  {
-    id: "GAL-003",
-    title: "Ujian Tasmi' Bil-Ghaib 5 - 30 Juz Sekali Duduk",
-    category: "Ujian Tahfidz",
-    badge: "👑 Tasmi' Kubro",
-    date: "2024-11-05",
-    image: "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=1200&q=80",
-    desc: "Santri memperdengarkan hafalan 5 hingga 30 juz sekali duduk tanpa mushaf di hadapan penguji dan dewan asatidz pondok."
-  },
-  {
-    id: "GAL-004",
-    title: "Kajian Kitab Kuning & Matan Tajwid Al-Jazariyah",
-    category: "Kajian Kitab",
-    badge: "📚 Khazanah Salaf",
-    date: "2024-10-28",
-    image: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=1200&q=80",
-    desc: "Pendalaman kaidah makharijul huruf, shifatul huruf, serta ilmu qira'at sab'ah bersama Masyaikh pondok."
-  },
-  {
-    id: "GAL-005",
-    title: "Masjid Jami' & Suasana Kampus Pesantren yang Asri",
-    category: "Lingkungan Pondok",
-    badge: "🕌 Pusat Ibadah",
-    date: "2024-10-15",
-    image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1200&q=80",
-    desc: "Pusat gravitasi spiritual pesantren bernuansa sejuk, asri, dan sangat kondusif untuk menuntaskan hafalan Al-Qur'an."
-  },
-  {
-    id: "GAL-006",
-    title: "Perpustakaan Khazanah Tafsir & Manuskrip Al-Qur'an",
-    category: "Fasilitas Literasi",
-    badge: "📖 Literasi Islam",
-    date: "2024-10-10",
-    image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
-    desc: "Ruang baca dan riset literatur Islam terlengkap untuk menunjang wawasan keilmuan dan adab para penghafal Al-Qur'an."
-  }
-];
+const LEGACY_DUMMY_GALLERY_IDS = ['GAL-001', 'GAL-002', 'GAL-003', 'GAL-004', 'GAL-005', 'GAL-006', 'GAL-201', 'GAL-202', 'GAL-203', 'GAL-204', 'GAL-205', 'GAL-206'];
+const DEFAULT_GALLERY_PHOTOS = [];
 
 function getGalleryPhotos() {
   try {
-    const saved = localStorage.getItem('sitahfidz_web_gallery');
+    const saved = localStorage.getItem('pondok_gallery_data') || localStorage.getItem('sitahfidz_web_gallery');
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) {
+        return parsed.filter(g => g && !LEGACY_DUMMY_GALLERY_IDS.includes(g.id));
+      }
     }
   } catch(e) {}
   return DEFAULT_GALLERY_PHOTOS;

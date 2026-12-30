@@ -2098,9 +2098,53 @@ function renderWebsitePembayaran() {
 }
 
 // ================= ARTICLES MODULE =================
+let heroPinnedSlideIndex = 0;
+let heroPinnedSlideCount = 0;
+let heroPinnedAutoTimer = null;
+let heroPinnedHoverPaused = false;
+let heroPinnedSwipeBound = false;
+
+function stopHeroPinnedAutoSlide() {
+  if (heroPinnedAutoTimer) {
+    clearInterval(heroPinnedAutoTimer);
+    heroPinnedAutoTimer = null;
+  }
+}
+
+function goToHeroPinnedSlide(index) {
+  const track = document.getElementById('webHeroPinnedList');
+  if (!track || heroPinnedSlideCount <= 0) return;
+  heroPinnedSlideIndex = ((index % heroPinnedSlideCount) + heroPinnedSlideCount) % heroPinnedSlideCount;
+  track.style.transform = `translateX(-${heroPinnedSlideIndex * 100}%)`;
+  const dots = document.querySelectorAll('#webHeroPinnedDots .hero-pinned-dot');
+  dots.forEach((d, i) => d.classList.toggle('active', i === heroPinnedSlideIndex));
+}
+
+function stepHeroPinnedSlide(delta) {
+  if (heroPinnedSlideCount <= 1) return;
+  goToHeroPinnedSlide(heroPinnedSlideIndex + delta);
+  startHeroPinnedAutoSlide();
+}
+
+function startHeroPinnedAutoSlide() {
+  stopHeroPinnedAutoSlide();
+  if (heroPinnedSlideCount <= 1) return;
+  heroPinnedAutoTimer = setInterval(() => {
+    if (!heroPinnedHoverPaused && document.visibilityState !== 'hidden') {
+      goToHeroPinnedSlide(heroPinnedSlideIndex + 1);
+    }
+  }, 4500);
+}
+
+window.goToHeroPinnedSlide = goToHeroPinnedSlide;
+window.stepHeroPinnedSlide = stepHeroPinnedSlide;
+
 function renderHeroPinnedArticles() {
   const wrap = document.getElementById('webHeroPinnedWrap');
   const listEl = document.getElementById('webHeroPinnedList');
+  const dotsEl = document.getElementById('webHeroPinnedDots');
+  const prevBtn = document.getElementById('btnHeroPinnedPrev');
+  const nextBtn = document.getElementById('btnHeroPinnedNext');
   const rightCol = document.getElementById('webHeroRightColumn');
   const heroContainer = document.querySelector('#beranda .hero-container');
   if (!wrap || !listEl) return;
@@ -2109,9 +2153,15 @@ function renderHeroPinnedArticles() {
     .filter(a => a && a.pinned === true)
     .slice(0, 3);
 
+  heroPinnedSlideCount = pinned.length;
+
   if (pinned.length === 0) {
+    stopHeroPinnedAutoSlide();
     wrap.style.display = 'none';
     listEl.innerHTML = '';
+    if (dotsEl) { dotsEl.innerHTML = ''; dotsEl.style.display = 'none'; }
+    if (prevBtn) prevBtn.style.display = 'none';
+    if (nextBtn) nextBtn.style.display = 'none';
     if (rightCol) rightCol.classList.remove('has-pinned-articles');
     if (heroContainer) heroContainer.classList.remove('has-pinned-articles');
     return;
@@ -2120,21 +2170,74 @@ function renderHeroPinnedArticles() {
   wrap.style.display = '';
   if (rightCol) rightCol.classList.add('has-pinned-articles');
   if (heroContainer) heroContainer.classList.add('has-pinned-articles');
-  listEl.classList.toggle('is-single', pinned.length === 1);
 
-  listEl.innerHTML = pinned.map(item => `
-    <button type="button" class="hero-pinned-item" onclick="bacaArtikelDetail('${escapeHtml(item.id)}')">
-      ${item.image ? `<img src="${item.image}" alt="${escapeHtml(item.title)}" class="hero-pinned-thumb" loading="lazy">` : ''}
-      <div class="hero-pinned-info">
-        <div class="hero-pinned-meta">
-          <span class="hero-pinned-cat">${escapeHtml(item.category || 'Berita')}</span>
-          <span class="hero-pinned-date">${formatTanggalIndo(item.date)}</span>
-        </div>
-        <h4 class="hero-pinned-title">${escapeHtml(item.title)}</h4>
-        <span class="hero-pinned-read">Baca berita →</span>
+  listEl.innerHTML = pinned.map(item => {
+    const cleanExcerpt = String(item.snippet || item.content || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
+    const shortExcerpt = cleanExcerpt.length > 78 ? cleanExcerpt.slice(0, 75).trim() + '...' : cleanExcerpt;
+    return `
+      <div class="hero-pinned-slide">
+        <button type="button" class="hero-pinned-item" onclick="bacaArtikelDetail('${escapeHtml(item.id)}')">
+          ${item.image ? `<img src="${item.image}" alt="${escapeHtml(item.title)}" class="hero-pinned-thumb" loading="lazy">` : ''}
+          <div class="hero-pinned-info">
+            <div class="hero-pinned-meta">
+              <span class="hero-pinned-cat">${escapeHtml(item.category || 'Berita')}</span>
+              <span class="hero-pinned-date">${formatTanggalIndo(item.date)}</span>
+            </div>
+            <h4 class="hero-pinned-title">${escapeHtml(item.title)}</h4>
+            ${shortExcerpt ? `<p class="hero-pinned-excerpt">${escapeHtml(shortExcerpt)}</p>` : ''}
+            <span class="hero-pinned-read">Baca selengkapnya →</span>
+          </div>
+        </button>
       </div>
-    </button>
-  `).join('');
+    `;
+  }).join('');
+
+  const isMulti = pinned.length > 1;
+  if (prevBtn) prevBtn.style.display = isMulti ? 'inline-flex' : 'none';
+  if (nextBtn) nextBtn.style.display = isMulti ? 'inline-flex' : 'none';
+
+  if (dotsEl) {
+    if (isMulti) {
+      dotsEl.style.display = 'flex';
+      dotsEl.innerHTML = pinned.map((_, idx) =>
+        `<button type="button" class="hero-pinned-dot${idx === 0 ? ' active' : ''}" onclick="goToHeroPinnedSlide(${idx}); startHeroPinnedAutoSlide();" aria-label="Berita ${idx + 1}"></button>`
+      ).join('');
+    } else {
+      dotsEl.style.display = 'none';
+      dotsEl.innerHTML = '';
+    }
+  }
+
+  if (!heroPinnedSwipeBound) {
+    heroPinnedSwipeBound = true;
+    wrap.addEventListener('mouseenter', () => { heroPinnedHoverPaused = true; });
+    wrap.addEventListener('mouseleave', () => { heroPinnedHoverPaused = false; });
+    let startX = 0;
+    let startY = 0;
+    wrap.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      heroPinnedHoverPaused = true;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    wrap.addEventListener('touchend', (e) => {
+      heroPinnedHoverPaused = false;
+      if (!e.changedTouches || !e.changedTouches[0] || heroPinnedSlideCount <= 1) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+        stepHeroPinnedSlide(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
+
+  heroPinnedSlideIndex = 0;
+  goToHeroPinnedSlide(0);
+  if (isMulti) {
+    startHeroPinnedAutoSlide();
+  } else {
+    stopHeroPinnedAutoSlide();
+  }
 }
 
 function renderArticles() {

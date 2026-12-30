@@ -1590,6 +1590,30 @@ a.wa-floating-btn {
   letter-spacing: 0.85px;
   text-transform: uppercase;
 }
+.hero-pinned-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.hero-pinned-arrow {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.15s ease;
+}
+.hero-pinned-arrow:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
 .hero-pinned-all-btn {
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.26);
@@ -1604,34 +1628,46 @@ a.wa-floating-btn {
 .hero-pinned-all-btn:hover {
   background: rgba(255, 255, 255, 0.25);
 }
-.hero-pinned-list {
+.hero-pinned-viewport {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 11px;
+}
+.hero-pinned-track {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-direction: row;
+  width: 100%;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.hero-pinned-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  box-sizing: border-box;
 }
 .hero-pinned-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 11px;
   background: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.9);
-  border-left: 3px solid var(--gold-500);
+  border-left: 3.5px solid var(--gold-500);
   border-radius: 11px;
   text-align: left;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
-  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 .hero-pinned-item:hover {
   background: #fffdf7;
-  transform: translateY(-1px);
   border-color: var(--gold-500);
 }
 .hero-pinned-thumb {
-  width: 64px;
-  height: 54px;
+  width: 78px;
+  height: 68px;
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
@@ -1642,7 +1678,7 @@ a.wa-floating-btn {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 .hero-pinned-meta {
   display: flex;
@@ -1667,7 +1703,7 @@ a.wa-floating-btn {
 }
 .hero-pinned-title {
   margin: 1px 0 0 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--dark-900);
   line-height: 1.3;
@@ -1676,11 +1712,41 @@ a.wa-floating-btn {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.hero-pinned-excerpt {
+  margin: 1px 0 0 0;
+  font-size: 11px;
+  color: var(--dark-600);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .hero-pinned-read {
   font-size: 11px;
   font-weight: 700;
   color: var(--primary-800);
   margin-top: 2px;
+}
+.hero-pinned-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 9px;
+}
+.hero-pinned-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.hero-pinned-dot.active {
+  width: 20px;
+  background: #fef08a;
 }
 
 @media (max-width: 768px) {
@@ -1694,23 +1760,8 @@ a.wa-floating-btn {
     -webkit-backdrop-filter: none !important;
     background: rgba(4, 38, 29, 0.76) !important;
   }
-  .hero-pinned-list:not(.is-single) {
-    flex-direction: row !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    -webkit-overflow-scrolling: touch !important;
-    overscroll-behavior-x: contain !important;
-    touch-action: pan-x pan-y !important;
-    scrollbar-width: none !important;
-    gap: 9px !important;
-    padding-bottom: 2px !important;
-  }
-  .hero-pinned-list:not(.is-single)::-webkit-scrollbar {
-    display: none !important;
-  }
-  .hero-pinned-list:not(.is-single) .hero-pinned-item {
-    flex: 0 0 265px !important;
-    width: 265px !important;
-    min-width: 265px !important;
+  .hero-pinned-thumb {
+    width: 70px;
+    height: 62px;
   }
 }

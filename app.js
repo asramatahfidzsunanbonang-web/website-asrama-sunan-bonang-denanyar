@@ -15473,15 +15473,8 @@ function renderWebContentForm() {
   setVal('editWebDescTahfidz', content.descTahfidz);
   setVal('editWebDescPasca', content.descPascaTahfidz);
   setVal('editWebSubDiniyah', content.subDiniyah || '');
-  setVal('editWebJudulDiniyah1', content.judulDiniyah1 || 'Jenjang Tsanawiyyah (MTs / SMP)');
-  setVal('editWebJadwalKelas1', content.jadwalKelas1 || "Ba'da Isya' • 20.00 WIB");
-  setVal('editWebDescDiniyah1', content.descDiniyah1 || '');
-  setVal('editWebJudulDiniyah2', content.judulDiniyah2 || 'Jenjang Aliyah (MA / SMA / SMK)');
-  setVal('editWebJadwalKelas2', content.jadwalKelas2 || "Ba'da Isya' • 20.00 WIB");
-  setVal('editWebDescDiniyah2', content.descDiniyah2 || '');
-  setVal('editWebJudulDiniyah3', content.judulDiniyah3 || '');
-  setVal('editWebJadwalKelas3', content.jadwalKelas3 || '');
-  setVal('editWebDescDiniyah3', content.descDiniyah3 || '');
+  adminDiniyahClasses = getInitialDiniyahClassesFromContent(content);
+  renderAdminDiniyahClassesList();
   setVal('editWebDaftarKitab', content.daftarKitabDiniyah || '');
   setVal('editWebJadwalDiniyah', content.jadwalDiniyah || '');
   setVal('editWebLinkBrosurCustom', content.linkBrosurCustom || '');
@@ -15492,12 +15485,147 @@ function renderWebContentForm() {
   if (typeof renderAdminBrosurPondok === 'function') renderAdminBrosurPondok();
 }
 
+const DEFAULT_DINIYAH_CLASSES = [
+  {
+    badge: "Kelas 1",
+    judul: "Jenjang Tsanawiyyah (MTs / SMP)",
+    jadwal: "Ba'da Isya' • 20.00 WIB",
+    desc: "Kelas Diniyah khusus santri tingkat MTs / SMP yang berfokus pada penguatan dasar Fiqih ibadah, Aqidah, Akhlaq santri, Tajwid, serta pengenalan baca kitab kuning."
+  },
+  {
+    badge: "Kelas 2",
+    judul: "Jenjang Aliyah (MA / SMA / SMK)",
+    jadwal: "Ba'da Isya' • 20.00 WIB",
+    desc: "Kelas Diniyah khusus santri tingkat Aliyah (MA / SMA / SMK / Ma'had Aly) dengan pendalaman kajian kitab kuning lanjutan meliputi Fiqih, Nahwu-Shorof, Akhlaq, serta wawasan keislaman."
+  }
+];
+let adminDiniyahClasses = [];
+
+function getInitialDiniyahClassesFromContent(content) {
+  if (content && Array.isArray(content.diniyahClasses) && content.diniyahClasses.length > 0) {
+    return JSON.parse(JSON.stringify(content.diniyahClasses));
+  }
+  const migrated = [];
+  if (content && (content.judulDiniyah1 || content.descDiniyah1)) {
+    migrated.push({
+      badge: "Kelas 1",
+      judul: content.judulDiniyah1 || DEFAULT_DINIYAH_CLASSES[0].judul,
+      jadwal: content.jadwalKelas1 || DEFAULT_DINIYAH_CLASSES[0].jadwal,
+      desc: content.descDiniyah1 || DEFAULT_DINIYAH_CLASSES[0].desc
+    });
+  }
+  if (content && (content.judulDiniyah2 || content.descDiniyah2)) {
+    migrated.push({
+      badge: "Kelas 2",
+      judul: content.judulDiniyah2 || DEFAULT_DINIYAH_CLASSES[1].judul,
+      jadwal: content.jadwalKelas2 || DEFAULT_DINIYAH_CLASSES[1].jadwal,
+      desc: content.descDiniyah2 || DEFAULT_DINIYAH_CLASSES[1].desc
+    });
+  }
+  if (content && (content.judulDiniyah3 || content.descDiniyah3)) {
+    migrated.push({
+      badge: "Kelas 3",
+      judul: content.judulDiniyah3 || "Kelas 3",
+      jadwal: content.jadwalKelas3 || "Ba'da Isya' • 20.00 WIB",
+      desc: content.descDiniyah3 || ""
+    });
+  }
+  return migrated.length > 0 ? migrated : JSON.parse(JSON.stringify(DEFAULT_DINIYAH_CLASSES));
+}
+
+function syncAdminDiniyahInputs() {
+  const container = document.getElementById('adminDiniyahClassesList');
+  if (!container) return;
+  const cards = container.querySelectorAll('.admin-diniyah-card-item');
+  if (cards.length === 0) return;
+  const updated = [];
+  cards.forEach((card, i) => {
+    updated.push({
+      badge: (card.querySelector('.din-badge-in')?.value || '').trim() || `Kelas ${i + 1}`,
+      judul: (card.querySelector('.din-judul-in')?.value || '').trim(),
+      jadwal: (card.querySelector('.din-jadwal-in')?.value || '').trim(),
+      desc: (card.querySelector('.din-desc-in')?.value || '').trim()
+    });
+  });
+  adminDiniyahClasses = updated;
+}
+
+function renderAdminDiniyahClassesList() {
+  const container = document.getElementById('adminDiniyahClassesList');
+  if (!container) return;
+  if (!Array.isArray(adminDiniyahClasses) || adminDiniyahClasses.length === 0) {
+    adminDiniyahClasses = JSON.parse(JSON.stringify(DEFAULT_DINIYAH_CLASSES));
+  }
+  container.innerHTML = adminDiniyahClasses.map((cls, idx) => `
+    <div class="admin-diniyah-card-item" style="background:#faf8f3; border:1px solid #e4dbca; border-radius:10px; padding:11px; display:flex; flex-direction:column; gap:7px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <strong style="font-size:12px; color:#0a3629;">Kelas Diniyah #${idx + 1}</strong>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="geserKelasDiniyahAdmin(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} style="padding:2px 6px; font-size:11px;" title="Geser ke kiri/atas">▲</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="geserKelasDiniyahAdmin(${idx}, 1)" ${idx === adminDiniyahClasses.length - 1 ? 'disabled' : ''} style="padding:2px 6px; font-size:11px;" title="Geser ke kanan/bawah">▼</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="hapusKelasDiniyahAdmin(${idx})" style="padding:2px 7px; font-size:11px; color:#dc2626; border-color:#fca5a5;" title="Hapus kelas ini">Hapus</button>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:6px;">
+        <input type="text" class="form-control din-badge-in" value="${escapeHtml(cls.badge || `Kelas ${idx + 1}`)}" placeholder="Label (mis: Kelas ${idx + 1})" style="font-size:11.5px; padding:6px 8px;">
+        <input type="text" class="form-control din-jadwal-in" value="${escapeHtml(cls.jadwal || "Ba'da Isya' • 20.00 WIB")}" placeholder="Ba'da Isya' • 20.00 WIB" style="font-size:11.5px; padding:6px 8px;">
+      </div>
+      <input type="text" class="form-control din-judul-in" value="${escapeHtml(cls.judul || '')}" placeholder="Nama Jenjang / Kelas (mis: Jenjang Tsanawiyyah)" style="font-size:12.5px; font-weight:700;">
+      <textarea class="form-control din-desc-in" rows="3" placeholder="Penjelasan & materi kajian kelas ini..." style="font-size:12px;">${escapeHtml(cls.desc || '')}</textarea>
+    </div>
+  `).join('');
+}
+
+function tambahKelasDiniyahAdmin() {
+  syncAdminDiniyahInputs();
+  const nextNum = adminDiniyahClasses.length + 1;
+  adminDiniyahClasses.push({
+    badge: `Kelas ${nextNum}`,
+    judul: "",
+    jadwal: "Ba'da Isya' • 20.00 WIB",
+    desc: ""
+  });
+  renderAdminDiniyahClassesList();
+  const container = document.getElementById('adminDiniyahClassesList');
+  if (container && container.lastElementChild) {
+    const inp = container.lastElementChild.querySelector('.din-judul-in');
+    if (inp) inp.focus();
+  }
+}
+
+function geserKelasDiniyahAdmin(idx, dir) {
+  syncAdminDiniyahInputs();
+  const target = idx + dir;
+  if (target < 0 || target >= adminDiniyahClasses.length) return;
+  const tmp = adminDiniyahClasses[idx];
+  adminDiniyahClasses[idx] = adminDiniyahClasses[target];
+  adminDiniyahClasses[target] = tmp;
+  renderAdminDiniyahClassesList();
+}
+
+function hapusKelasDiniyahAdmin(idx) {
+  syncAdminDiniyahInputs();
+  if (adminDiniyahClasses.length <= 1) {
+    showToast("Minimal harus ada 1 kelas Diniyah.", "info");
+    return;
+  }
+  adminDiniyahClasses.splice(idx, 1);
+  renderAdminDiniyahClassesList();
+}
+
+window.tambahKelasDiniyahAdmin = tambahKelasDiniyahAdmin;
+window.geserKelasDiniyahAdmin = geserKelasDiniyahAdmin;
+window.hapusKelasDiniyahAdmin = hapusKelasDiniyahAdmin;
+
 function simpanKontenWebsiteAdmin() {
   const getVal = (id) => document.getElementById(id)?.value?.trim() || '';
 
-  // Simpan input komponen biaya & rekening dinamis terlebih dahulu
+  // Simpan input komponen biaya, rekening & kelas diniyah dinamis terlebih dahulu
   syncBiayaInputsToArray();
   syncRekeningInputsToArray();
+  if (typeof syncAdminDiniyahInputs === 'function') syncAdminDiniyahInputs();
+  const cleanDiniyahClasses = (Array.isArray(adminDiniyahClasses) ? adminDiniyahClasses : [])
+    .filter(c => c && (c.judul || c.desc));
 
   const biayaList = getStoredBiayaAdmin();
   const rekeningList = getStoredRekeningAdmin();
@@ -15535,15 +15663,7 @@ function simpanKontenWebsiteAdmin() {
     descTahfidz: getVal('editWebDescTahfidz'),
     descPascaTahfidz: getVal('editWebDescPasca'),
     subDiniyah: getVal('editWebSubDiniyah'),
-    judulDiniyah1: getVal('editWebJudulDiniyah1'),
-    jadwalKelas1: getVal('editWebJadwalKelas1'),
-    descDiniyah1: getVal('editWebDescDiniyah1'),
-    judulDiniyah2: getVal('editWebJudulDiniyah2'),
-    jadwalKelas2: getVal('editWebJadwalKelas2'),
-    descDiniyah2: getVal('editWebDescDiniyah2'),
-    judulDiniyah3: getVal('editWebJudulDiniyah3'),
-    jadwalKelas3: getVal('editWebJadwalKelas3'),
-    descDiniyah3: getVal('editWebDescDiniyah3'),
+    diniyahClasses: cleanDiniyahClasses.length > 0 ? cleanDiniyahClasses : JSON.parse(JSON.stringify(DEFAULT_DINIYAH_CLASSES)),
     daftarKitabDiniyah: getVal('editWebDaftarKitab'),
     jadwalDiniyah: getVal('editWebJadwalDiniyah'),
     linkBrosurCustom: getVal('editWebLinkBrosurCustom'),

@@ -3485,43 +3485,33 @@
                 </div>
               </div>
 
-              <!-- 2.4 KELOLA PROGRAM DINIYAH (KAJIAN KITAB KUNING) -->
+              <!-- 2.4 KELOLA PROGRAM DINIYAH (KAJIAN KITAB KUNING — DINAMIS TAMBAH/HAPUS KELAS) -->
               <div style="grid-column: 1 / -1; margin-top:16px; background:#ffffff; border:1px solid #d6ccb8; border-radius:14px; padding:18px;">
-                <div style="border-bottom:1px solid #efebe2; padding-bottom:10px; margin-bottom:14px;">
-                  <h4 style="font-size:14.5px; font-weight:800; color:#0a3629; margin:0;">
-                    Program Diniyah (Kajian Kitab Kuning) — Bebas Edit Tiap Tahun
-                  </h4>
-                  <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;">
-                    Atur nama kelas, jadwal, deskripsi, dan daftar kitab kajian sesuai pembagian kelas tahun ajaran berjalan. Jika Kelas 3 dikosongkan, website otomatis menampilkan 2 kelas saja.
-                  </p>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid #efebe2; padding-bottom:10px; margin-bottom:14px;">
+                  <div>
+                    <h4 style="font-size:14.5px; font-weight:800; color:#0a3629; margin:0;">
+                      Program Diniyah (Kajian Kitab Kuning) — Bebas Tambah / Edit Kelas Tiap Tahun
+                    </h4>
+                    <p style="font-size:12px; color:#64748b; margin:3px 0 0 0;">
+                      Anda bebas menambah, menghapus, mengubah urutan, nama kelas, jadwal, maupun daftar kitab kajian sesuai pembagian kelas tahun ajaran berjalan.
+                    </p>
+                  </div>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="tambahKelasDiniyahAdmin()" style="font-size:12px; font-weight:700; padding:6px 12px;">
+                    + Tambah Kelas Diniyah
+                  </button>
                 </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:12px;">
-                  <div class="form-group" style="margin-bottom:0; grid-column: 1 / -1;">
-                    <label class="form-label" style="font-size:12px;">Deskripsi Pengantar Program Diniyah</label>
-                    <textarea id="editWebSubDiniyah" class="form-control" rows="2" placeholder="Selain fokus menghafal Al-Qur'an, seluruh santri mengikuti Program Diniyah rutin malam hari setelah shalat Isya' (pukul 20.00 WIB)..."></textarea>
-                  </div>
 
-                  <div style="background:#faf8f3; border:1px solid #e4dbca; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
-                    <strong style="font-size:12px; color:#0a3629;">Kelas 1 (Default: Jenjang Tsanawiyyah / MTs)</strong>
-                    <input type="text" id="editWebJudulDiniyah1" class="form-control" placeholder="Jenjang Tsanawiyyah (MTs / SMP)" style="font-size:12.5px;">
-                    <input type="text" id="editWebJadwalKelas1" class="form-control" placeholder="Ba'da Isya' • 20.00 WIB" style="font-size:12px;">
-                    <textarea id="editWebDescDiniyah1" class="form-control" rows="3" placeholder="Penjelasan & materi Kelas 1..."></textarea>
-                  </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label class="form-label" style="font-size:12px;">Deskripsi Pengantar Program Diniyah</label>
+                  <textarea id="editWebSubDiniyah" class="form-control" rows="2" placeholder="Selain fokus menghafal Al-Qur'an, seluruh santri mengikuti Program Diniyah rutin malam hari setelah shalat Isya' (pukul 20.00 WIB)..."></textarea>
+                </div>
 
-                  <div style="background:#faf8f3; border:1px solid #e4dbca; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
-                    <strong style="font-size:12px; color:#0a3629;">Kelas 2 (Default: Jenjang Aliyah / MA)</strong>
-                    <input type="text" id="editWebJudulDiniyah2" class="form-control" placeholder="Jenjang Aliyah (MA / SMA / SMK)" style="font-size:12.5px;">
-                    <input type="text" id="editWebJadwalKelas2" class="form-control" placeholder="Ba'da Isya' • 20.00 WIB" style="font-size:12px;">
-                    <textarea id="editWebDescDiniyah2" class="form-control" rows="3" placeholder="Penjelasan & materi Kelas 2..."></textarea>
-                  </div>
+                <!-- Daftar Kartu Kelas Diniyah Dinamis -->
+                <div id="adminDiniyahClassesList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
+                  <!-- Dynamic populated by renderAdminDiniyahClassesList() -->
+                </div>
 
-                  <div style="background:#faf8f3; border:1px dashed #c4b89f; border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
-                    <strong style="font-size:12px; color:#64748b;">Kelas 3 (Opsional — Kosongkan jika hanya 2 kelas)</strong>
-                    <input type="text" id="editWebJudulDiniyah3" class="form-control" placeholder="Contoh: Kelas Pasca / Takhassus Kitab (opsional)" style="font-size:12.5px;">
-                    <input type="text" id="editWebJadwalKelas3" class="form-control" placeholder="Ba'da Isya' • 20.00 WIB" style="font-size:12px;">
-                    <textarea id="editWebDescDiniyah3" class="form-control" rows="3" placeholder="Kosongkan jika belum ada kelas ke-3..."></textarea>
-                  </div>
-
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
                   <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label" style="font-size:12px;">Daftar Kitab / Bidang Kajian (1 baris = 1 poin)</label>
                     <textarea id="editWebDaftarKitab" class="form-control" rows="4" placeholder="Contoh:&#10;Safinatun Najah (Fiqih)&#10;Ta'limul Muta'allim (Akhlaq)&#10;Aqidatul Awam (Tauhid)"></textarea>
@@ -5620,7 +5610,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-psbart"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-diniyah2"></script>
+  <script src="app.js?v=20261231-diniyah3"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

@@ -1684,46 +1684,48 @@ function renderDynamicWebContent() {
       const el = document.getElementById('webSubDiniyah');
       if (el) el.innerHTML = escapeHtml(data.subDiniyah).replace(/\n/g, '<br>');
     }
-    if (data.judulDiniyah1) {
-      const el = document.getElementById('webJudulDiniyah1');
-      if (el) el.textContent = data.judulDiniyah1;
-    }
-    if (data.jadwalKelas1) {
-      const el = document.getElementById('webJadwalKelas1');
-      if (el) el.textContent = data.jadwalKelas1;
-    }
-    if (data.descDiniyah1) {
-      const el = document.getElementById('webDescDiniyah1');
-      if (el) el.innerHTML = escapeHtml(data.descDiniyah1).replace(/\n/g, '<br>');
-    }
-    if (data.judulDiniyah2) {
-      const el = document.getElementById('webJudulDiniyah2');
-      if (el) el.textContent = data.judulDiniyah2;
-    }
-    if (data.jadwalKelas2) {
-      const el = document.getElementById('webJadwalKelas2');
-      if (el) el.textContent = data.jadwalKelas2;
-    }
-    if (data.descDiniyah2) {
-      const el = document.getElementById('webDescDiniyah2');
-      if (el) el.innerHTML = escapeHtml(data.descDiniyah2).replace(/\n/g, '<br>');
-    }
-    const card3 = document.getElementById('webCardDiniyah3');
     const gridDiniyah = document.getElementById('webDiniyahCardsGrid');
-    const hasKelas3 = Boolean((data.judulDiniyah3 && data.judulDiniyah3.trim()) || (data.descDiniyah3 && data.descDiniyah3.trim()));
-    if (card3) {
-      card3.style.display = hasKelas3 ? '' : 'none';
-      if (hasKelas3) {
-        const t3 = document.getElementById('webJudulDiniyah3');
-        const j3 = document.getElementById('webJadwalKelas3');
-        const d3 = document.getElementById('webDescDiniyah3');
-        if (t3) t3.textContent = data.judulDiniyah3 || 'Kelas Tambahan';
-        if (j3) j3.textContent = data.jadwalKelas3 || "Ba'da Isya' • 20.00 WIB";
-        if (d3) d3.innerHTML = escapeHtml(data.descDiniyah3 || '').replace(/\n/g, '<br>');
-      }
-    }
     if (gridDiniyah) {
-      gridDiniyah.classList.toggle('is-two-col', !hasKelas3);
+      let clsList = null;
+      if (Array.isArray(data.diniyahClasses) && data.diniyahClasses.length > 0) {
+        clsList = data.diniyahClasses.filter(c => c && (c.judul || c.desc));
+      } else if (data.judulDiniyah1 || data.descDiniyah1 || data.judulDiniyah2 || data.descDiniyah2 || data.judulDiniyah3 || data.descDiniyah3) {
+        clsList = [
+          {
+            badge: 'Kelas 1',
+            judul: data.judulDiniyah1 || 'Jenjang Tsanawiyyah (MTs / SMP)',
+            jadwal: data.jadwalKelas1 || "Ba'da Isya' • 20.00 WIB",
+            desc: data.descDiniyah1 || "Kelas Diniyah khusus santri tingkat MTs / SMP yang berfokus pada penguatan dasar Fiqih ibadah, Aqidah, Akhlaq santri, Tajwid, serta pengenalan baca kitab kuning."
+          },
+          {
+            badge: 'Kelas 2',
+            judul: data.judulDiniyah2 || 'Jenjang Aliyah (MA / SMA / SMK)',
+            jadwal: data.jadwalKelas2 || "Ba'da Isya' • 20.00 WIB",
+            desc: data.descDiniyah2 || "Kelas Diniyah khusus santri tingkat Aliyah (MA / SMA / SMK / Ma'had Aly) dengan pendalaman kajian kitab kuning lanjutan meliputi Fiqih, Nahwu-Shorof, Akhlaq, serta wawasan keislaman."
+          }
+        ];
+        if ((data.judulDiniyah3 && data.judulDiniyah3.trim()) || (data.descDiniyah3 && data.descDiniyah3.trim())) {
+          clsList.push({
+            badge: 'Kelas 3',
+            judul: data.judulDiniyah3 || 'Kelas Tambahan',
+            jadwal: data.jadwalKelas3 || "Ba'da Isya' • 20.00 WIB",
+            desc: data.descDiniyah3 || ''
+          });
+        }
+      }
+      if (clsList && clsList.length > 0) {
+        gridDiniyah.classList.toggle('is-two-col', clsList.length === 2);
+        gridDiniyah.innerHTML = clsList.map((c, idx) => `
+          <div class="diniyah-card${idx % 2 === 1 ? ' is-highlight' : ''}">
+            <div class="diniyah-card-top">
+              <span class="diniyah-pill">${escapeHtml(c.badge || `Kelas ${idx + 1}`)}</span>
+              <span class="diniyah-time">${escapeHtml(c.jadwal || "Ba'da Isya' • 20.00 WIB")}</span>
+            </div>
+            <h4 class="diniyah-card-title">${escapeHtml(c.judul || `Kelas ${idx + 1}`)}</h4>
+            <p class="diniyah-card-desc">${escapeHtml(c.desc || '').replace(/\n/g, '<br>')}</p>
+          </div>
+        `).join('');
+      }
     }
     if (data.daftarKitabDiniyah) {
       const el = document.getElementById('webListDiniyahKitab');

@@ -2315,7 +2315,7 @@
           <span style="font-size:24px;">📄</span>
           <div>
             <h3 style="font-size:16px; font-weight:800; color:#fff; margin:0; line-height:1.2;">Brosur Resmi PSB 2027/2028</h3>
-            <p style="font-size:11.5px; color:#a7f3d0; margin:2px 0 0 0;">Pondok Pesantren Tahfidz Al-Qur'an Al-Barokah</p>
+            <p class="bind-nama-pondok" style="font-size:11.5px; color:#a7f3d0; margin:2px 0 0 0;">Asrama Tahfidz Sunan Bonang</p>
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
@@ -2331,6 +2331,11 @@
 
       <!-- Kertas Brosur A4 Interaktif -->
       <div id="brosurPrintArea" style="padding:28px 32px; overflow-y:auto; flex-grow:1; background:#ffffff; color:#1e293b; font-family:system-ui,-apple-system,sans-serif;">
+        <!-- Brosur Resmi Hasil Upload Admin (Muncul Otomatis Jika Admin Mengunggah File Brosur) -->
+        <div id="webBrosurPondokUploadedWrap" style="display:none; margin-bottom:24px;"></div>
+
+        <!-- Brosur Digital Bawaan -->
+        <div id="webBrosurDigitalDefaultWrap">
         <!-- Kop Surat Brosur -->
         <div style="display:flex; align-items:center; gap:18px; border-bottom:3px double #064e3b; padding-bottom:16px; margin-bottom:18px;">
           <div class="brand-logo" style="width:72px; height:72px; font-size:38px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:#064e3b; color:#fff; border-radius:12px; border:2px solid #f59e0b;">
@@ -2341,10 +2346,10 @@
               Penerimaan Santri Baru (PSB) • Tahun Ajaran 2027/2028
             </div>
             <h2 class="bind-nama-pondok" style="font-size:22px; font-weight:900; color:#064e3b; margin:2px 0 3px 0; line-height:1.2;">
-              Pondok Pesantren Tahfidz Al-Qur'an Al-Barokah
+              Asrama Tahfidz Sunan Bonang
             </h2>
             <p style="font-size:12px; color:#475569; margin:0; line-height:1.4;">
-              📍 <span class="bind-alamat-pondok">Jl. Pesantren Luhur No. 45, Cirebon, Jawa Barat</span> • 📞 <span class="bind-kontak-pondok">0812-3456-7890</span>
+              <span class="bind-alamat-pondok">Jl. KH. Bisri Syansuri, Denanyar, Jombang, Jawa Timur</span> • <span class="bind-kontak-pondok">0856-6808-0888</span>
             </p>
           </div>
         </div>
@@ -2477,8 +2482,9 @@
         <!-- Footer Brosur Resmi -->
         <div style="margin-top:20px; padding-top:10px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:#94a3b8;">
           <span>Dokumen Brosur Resmi Penerimaan Santri Baru (PSB)</span>
-          <span>Dicetak melalui Sistem Informasi SiTahfidz</span>
+          <span>Asrama Tahfidz Sunan Bonang Denanyar</span>
         </div>
+        </div><!-- /#webBrosurDigitalDefaultWrap -->
       </div>
 
       <!-- Modal Footer -->
@@ -2729,9 +2735,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261230-opt1"></script>
+  <script src="firebase-sync.js?v=20261231-brosur"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261230-opt1"></script>
+  <script src="website.js?v=20261231-brosur"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

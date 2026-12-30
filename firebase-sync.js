@@ -715,6 +715,31 @@ function applyFasilitasMediaToLocal(data) {
   } catch (e) {}
 }
 
+function applyBrosurPondokToLocal(page1Doc, page2Doc) {
+  try {
+    const cur = safeLocalParse('sitahfidz_brosur_pondok', {
+      page1: '', page1Name: '', page1Type: '',
+      page2: '', page2Name: '', page2Type: ''
+    });
+    const next = { ...cur };
+    if (page1Doc !== undefined) {
+      next.page1 = (page1Doc && page1Doc.data) ? page1Doc.data : '';
+      next.page1Name = (page1Doc && page1Doc.name) ? page1Doc.name : '';
+      next.page1Type = (page1Doc && page1Doc.type) ? page1Doc.type : '';
+    }
+    if (page2Doc !== undefined) {
+      next.page2 = (page2Doc && page2Doc.data) ? page2Doc.data : '';
+      next.page2Name = (page2Doc && page2Doc.name) ? page2Doc.name : '';
+      next.page2Type = (page2Doc && page2Doc.type) ? page2Doc.type : '';
+    }
+    if (JSON.stringify(cur) !== JSON.stringify(next)) {
+      safeLocalWrite('sitahfidz_brosur_pondok', next);
+      if (typeof renderAdminBrosurPondok === 'function') { try { renderAdminBrosurPondok(); } catch (e) {} }
+      if (typeof renderPublicBrosurPondokCard === 'function') { try { renderPublicBrosurPondokCard(); } catch (e) {} }
+    }
+  } catch (e) {}
+}
+
 function applyBrosurSekolahToLocal(data) {
   if (!data || !Array.isArray(data.brosurList)) return;
   try {
@@ -935,16 +960,23 @@ function startV2Listeners() {
         const brosurList = [];
         const facIds = new Set();
         const brosurIds = new Set();
+        let pondokBrosur1 = undefined;
+        let pondokBrosur2 = undefined;
         snap.forEach(doc => {
           const d = doc.data();
           if (!d) return;
           if (doc.id === 'brand') applyMediaToLocal(d);
           else if (doc.id === 'profil') applyProfilMediaToLocal(d);
+          else if (doc.id === 'pondok_brosur_1') pondokBrosur1 = d;
+          else if (doc.id === 'pondok_brosur_2') pondokBrosur2 = d;
           else if (doc.id.startsWith('fac_')) { facIds.add(doc.id); facList.push(d); }
           else if (doc.id.startsWith('brosur_')) { brosurIds.add(doc.id); brosurList.push(d); }
         });
         v2KnownDocIds.facMedia = facIds;
         v2KnownDocIds.brosurMedia = brosurIds;
+        if (pondokBrosur1 !== undefined || pondokBrosur2 !== undefined) {
+          applyBrosurPondokToLocal(pondokBrosur1, pondokBrosur2);
+        }
         if (facList.length > 0) applyFasilitasMediaToLocal({ fasilitasMedia: facList });
         if (brosurList.length > 0) applyBrosurSekolahToLocal({ brosurList });
       }, (err) => {
@@ -1534,6 +1566,33 @@ async function pushLocalToCloudV2Internal(forceAll = false) {
         ));
       }
     });
+
+    // Brosur Resmi Pondok (Halaman 1 & 2, masing-masing 1 dokumen terpisah agar aman batas 1 MB)
+    const rawBrosurPondok = safeLocalParse('sitahfidz_brosur_pondok', null);
+    if (rawBrosurPondok && typeof rawBrosurPondok === 'object') {
+      tasks.push(writeIfChanged(
+        cloudDb.collection(V2_COLS.MEDIA).doc('pondok_brosur_1'),
+        `${V2_COLS.MEDIA}/pondok_brosur_1`,
+        {
+          page: 1,
+          data: rawBrosurPondok.page1 || '',
+          name: rawBrosurPondok.page1Name || '',
+          type: rawBrosurPondok.page1Type || ''
+        },
+        forceAll
+      ));
+      tasks.push(writeIfChanged(
+        cloudDb.collection(V2_COLS.MEDIA).doc('pondok_brosur_2'),
+        `${V2_COLS.MEDIA}/pondok_brosur_2`,
+        {
+          page: 2,
+          data: rawBrosurPondok.page2 || '',
+          name: rawBrosurPondok.page2Name || '',
+          type: rawBrosurPondok.page2Type || ''
+        },
+        forceAll
+      ));
+    }
 
     // Data Privat (PSB & Auth Config)
     tasks.push(writeIfChanged(

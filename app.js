@@ -14946,9 +14946,10 @@ function renderWebContentForm() {
   setVal('editWebDescPasca', content.descPascaTahfidz);
   setVal('editWebLinkBrosurCustom', content.linkBrosurCustom || '');
 
-  // Render info biaya & rekening dinamis
+  // Render info biaya, rekening & upload brosur pondok dinamis
   renderAdminBiayaList();
   renderAdminRekeningList();
+  if (typeof renderAdminBrosurPondok === 'function') renderAdminBrosurPondok();
 }
 
 function simpanKontenWebsiteAdmin() {
@@ -16168,6 +16169,187 @@ function resetAdminFormalSchools() {
   renderAdminFormalSchools();
   showToast("Data sekolah formal dikembalikan ke standar awal.", "info");
 }
+
+// ================= UPLOAD FILE BROSUR RESMI PONDOK (HALAMAN 1 & 2) =================
+function getStoredBrosurPondok() {
+  try {
+    const raw = localStorage.getItem('sitahfidz_brosur_pondok');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return { page1: '', page1Name: '', page1Type: '', page2: '', page2Name: '', page2Type: '' };
+}
+
+function saveStoredBrosurPondok(obj) {
+  try {
+    localStorage.setItem('sitahfidz_brosur_pondok', JSON.stringify(obj));
+  } catch (e) {
+    console.warn('Gagal simpan brosur pondok ke localStorage:', e);
+  }
+}
+
+function renderAdminBrosurPondok() {
+  const data = getStoredBrosurPondok();
+  [1, 2].forEach(num => {
+    const prevEl = document.getElementById(`adminBrosurPondokPreview${num}`);
+    const btnView = document.getElementById(`btnViewBrosurPondok${num}`);
+    const btnDel = document.getElementById(`btnDelBrosurPondok${num}`);
+    if (!prevEl) return;
+
+    const src = data[`page${num}`] || '';
+    const fname = data[`page${num}Name`] || `Brosur Pondok Halaman ${num}`;
+    const ftype = data[`page${num}Type`] || (src.startsWith('data:application/pdf') ? 'pdf' : 'image');
+
+    if (!src) {
+      prevEl.innerHTML = num === 1
+        ? '<span>Belum ada file brosur diunggah</span>'
+        : '<span>Opsional (kosongkan jika brosur hanya 1 halaman)</span>';
+      if (btnView) btnView.style.display = 'none';
+      if (btnDel) btnDel.style.display = 'none';
+      return;
+    }
+
+    if (ftype === 'pdf' || src.startsWith('data:application/pdf')) {
+      prevEl.innerHTML = `
+        <div style="text-align:center; padding:8px;">
+          <div style="font-size:13px; font-weight:800; color:#0f4c3a; margin-bottom:4px;">File PDF Brosur Terpasang</div>
+          <div style="font-size:11.5px; color:#575d59; word-break:break-all;">${escapeHtml(fname)}</div>
+        </div>`;
+    } else {
+      prevEl.innerHTML = `
+        <img src="${src}" alt="${escapeHtml(fname)}" onclick="previewBrosurPondokAdmin(${num})" style="max-height:170px; max-width:100%; object-fit:contain; border-radius:6px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.08);" title="Klik untuk memperbesar">`;
+    }
+    if (btnView) btnView.style.display = 'inline-flex';
+    if (btnDel) btnDel.style.display = 'inline-flex';
+  });
+}
+
+function compressBrosurPondokImage(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const encode = (maxDim, quality) => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        return canvas.toDataURL('image/jpeg', quality);
+      };
+      let out = encode(1500, 0.82);
+      if (out.length > 720000) out = encode(1250, 0.72);
+      if (out.length > 720000) out = encode(1050, 0.62);
+      resolve(out);
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function handleUploadBrosurPondok(pageNum, event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  const isImage = file.type.startsWith('image/');
+
+  if (!isPdf && !isImage) {
+    showToast("Format file belum didukung. Silakan pilih file gambar (JPG/PNG/WebP) atau PDF.", "warning");
+    event.target.value = '';
+    return;
+  }
+
+  if (isPdf && file.size > 700 * 1024) {
+    showToast("⚠️ File PDF lebih dari 700 KB tidak bisa disimpan langsung ke database gratis. Silakan simpan brosur sebagai gambar (JPG/PNG) lalu upload di sini, atau pakai Link Google Drive di bawah.", "warning");
+    event.target.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const rawData = e.target.result;
+      let finalData = rawData;
+      if (isImage) {
+        showToast(`Mengoptimalkan gambar brosur halaman ${pageNum}...`, "info");
+        finalData = await compressBrosurPondokImage(rawData);
+      }
+      const cur = getStoredBrosurPondok();
+      cur[`page${pageNum}`] = finalData;
+      cur[`page${pageNum}Name`] = file.name || `Brosur-Pondok-Halaman-${pageNum}.${isPdf ? 'pdf' : 'jpg'}`;
+      cur[`page${pageNum}Type`] = isPdf ? 'pdf' : 'image';
+      cur.updatedAt = new Date().toISOString();
+      saveStoredBrosurPondok(cur);
+      renderAdminBrosurPondok();
+      if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+      showToast(`✅ Brosur Pondok halaman ${pageNum} berhasil diunggah & disinkronkan ke website!`, "success");
+    } catch (err) {
+      showToast("Gagal memproses file brosur: " + (err?.message || err), "error");
+    }
+  };
+  reader.readAsDataURL(file);
+  event.target.value = '';
+}
+
+function previewBrosurPondokAdmin(pageNum) {
+  const data = getStoredBrosurPondok();
+  const src = data[`page${pageNum}`] || '';
+  if (!src) return;
+  const ftype = data[`page${pageNum}Type`] || (src.startsWith('data:application/pdf') ? 'pdf' : 'image');
+  if (ftype === 'pdf' || src.startsWith('data:application/pdf')) {
+    const w = window.open('', '_blank');
+    if (w) {
+      w.document.write(`<title>Brosur Pondok Halaman ${pageNum}</title><iframe src="${src}" style="width:100vw;height:100vh;border:none;margin:0;"></iframe>`);
+    }
+    return;
+  }
+  if (typeof zoomBrosurSekolah === 'function') {
+    zoomBrosurSekolah(src, `Brosur Resmi Pondok — Halaman ${pageNum}`);
+  } else {
+    window.open(src, '_blank');
+  }
+}
+
+function hapusBrosurPondok(pageNum) {
+  if (!confirm(`Hapus file Brosur Pondok halaman ${pageNum}?`)) return;
+  const cur = getStoredBrosurPondok();
+  cur[`page${pageNum}`] = '';
+  cur[`page${pageNum}Name`] = '';
+  cur[`page${pageNum}Type`] = '';
+  cur.updatedAt = new Date().toISOString();
+  saveStoredBrosurPondok(cur);
+  renderAdminBrosurPondok();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  showToast(`Brosur Pondok halaman ${pageNum} berhasil dihapus.`, "info");
+}
+
+function scrollToUploadBrosurPondok() {
+  if (typeof switchTab === 'function') switchTab('website');
+  setTimeout(() => {
+    const el = document.getElementById('cardUploadBrosurPondok');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.style.boxShadow = '0 0 0 4px rgba(15, 76, 58, 0.22)';
+      setTimeout(() => { el.style.boxShadow = ''; }, 1800);
+    }
+  }, 250);
+}
+
+window.renderAdminBrosurPondok = renderAdminBrosurPondok;
+window.handleUploadBrosurPondok = handleUploadBrosurPondok;
+window.previewBrosurPondokAdmin = previewBrosurPondokAdmin;
+window.hapusBrosurPondok = hapusBrosurPondok;
+window.scrollToUploadBrosurPondok = scrollToUploadBrosurPondok;
 
 function handleUploadBrosurSekolah(index, event) {
   const file = event.target.files && event.target.files[0];

@@ -3097,25 +3097,136 @@ function updatePendaftarCount() {
   if (badge) badge.textContent = WebState.psbPendaftar.length;
 }
 
-// ================= MODAL BROSUR RESMI PSB (DIGITAL & PRINT) =================
-function openModalBrosurPSB() {
-  const rawContent = localStorage.getItem(STORAGE_KEYS.CONTENT);
-  if (rawContent) {
-    try {
-      const parsed = JSON.parse(rawContent);
-      if (parsed.linkBrosurCustom && parsed.linkBrosurCustom.trim() !== '') {
-        window.open(parsed.linkBrosurCustom.trim(), '_blank');
-        return;
-      }
-    } catch(e) {}
+// ================= MODAL BROSUR RESMI PSB (UPLOAD FILE, LINK, ATAU DIGITAL) =================
+function getUploadedBrosurPondokPublic() {
+  try {
+    const raw = localStorage.getItem('sitahfidz_brosur_pondok');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.page1 || parsed.page2)) return parsed;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function downloadUploadedBrosurPondok(pageNum) {
+  const b = getUploadedBrosurPondokPublic();
+  if (!b) return;
+  const src = b[`page${pageNum}`];
+  if (!src) return;
+  const isPdf = (b[`page${pageNum}Type`] === 'pdf') || src.startsWith('data:application/pdf');
+  const fname = b[`page${pageNum}Name`] || `Brosur-PSB-Sunan-Bonang-Hal-${pageNum}.${isPdf ? 'pdf' : 'jpg'}`;
+  const a = document.createElement('a');
+  a.href = src;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function zoomUploadedBrosurPondok(pageNum) {
+  const b = getUploadedBrosurPondokPublic();
+  if (!b) return;
+  const src = b[`page${pageNum}`];
+  if (!src) return;
+  const modalZoom = document.getElementById('modalBrosurZoom');
+  const zoomImg = document.getElementById('zoomBrosurImg');
+  const zoomTitle = document.getElementById('zoomBrosurTitle');
+  if (modalZoom && zoomImg) {
+    zoomImg.src = src;
+    if (zoomTitle) zoomTitle.textContent = `Brosur Resmi PSB — Halaman ${pageNum}`;
+    modalZoom.style.display = 'flex';
+    modalZoom.classList.add('active');
+  } else {
+    window.open(src, '_blank');
+  }
+}
+
+function renderPublicBrosurPondokCard() {
+  const wrap = document.getElementById('webBrosurPondokUploadedWrap');
+  const defaultWrap = document.getElementById('webBrosurDigitalDefaultWrap');
+  if (!wrap) return;
+
+  const b = getUploadedBrosurPondokPublic();
+  if (!b || (!b.page1 && !b.page2)) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    if (defaultWrap) defaultWrap.style.display = 'block';
+    return;
   }
 
+  const pages = [];
+  if (b.page1) pages.push({ num: 1, src: b.page1, name: b.page1Name || 'Brosur Halaman 1', type: b.page1Type || (b.page1.startsWith('data:application/pdf') ? 'pdf' : 'image') });
+  if (b.page2) pages.push({ num: 2, src: b.page2, name: b.page2Name || 'Brosur Halaman 2', type: b.page2Type || (b.page2.startsWith('data:application/pdf') ? 'pdf' : 'image') });
+
+  wrap.innerHTML = `
+    <div style="display:flex; flex-direction:column; gap:18px;">
+      ${pages.map(pg => {
+        if (pg.type === 'pdf') {
+          return `
+            <div style="background:#f7f5f0; border:1px solid #d6cfc0; border-radius:12px; padding:16px; text-align:center;">
+              <div style="font-weight:800; color:#0f4c3a; font-size:14px; margin-bottom:10px;">
+                Brosur Resmi PSB — Halaman ${pg.num} (PDF)
+              </div>
+              <iframe src="${pg.src}" style="width:100%; height:560px; border:1px solid #d6cfc0; border-radius:8px; background:#fff; margin-bottom:10px;"></iframe>
+              <button type="button" class="btn btn-primary btn-sm" onclick="downloadUploadedBrosurPondok(${pg.num})" style="font-weight:700;">
+                Unduh File Brosur (PDF)
+              </button>
+            </div>`;
+        }
+        return `
+          <div style="background:#f7f5f0; border:1px solid #d6cfc0; border-radius:12px; padding:14px; text-align:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <strong style="font-size:13px; color:#0f4c3a;">Brosur Resmi Pondok${pages.length > 1 ? ' — Halaman ' + pg.num : ''}</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="zoomUploadedBrosurPondok(${pg.num})" style="font-size:11.5px; font-weight:700;">
+                  Perbesar Fullscreen
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="downloadUploadedBrosurPondok(${pg.num})" style="font-size:11.5px; font-weight:700;">
+                  Unduh Brosur
+                </button>
+              </div>
+            </div>
+            <img src="${pg.src}" alt="${escapeHtml(pg.name)}" onclick="zoomUploadedBrosurPondok(${pg.num})" style="width:100%; max-width:780px; height:auto; border-radius:8px; cursor:zoom-in; box-shadow:0 4px 16px rgba(0,0,0,0.1); display:block; margin:0 auto;" title="Klik untuk memperbesar brosur">
+          </div>`;
+      }).join('')}
+      <div style="text-align:center; padding-top:4px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="const el=document.getElementById('webBrosurDigitalDefaultWrap'); if(el){ const show=el.style.display==='none'; el.style.display=show?'block':'none'; this.textContent=show?'Sembunyikan Ringkasan Teks Digital':'Lihat Ringkasan Teks & Rincian Biaya Digital'; }" style="font-size:12px; font-weight:700;">
+          Lihat Ringkasan Teks &amp; Rincian Biaya Digital
+        </button>
+      </div>
+    </div>
+  `;
+  wrap.style.display = 'block';
+  if (defaultWrap) defaultWrap.style.display = 'none';
+}
+
+function openModalBrosurPSB() {
+  const uploaded = getUploadedBrosurPondokPublic();
+  if (!uploaded) {
+    const rawContent = localStorage.getItem(STORAGE_KEYS.CONTENT);
+    if (rawContent) {
+      try {
+        const parsed = JSON.parse(rawContent);
+        if (parsed.linkBrosurCustom && parsed.linkBrosurCustom.trim() !== '') {
+          window.open(parsed.linkBrosurCustom.trim(), '_blank');
+          return;
+        }
+      } catch(e) {}
+    }
+  }
+
+  renderPublicBrosurPondokCard();
   const modal = document.getElementById('modalBrosurPSB');
   if (modal) {
     modal.classList.add('active');
     modal.style.display = 'flex';
   }
 }
+
+window.renderPublicBrosurPondokCard = renderPublicBrosurPondokCard;
+window.downloadUploadedBrosurPondok = downloadUploadedBrosurPondok;
+window.zoomUploadedBrosurPondok = zoomUploadedBrosurPondok;
 
 function closeModalBrosurPSB() {
   const modal = document.getElementById('modalBrosurPSB');

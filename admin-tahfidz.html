@@ -3592,12 +3592,72 @@
 
                 <hr style="border:none; border-top:1px dashed #cbd5e1; margin:20px 0;">
 
+                <!-- Upload File Brosur Resmi Pondok (Langsung dari HP / Laptop) -->
+                <div id="cardUploadBrosurPondok" style="background:#faf7f0; border:1.5px solid #e0ca9b; border-radius:12px; padding:16px; margin-bottom:18px;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                    <div>
+                      <h4 style="font-size:14px; font-weight:800; color:#0f4c3a; margin:0;">
+                        Upload File Brosur Resmi Pondok (PSB)
+                      </h4>
+                      <p style="font-size:12px; color:#575d59; margin:3px 0 0 0; line-height:1.5;">
+                        Upload langsung file brosur pondok (Gambar <strong>JPG / PNG / WebP</strong> atau <strong>PDF ≤ 700 KB</strong>). Tiap tahun ajaran baru tinggal klik <strong>Ganti File</strong>—otomatis tampil di halaman PSB &amp; bisa diunduh calon santri.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+                    <!-- Halaman 1 (Depan / Utama) -->
+                    <div style="background:#ffffff; border:1px solid #e6e1d6; border-radius:10px; padding:12px;">
+                      <div style="font-size:12px; font-weight:800; color:#0f4c3a; margin-bottom:8px;">
+                        Halaman 1 (Brosur Depan / Utama)
+                      </div>
+                      <div id="adminBrosurPondokPreview1" style="min-height:110px; border:1px dashed #d6cfc0; border-radius:8px; background:#f7f5f0; display:flex; align-items:center; justify-content:center; padding:8px; margin-bottom:10px; text-align:center; font-size:12px; color:#6e736f;">
+                        Belum ada file brosur diunggah
+                      </div>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <label class="btn btn-primary btn-sm" style="cursor:pointer; font-size:11.5px; font-weight:700; margin:0;">
+                          Upload / Ganti File
+                          <input type="file" accept="image/*,application/pdf" style="display:none;" onchange="handleUploadBrosurPondok(1, event)">
+                        </label>
+                        <button type="button" id="btnViewBrosurPondok1" class="btn btn-secondary btn-sm" onclick="previewBrosurPondokAdmin(1)" style="display:none; font-size:11.5px; font-weight:700;">
+                          Lihat
+                        </button>
+                        <button type="button" id="btnDelBrosurPondok1" class="btn btn-secondary btn-sm" onclick="hapusBrosurPondok(1)" style="display:none; font-size:11.5px; font-weight:700; color:#dc2626; border-color:#fca5a5;">
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Halaman 2 (Belakang - Opsional) -->
+                    <div style="background:#ffffff; border:1px solid #e6e1d6; border-radius:10px; padding:12px;">
+                      <div style="font-size:12px; font-weight:800; color:#0f4c3a; margin-bottom:8px;">
+                        Halaman 2 (Brosur Belakang — Opsional)
+                      </div>
+                      <div id="adminBrosurPondokPreview2" style="min-height:110px; border:1px dashed #d6cfc0; border-radius:8px; background:#f7f5f0; display:flex; align-items:center; justify-content:center; padding:8px; margin-bottom:10px; text-align:center; font-size:12px; color:#6e736f;">
+                        Opsional (kosongkan jika brosur hanya 1 halaman)
+                      </div>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <label class="btn btn-secondary btn-sm" style="cursor:pointer; font-size:11.5px; font-weight:700; margin:0;">
+                          Upload Halaman 2
+                          <input type="file" accept="image/*,application/pdf" style="display:none;" onchange="handleUploadBrosurPondok(2, event)">
+                        </label>
+                        <button type="button" id="btnViewBrosurPondok2" class="btn btn-secondary btn-sm" onclick="previewBrosurPondokAdmin(2)" style="display:none; font-size:11.5px; font-weight:700;">
+                          Lihat
+                        </button>
+                        <button type="button" id="btnDelBrosurPondok2" class="btn btn-secondary btn-sm" onclick="hapusBrosurPondok(2)" style="display:none; font-size:11.5px; font-weight:700; color:#dc2626; border-color:#fca5a5;">
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <!-- Link Brosur Custom -->
                 <div class="form-group" style="margin-bottom:0;">
-                  <label class="form-label" style="font-size:12px; font-weight:700;">Link Brosur Eksternal Custom (Opsional - Google Drive / Link PDF)</label>
-                  <input type="url" id="editWebLinkBrosurCustom" class="form-control" placeholder="https://drive.google.com/file/d/.../view (Kosongkan jika menggunakan brosur digital bawaan)">
+                  <label class="form-label" style="font-size:12px; font-weight:700;">Link Brosur Eksternal Custom (Opsional - Google Drive / Link PDF Besar)</label>
+                  <input type="url" id="editWebLinkBrosurCustom" class="form-control" placeholder="https://drive.google.com/file/d/.../view (Kosongkan jika sudah upload file brosur di atas)">
                   <small style="display:block; font-size:11px; color:#15803d; margin-top:3px;">
-                    ℹ️ Jika diisi, tombol "Lihat &amp; Unduh Brosur" di website akan langsung membuka link PDF ini. Jika dikosongkan, website otomatis menampilkan Brosur Digital Interaktif SiTahfidz.
+                    Jika Anda sudah mengunggah file brosur di atas, kosongkan kolom link ini agar brosur langsung tampil rapi di dalam website.
                   </small>
                 </div>
               </div>
@@ -3765,6 +3825,9 @@
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button" class="btn btn-sm" onclick="openModalEditFormulirPsb()" style="font-weight: 700; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #ffffff; color: #0f4c3a; border: 1px solid #d6cfc0;">
                 Edit Formulir
+              </button>
+              <button type="button" class="btn btn-sm" onclick="scrollToUploadBrosurPondok()" style="font-weight: 700; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; background: #f5ebd6; color: #6e4e18; border: 1px solid #e0ca9b;">
+                Upload Brosur Pondok
               </button>
               <button type="button" class="btn btn-sm btn-gold" onclick="eksporPsbExcel()" style="font-weight: 700; padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;">
                 Unduh Excel (.xlsx)
@@ -5460,9 +5523,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261230-opt1"></script>
+  <script src="firebase-sync.js?v=20261231-brosur"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261226-ta2728"></script>
+  <script src="app.js?v=20261231-brosur"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

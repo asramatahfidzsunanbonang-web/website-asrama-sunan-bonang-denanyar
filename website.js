@@ -18,54 +18,7 @@ const STORAGE_KEYS = {
 };
 
 // ================= DEFAULT SAMPLE DATA =================
-const DEFAULT_ARTICLES = [
-  {
-    id: "ART-101",
-    title: "Wisuda Khotmil Qur'an & Kelulusan Binnadzor Angkatan Ke-IV Berlangsung Khidmat",
-    category: "Berita Pondok",
-    date: "2024-11-15",
-    author: "Humas Pesantren",
-    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=800&q=80",
-    snippet: "Sebanyak 24 santri program Binnadzor resmi diwisuda setelah menuntaskan khatam bacaan 30 juz dan hafalan mutqin Juz 28, 29, dan 30, serta berhak naik ke program Tahfidz.",
-    content: `Alhamdulillah, segala puji bagi Allah Subhanahu wa Ta'ala. Pada hari Ahad kemarin, Asrama Tahfidz Sunan Bonang Denanyar menggelar prosesi Wisuda Khotmil Qur'an Bi-An-Nadzor dan Tasmi' Juz 28, 29, dan 30 angkatan ke-IV.
-
-Acara yang dihadiri oleh seluruh wali santri, dewan asatidz, dan tokoh masyarakat ini berlangsung dengan penuh haru dan khidmat. Dalam tausiyahnya, Pengasuh Pondok menyampaikan bahwa kelulusan Binnadzor adalah pondasi penting yang tak tergantikan.
-
-"Santri tidak boleh tergesa-gesa menghafal sebelum bacaannya fashih, tajwidnya tertib, dan makharijul hurufnya tepat. Wisuda Binnadzor ini menandakan bahwa ananda telah siap secara lahir dan batin untuk mengemban amanah menghafal 30 Juz Al-Qur'an secara bil-ghaib," tutur beliau.
-
-Seluruh alumni wisudawan Binnadzor angkatan ini resmi dipromosikan ke jenjang Halaqah Tahfidz Intensif 30 Juz mulai pekan depan.`
-  },
-  {
-    id: "ART-102",
-    title: "Menjaga Hafalan Al-Qur'an: Mengapa Muraja'ah Jauh Lebih Utama dari Sekadar Ziyadah?",
-    category: "Tausiyah & Hikmah",
-    date: "2024-11-10",
-    author: "Ust. Muhammad Ridwan, S.Pd.I., Al-Hafidz",
-    image: "https://images.unsplash.com/photo-1609599006353-e629aaabfeae?auto=format&fit=crop&w=800&q=80",
-    snippet: "Banyak penghafal Al-Qur'an bersemangat menambah ayat baru, namun melalaikan pengulangan. Simak nasihat ulama tentang seni memutqinkan hafalan di pesantren.",
-    content: `Rasulullah Shallallahu 'Alaihi Wasallam bersabda: "Jagalah Al-Qur'an ini, demi Dzat yang jiwaku berada di tangan-Nya, sungguh ia lebih cepat lepasnya daripada unta yang terikat dalam ikatannya." (HR. Bukhari & Muslim).
-
-Menambah hafalan baru (Ziyadah) memang membahagiakan, namun menjaga dan mengulang hafalan lama (Muraja'ah) adalah bukti cinta dan kejujuran seorang shahibul Qur'an. Di pesantren kami, santri dibiasakan dengan pola 1:3, yaitu setiap menambah 1 halaman ziyadah baru, santri wajib memuraja'ahkan minimal 3 halaman hafalan sebelumnya.
-
-Kunci utama kelancaran hafalan bukan pada banyaknya juz dalam waktu singkat, melainkan pada keistiqomahan menyetorkan bacaan setiap ba'da Shubuh dan ba'da Ashar secara tertib dihadapan musyrif.`
-  },
-  {
-    id: "ART-103",
-    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028 Resmi Dibuka",
-    category: "Pengumuman",
-    date: "2026-12-26",
-    author: "Panitia PSB Online",
-    image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=800&q=80",
-    snippet: "Pondok membuka pendaftaran santri baru untuk jenjang Binnadzor (Pra-Tahfidz) dan jenjang Tahfidz 30 Juz. Kuota terbatas 60 santri putra dan 40 santri putri.",
-    content: `Kabar gembira bagi para orang tua yang mendambakan putra-putrinya menjadi penghafal Al-Qur'an yang mutqin dan berakhlak mulia. Pendaftaran Santri Baru (PSB) Tahun Ajaran 2027/2028 telah resmi dibuka.
-
-Program yang dibuka:
-1. Program Binnadzor: Fokus perbaikan tahsin/tajwid dan hafalan Juz 28, 29, 30.
-2. Program Tahfidz 30 Juz: Bagi calon santri yang lulus tes seleksi bacaan fashih atau alumni wisuda Binnadzor.
-
-Pendaftaran dapat dilakukan secara online melalui formulir di website ini atau datang langsung ke sekretariat pesantren pada jam kerja.`
-  }
-];
+const DEFAULT_ARTICLES = [];
 
 const DEFAULT_GALLERY = [];
 
@@ -416,15 +369,20 @@ function initStorage() {
     WebState.settings.heroFloatingPhoto = 'foto-masyayikh.png';
   }
 
-  // Articles (hormati array kosong jika admin sengaja menghapus semua artikel contoh)
+  // Articles (filter yang dihapus + pastikan berita resmi PSB 2027/2028 tampil jika belum dihapus admin)
   const deletedArtIds = (typeof getDeletedArticleIds === 'function') ? getDeletedArticleIds() : [];
   const arts = localStorage.getItem(STORAGE_KEYS.ARTICLES);
   try {
     const parsed = arts !== null ? JSON.parse(arts) : null;
-    const rawArts = Array.isArray(parsed) ? parsed : [ ...DEFAULT_ARTICLES ];
-    WebState.articles = rawArts.filter(a => a && (!a.id || !deletedArtIds.includes(a.id)));
+    const rawArts = Array.isArray(parsed) ? parsed : [];
+    const filteredArts = rawArts.filter(a => a && (!a.id || !deletedArtIds.includes(a.id)));
+    WebState.articles = (typeof window.mergeOfficialPsbArticle === 'function')
+      ? window.mergeOfficialPsbArticle(filteredArts, deletedArtIds)
+      : filteredArts;
   } catch (e) {
-    WebState.articles = DEFAULT_ARTICLES.filter(a => !deletedArtIds.includes(a.id));
+    WebState.articles = (typeof window.mergeOfficialPsbArticle === 'function')
+      ? window.mergeOfficialPsbArticle([], deletedArtIds)
+      : [];
   }
 
   // Gallery (kosong secara default & bersihkan 6 foto contoh bawaan lama + foto terhapus)
@@ -2146,42 +2104,6 @@ function startHeroPinnedAutoSlide() {
 window.goToHeroPinnedSlide = goToHeroPinnedSlide;
 window.stepHeroPinnedSlide = stepHeroPinnedSlide;
 
-// [DEMO SEMENTARA - HAPUS JIKA USER BILANG SUDAH]
-const TEMP_DEMO_PINNED_ARTICLES = [
-  {
-    id: "DEMO-PIN-1",
-    title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028 Resmi Dibuka",
-    category: "Pengumuman",
-    date: "2026-12-31",
-    author: "Panitia PSB Asrama",
-    image: "brosur-psb-1.jpg",
-    pinned: true,
-    snippet: "Pendaftaran Santri Baru Putra & Putri Asrama Tahfidz Sunan Bonang Denanyar Tahun Ajaran 2027/2028 telah dibuka secara online.",
-    blocks: [
-      { type: "paragraph", align: "justify", text: "Alhamdulillah, **Asrama Tahfidz Sunan Bonang** di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang resmi membuka **Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028** untuk jenjang Putra maupun Putri." },
-      { type: "heading", text: "Program Tahfidz & Pendidikan Formal" },
-      { type: "paragraph", align: "left", text: "Santri dibimbing secara terarah melalui Program Binnadzor, Program Tahfidz 30 Juz bersanad mutqin, kajian kitab kuning, serta terintegrasi dengan pilihan sekolah formal mulai MTsN 4, MTs/MA Muallimin Muallimat, SMP, MAN 4, SMK Bisri Syansuri hingga Ma'had Aly." },
-      { type: "image", layout: "center", src: "brosur-psb-2.jpg", caption: "Jadwal kegiatan harian, ekstrakurikuler, dan syarat pendaftaran PSB 2027/2028." },
-      { type: "quote", text: "Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya.", source: "HR. Bukhari" }
-    ]
-  },
-  {
-    id: "DEMO-PIN-2",
-    title: "Suasana Khidmat Wisuda Khotmil Qur'an & Tasmi' Bil-Ghaib Santri",
-    category: "Berita Pondok",
-    date: "2026-12-28",
-    author: "Redaksi Asrama",
-    image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=900&q=80",
-    pinned: true,
-    snippet: "Para santri menunjukkan capaian hafalan mutqin di hadapan dewan asatidz dan wali santri dalam rangkaian acara khotmil Qur'an.",
-    blocks: [
-      { type: "paragraph", align: "justify", text: "Suasana penuh haru dan syukur menyelimuti serambi masjid saat para santri **Asrama Tahfidz Sunan Bonang Denanyar** mengikuti rangkaian uji publik Tasmi' Bil-Ghaib sekali duduk." },
-      { type: "heading", text: "Apresiasi Dewan Asatidz & Wali Santri" },
-      { type: "paragraph", align: "left", text: "Kegiatan ini menjadi tolok ukur kemutqinan hafalan sekaligus wujud pertanggungjawaban pembinaan harian santri kepada para orang tua." }
-    ]
-  }
-];
-
 function renderHeroPinnedArticles() {
   const wrap = document.getElementById('webHeroPinnedWrap');
   const listEl = document.getElementById('webHeroPinnedList');
@@ -2192,10 +2114,9 @@ function renderHeroPinnedArticles() {
   const heroContainer = document.querySelector('#beranda .hero-container');
   if (!wrap || !listEl) return;
 
-  const realPinned = (Array.isArray(WebState.articles) ? WebState.articles : [])
+  const pinned = (Array.isArray(WebState.articles) ? WebState.articles : [])
     .filter(a => a && a.pinned === true)
     .slice(0, 3);
-  const pinned = realPinned.length > 0 ? realPinned : TEMP_DEMO_PINNED_ARTICLES;
 
   heroPinnedSlideCount = pinned.length;
 
@@ -2447,10 +2368,7 @@ function renderArticleBlocksPublic(item) {
 
 function bacaArtikelDetail(id) {
   currentActiveArticleId = id;
-  let item = WebState.articles.find(a => a.id === id);
-  if (!item && typeof TEMP_DEMO_PINNED_ARTICLES !== 'undefined') {
-    item = TEMP_DEMO_PINNED_ARTICLES.find(a => a.id === id);
-  }
+  const item = WebState.articles.find(a => a.id === id);
   if (!item) return;
 
   document.getElementById('modalArticleTitle').textContent = item.title;

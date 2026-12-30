@@ -314,6 +314,40 @@ if (typeof window !== 'undefined') window.FALLBACK_PHOTO_SVG = FALLBACK_PHOTO_SV
 const LEGACY_DUMMY_GALLERY_IDS = ['GAL-001', 'GAL-002', 'GAL-003', 'GAL-004', 'GAL-005', 'GAL-006', 'GAL-201', 'GAL-202', 'GAL-203', 'GAL-204', 'GAL-205', 'GAL-206'];
 const DEFAULT_GALLERY_PHOTOS = [];
 
+const OFFICIAL_PSB_ARTICLE = {
+  id: "ART-PSB-2027",
+  title: "Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028 Resmi Dibuka",
+  category: "Pengumuman",
+  date: "2026-12-31",
+  author: "Panitia PSB Asrama",
+  image: "brosur-psb-1.jpg",
+  pinned: true,
+  pinnedAt: "2026-12-31T00:00:00.000Z",
+  snippet: "Pendaftaran Santri Baru Putra & Putri Asrama Tahfidz Sunan Bonang Denanyar Tahun Ajaran 2027/2028 telah dibuka secara online.",
+  content: "Alhamdulillah, Asrama Tahfidz Sunan Bonang di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang resmi membuka Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028 untuk jenjang Putra maupun Putri.\n\nProgram Tahfidz & Pendidikan Formal\n\nSantri dibimbing secara terarah melalui Program Binnadzor, Program Tahfidz 30 Juz bersanad mutqin, kajian kitab kuning, serta terintegrasi dengan pilihan sekolah formal mulai MTsN 4, MTs/MA Muallimin Muallimat, SMP, MAN 4, SMK Bisri Syansuri hingga Ma'had Aly.",
+  blocks: [
+    { type: "paragraph", align: "justify", text: "Alhamdulillah, **Asrama Tahfidz Sunan Bonang** di bawah naungan Yayasan Pondok Pesantren Mamba'ul Ma'arif Denanyar Jombang resmi membuka **Penerimaan Santri Baru (PSB) Tahun Ajaran 2027/2028** untuk jenjang Putra maupun Putri." },
+    { type: "heading", text: "Program Tahfidz & Pendidikan Formal" },
+    { type: "paragraph", align: "left", text: "Santri dibimbing secara terarah melalui Program Binnadzor, Program Tahfidz 30 Juz bersanad mutqin, kajian kitab kuning, serta terintegrasi dengan pilihan sekolah formal mulai MTsN 4, MTs/MA Muallimin Muallimat, SMP, MAN 4, SMK Bisri Syansuri hingga Ma'had Aly." },
+    { type: "image", layout: "center", src: "brosur-psb-2.jpg", caption: "Jadwal kegiatan harian, ekstrakurikuler, dan syarat pendaftaran PSB 2027/2028." },
+    { type: "quote", text: "Sebaik-baik kalian adalah orang yang mempelajari Al-Qur'an dan mengajarkannya.", source: "HR. Bukhari" }
+  ]
+};
+
+function mergeOfficialPsbArticle(list, deletedIds) {
+  const arr = Array.isArray(list) ? list.slice() : [];
+  const del = Array.isArray(deletedIds) ? deletedIds : [];
+  if (del.includes(OFFICIAL_PSB_ARTICLE.id)) return arr;
+  if (!arr.some(a => a && a.id === OFFICIAL_PSB_ARTICLE.id)) {
+    arr.push(JSON.parse(JSON.stringify(OFFICIAL_PSB_ARTICLE)));
+  }
+  return arr;
+}
+if (typeof window !== 'undefined') {
+  window.OFFICIAL_PSB_ARTICLE = OFFICIAL_PSB_ARTICLE;
+  window.mergeOfficialPsbArticle = mergeOfficialPsbArticle;
+}
+
 function getGalleryPhotos() {
   try {
     const saved = localStorage.getItem('pondok_gallery_data') || localStorage.getItem('sitahfidz_web_gallery');

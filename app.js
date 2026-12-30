@@ -14360,15 +14360,18 @@ window.geserFotoGaleriAdmin = geserFotoGaleriAdmin;
 
 function getStoredArticles() {
   const deletedIds = (typeof getDeletedArticleIds === 'function') ? getDeletedArticleIds() : [];
+  let list = [];
   try {
     const parsed = (typeof window.safeLocalParse === 'function')
       ? window.safeLocalParse('pondok_articles_data', [])
       : JSON.parse(localStorage.getItem('pondok_articles_data') || '[]');
     if (Array.isArray(parsed)) {
-      return parsed.filter(a => a && (!a.id || !deletedIds.includes(a.id)));
+      list = parsed.filter(a => a && (!a.id || !deletedIds.includes(a.id)));
     }
   } catch (e) {}
-  return [];
+  return (typeof window.mergeOfficialPsbArticle === 'function')
+    ? window.mergeOfficialPsbArticle(list, deletedIds)
+    : list;
 }
 
 function saveStoredArticles(articles) {

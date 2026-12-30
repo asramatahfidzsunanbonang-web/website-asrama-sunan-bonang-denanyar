@@ -1092,7 +1092,10 @@ function startV2Listeners() {
         });
         v2KnownDocIds.articles = ids;
         items.sort((a, b) => (a._order ?? 9999) - (b._order ?? 9999));
-        const clean = items.map(({ _order, _updatedAt, ...rest }) => rest);
+        let clean = items.map(({ _order, _updatedAt, ...rest }) => rest);
+        if (typeof window !== 'undefined' && typeof window.mergeOfficialPsbArticle === 'function') {
+          clean = window.mergeOfficialPsbArticle(clean, deletedIds);
+        }
         if (localStorage.getItem('pondok_articles_data') !== JSON.stringify(clean)) {
           safeLocalWrite('pondok_articles_data', clean);
           if (typeof WebState !== 'undefined') WebState.articles = clean;

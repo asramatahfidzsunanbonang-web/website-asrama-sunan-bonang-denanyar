@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-alignbottom">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-cleanheader">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -95,26 +95,27 @@
         </div>
       </a>
 
-      <!-- Desktop Horizontal Scrollable Menu & Actions Track (Bisa Digeser Ke Kanan & Kiri) -->
+      <!-- Desktop Full Non-Scrolling Navbar Menu & Portal Akses -->
       <div class="navbar-track-wrapper" id="navbarTrackWrapper">
-        <button type="button" class="nav-track-btn nav-track-prev" id="btnNavTrackPrev" onclick="scrollNavTrack(-1)" title="Geser ke kiri" aria-label="Geser ke kiri">‹</button>
-
         <div class="navbar-scrollable-track" id="navbarScrollableTrack">
-          <!-- Action Items & Gate Access -->
+          <!-- Streamlined Main Menu (Tampil Penuh Tanpa Geser) -->
+          <ul class="nav-menu">
+            <li><a href="#beranda" class="nav-link active" onclick="navigateToView('beranda'); return false;">Beranda</a></li>
+            <li><a href="#profil" class="nav-link" onclick="navigateToView('profil'); return false;">Profil</a></li>
+            <li><a href="#program" class="nav-link" onclick="navigateToView('program'); return false;">Tahfidz</a></li>
+            <li><a href="#ekstrakurikuler" class="nav-link" onclick="navigateToView('ekstrakurikuler'); return false;">Ekskul</a></li>
+            <li><a href="#sekolah-formal" class="nav-link" onclick="navigateToView('sekolah-formal'); return false;">Sekolah Formal</a></li>
+            <li><a href="#alumni" class="nav-link" onclick="navigateToView('alumni'); return false;">Alumni</a></li>
+            <li><a href="#psb" class="nav-link" onclick="navigateToView('psb'); return false;">PSB</a></li>
+            <li><a href="#artikel" class="nav-link" onclick="navigateToView('artikel'); return false;">Berita</a></li>
+            <li><a href="#galeri" class="nav-link" onclick="navigateToView('galeri'); return false;">Galeri</a></li>
+            <li><a href="#kontak" class="nav-link" onclick="navigateToView('kontak'); return false;">Kontak</a></li>
+          </ul>
+
+          <!-- Dropdown Akses Gerbang Pengurus, Asatidz & Wali -->
           <div class="nav-actions">
-            <!-- Switcher Mode Tampilan: Simpel (Default) vs Gulir Penuh -->
-            <button type="button" class="btn btn-gold btn-sm btn-mode-toggle" id="btnTogglePortalMode" onclick="togglePortalDisplayMode()" style="font-size:11px; padding:6px 12px; font-weight:600; border-radius:999px;" title="Beralih antara Mode Simpel (Fokus Beranda) atau Mode Gulir Penuh">
-              <span>Mode Simpel</span>
-            </button>
-
-            <!-- Cek Perkembangan Santri Button -->
-            <a href="portal-wali.html" class="btn btn-primary btn-sm btn-nav-wali" style="font-weight:700; border-radius:999px; padding:6px 13px; font-size:11.5px;" title="Cek Perkembangan Santri (Wali)">
-              Cek Santri
-            </a>
-
-            <!-- Dropdown Akses Gerbang Pengurus & Asatidz -->
             <div class="portal-dropdown">
-              <button type="button" class="btn btn-gold btn-sm portal-dropdown-btn" onclick="togglePortalDropdown(event)" style="font-weight:600; font-size:11.5px; padding:6px 13px; border-radius:999px;" title="Akses Gerbang Pengurus, Asatidz, dan Wali">
+              <button type="button" class="btn btn-gold btn-sm portal-dropdown-btn" onclick="togglePortalDropdown(event)" style="font-weight:700; font-size:12px; padding:7px 14px; border-radius:999px;" title="Akses Gerbang Pengurus, Asatidz, dan Wali">
                 Portal Akses <span style="font-size:9px; margin-left:3px;">▾</span>
               </button>
               <div class="portal-dropdown-menu" id="portalDropdownMenu">
@@ -139,25 +140,7 @@
               </div>
             </div>
           </div>
-
-          <div class="nav-track-separator"></div>
-
-          <!-- Streamlined Main Menu -->
-          <ul class="nav-menu">
-            <li><a href="#beranda" class="nav-link active" onclick="navigateToView('beranda'); return false;">Beranda</a></li>
-            <li><a href="#profil" class="nav-link" onclick="navigateToView('profil'); return false;">Profil &amp; Fasilitas</a></li>
-            <li><a href="#program" class="nav-link" onclick="navigateToView('program'); return false;">Program Tahfidz</a></li>
-            <li><a href="#ekstrakurikuler" class="nav-link" onclick="navigateToView('ekstrakurikuler'); return false;">Ekstrakurikuler</a></li>
-            <li><a href="#sekolah-formal" class="nav-link" onclick="navigateToView('sekolah-formal'); return false;">Sekolah Formal</a></li>
-            <li><a href="#alumni" class="nav-link" onclick="navigateToView('alumni'); return false;">Data Alumni</a></li>
-            <li><a href="#psb" class="nav-link" onclick="navigateToView('psb'); return false;">Pendaftaran (PSB)</a></li>
-            <li><a href="#artikel" class="nav-link" onclick="navigateToView('artikel'); return false;">Berita</a></li>
-            <li><a href="#galeri" class="nav-link" onclick="navigateToView('galeri'); return false;">Galeri</a></li>
-            <li><a href="#kontak" class="nav-link" onclick="navigateToView('kontak'); return false;">Kontak</a></li>
-          </ul>
         </div>
-
-        <button type="button" class="nav-track-btn nav-track-next" id="btnNavTrackNext" onclick="scrollNavTrack(1)" title="Geser menu navigasi ke kanan" aria-label="Geser menu navigasi ke kanan">›</button>
       </div>
 
       <!-- Mobile Action Bar (< 1024px) -->

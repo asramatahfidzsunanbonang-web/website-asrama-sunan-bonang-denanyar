@@ -982,6 +982,36 @@ function renderDynamicFacilities() {
       </div>
     `;
   }).join('');
+
+  if (typeof syncBrosurDigitalFacilitiesAndSyarat === 'function') {
+    syncBrosurDigitalFacilitiesAndSyarat();
+  }
+}
+
+function syncBrosurDigitalFacilitiesAndSyarat() {
+  // 1. Sinkronkan daftar fasilitas di Brosur Digital dengan fasilitas resmi yang dikelola di Admin
+  const fasEl = document.getElementById('brosurFasilitasList');
+  if (fasEl) {
+    const facilities = getActiveFacilities();
+    if (Array.isArray(facilities) && facilities.length > 0) {
+      fasEl.innerHTML = facilities.map(fac => `
+        <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0; font-weight:600; color:#1e293b;">
+          ${escapeHtml(fac.title || 'Fasilitas')}
+        </div>
+      `).join('');
+    } else {
+      fasEl.innerHTML = '<div style="grid-column:1/-1; color:#64748b; font-style:italic;">Belum ada data fasilitas.</div>';
+    }
+  }
+
+  // 2. Sinkronkan Syarat Pendaftaran di Brosur Digital dengan pengaturan Formulir PSB Admin
+  const syaratEl = document.getElementById('brosurSyaratList');
+  if (syaratEl && typeof getWebsitePsbFormConfig === 'function') {
+    const cfg = getWebsitePsbFormConfig();
+    if (cfg && Array.isArray(cfg.syaratList) && cfg.syaratList.length > 0) {
+      syaratEl.innerHTML = cfg.syaratList.map(item => `<li>${escapeHtml(item)}</li>`).join('');
+    }
+  }
 }
 
 // ================= SEKOLAH FORMAL TERPADU CONTROLLER =================
@@ -3250,6 +3280,9 @@ function openModalBrosurPSB() {
   }
 
   renderPublicBrosurPondokCard();
+  if (typeof syncBrosurDigitalFacilitiesAndSyarat === 'function') {
+    syncBrosurDigitalFacilitiesAndSyarat();
+  }
   const modal = document.getElementById('modalBrosurPSB');
   if (modal) {
     modal.classList.add('active');

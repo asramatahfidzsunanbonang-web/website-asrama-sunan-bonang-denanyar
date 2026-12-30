@@ -2411,18 +2411,13 @@
               </div>
             </div>
 
-            <!-- Fasilitas Pondok -->
+            <!-- Fasilitas Pondok (Dinamis 100% mengikuti data Fasilitas resmi di website/Admin) -->
             <div>
               <h4 style="font-size:13.5px; font-weight:800; color:#065f46; border-bottom:2px solid #bbf7d0; padding-bottom:5px; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-                <span>🏢</span> Fasilitas Utama Santri
+                Fasilitas Utama Santri
               </h4>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px; color:#334155;">
-                <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0;">🕌 Masjid Jami' 2 Lantai</div>
-                <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0;">🛏️ Asrama Putra &amp; Putri Terpisah</div>
-                <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0;">🍲 Makan Bergizi 2x Sehari</div>
-                <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0;">📚 Perpustakaan &amp; Kitab Salaf</div>
-                <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0;">🩺 Poskestren 24 Jam</div>
-                <div style="background:#f8fafc; padding:6px 10px; border-radius:6px; border:1px solid #e2e8f0;">⚽ Sarana Olahraga &amp; Rihlah</div>
+              <div id="brosurFasilitasList" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:11px; color:#334155;">
+                <!-- Diisi otomatis dari daftar fasilitas resmi website (getActiveFacilities) -->
               </div>
             </div>
           </div>
@@ -2457,29 +2452,21 @@
                     <span class="bind-biaya-bulanan">Rp 750.000 / bln</span>
                   </div>
                 </div>
-                <div style="font-size:10.5px; color:#1e40af; background:#eff6ff; border-radius:6px; padding:6px 10px; margin-top:8px; line-height:1.45; border:1px solid #bfdbfe;">
-                  ℹ️ <strong>Catatan:</strong> Rincian di atas merupakan biaya pendaftaran &amp; pendidikan pondok pesantren, <strong>belum termasuk biaya pendaftaran sekolah formal</strong>.
-                </div>
-                <div style="font-size:10.5px; color:#15803d; margin-top:6px; line-height:1.4;">
-                  ✓ Sudah all-in: Asrama, makan 2x sehari, laundry, &amp; pembinaan 24 jam.
-                </div>
-                <div style="font-size:10.5px; color:#b45309; margin-top:3px; font-weight:700;">
-                  🌟 Beasiswa tersedia bagi santri yatim / berprestasi.
-                </div>
                 <div id="brosurRekeningList"></div>
               </div>
             </div>
 
-            <!-- Syarat & Ketentuan -->
+            <!-- Syarat & Ketentuan (Dinamis mengikuti pengaturan Formulir PSB Admin) -->
             <div style="margin-bottom:16px;">
               <h4 style="font-size:13.5px; font-weight:800; color:#065f46; border-bottom:2px solid #bbf7d0; padding-bottom:5px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-                <span>📋</span> Syarat Pendaftaran
+                Syarat Pendaftaran
               </h4>
-              <ul style="font-size:11px; color:#334155; margin:0 0 0 16px; padding:0; line-height:1.55;">
-                <li>Lulus SD/MI atau SMP/MTs (Usia 12 - 18 tahun).</li>
-                <li>Memiliki niat tulus &amp; kesiapan tinggal di asrama pondok.</li>
-                <li>Fotokopi KK, Akta Kelahiran &amp; Ijazah terakhir.</li>
-                <li>Mengikuti tes seleksi baca Al-Qur'an (penempatan binnadzor/tahfidz).</li>
+              <ul id="brosurSyaratList" style="font-size:11px; color:#334155; margin:0 0 0 16px; padding:0; line-height:1.55;">
+                <li>Mengisi Formulir Pendaftaran Online</li>
+                <li>Fotokopi Akta Kelahiran</li>
+                <li>Fotokopi Kartu Keluarga (KK)</li>
+                <li>Fotokopi KTP Orang Tua</li>
+                <li>Pas Foto 3x4 (Dua Lembar)</li>
               </ul>
             </div>
 
@@ -2750,7 +2737,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-brosur2"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261231-brosur3"></script>
+  <script src="website.js?v=20261231-brosur4"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

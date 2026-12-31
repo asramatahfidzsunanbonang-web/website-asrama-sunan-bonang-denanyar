@@ -1180,7 +1180,7 @@
             </div>
           </div>
 
-          <form id="formPSB" onsubmit="handleFormPSB(event)" onreset="if(typeof selectPsbGender==='function') selectPsbGender('');">
+          <form id="formPSB" autocomplete="off" onsubmit="handleFormPSB(event)" onreset="if(typeof selectPsbGender==='function') selectPsbGender('');">
             <!-- 1. DATA PRIBADI & ALAMAT SANTRI -->
             <div style="margin-bottom:18px;">
               <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
@@ -1266,13 +1266,12 @@
 
               <div class="form-row">
                 <div class="form-col form-group" style="flex:3;">
-                  <label class="form-label">Alamat Lengkap Calon Santri Sesuai KK (Desa, RT/RW, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
-                  <textarea id="psbAlamat" class="form-control" rows="2" placeholder="Nama jalan/dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Cantumkan alamat lengkap tempat tinggal calon santri sesuai Kartu Keluarga (KK).</small>
+                  <label class="form-label">Alamat Lengkap Calon Santri Sesuai KK (Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
+                  <textarea id="psbAlamat" name="psb_domisili_santri" autocomplete="off" autocorrect="off" spellcheck="false" class="form-control" rows="2" placeholder="Nama Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
                 </div>
                 <div class="form-col form-group" style="flex:1;">
                   <label class="form-label">Kode Pos <span style="color:red;">*</span></label>
-                  <input type="text" id="psbKodePos" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
+                  <input type="text" id="psbKodePos" name="psb_kodepos_santri" autocomplete="off" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
                 </div>
               </div>
             </div>

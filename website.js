@@ -176,7 +176,7 @@ const DEFAULT_PROGRAMS = [
   },
   {
     id: "PROG-03",
-    title: "3. Program Tahfidz (Alumni Wisuda)",
+    title: "3. Program Tahfidz",
     badge: "Sistem Halaqah Ustadz",
     stage: "Tahap 3 - Target 30 Juz Bil-Ghaib",
     icon: "🕌",

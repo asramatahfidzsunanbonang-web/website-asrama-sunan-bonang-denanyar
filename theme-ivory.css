@@ -834,6 +834,46 @@ a.wa-floating-btn {
   box-shadow: var(--shadow-md) !important;
 }
 
+/* Sekolah Formal Banner — Potongan Brosur Bersih atau Kosongan Minimalis (Tanpa Ikon Emoji) */
+.school-card-banner {
+  height: 156px !important;
+  padding: 0 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  display: block !important;
+  border-bottom: 1px solid var(--ivory-border);
+}
+.school-card-banner::after {
+  display: none !important;
+}
+.school-card-banner.is-clean-empty {
+  height: 156px !important;
+}
+.school-banner-clean-pattern {
+  position: absolute;
+  inset: 0;
+  opacity: 0.1;
+  background-image: radial-gradient(#ffffff 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+.school-brosur-crop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+  transition: transform 0.35s ease;
+}
+.school-card:hover .school-brosur-crop-img {
+  transform: scale(1.04);
+}
+.school-brosur-crop-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 54, 41, 0) 55%, rgba(10, 54, 41, 0.32) 100%);
+  pointer-events: none;
+}
+
 .psb-panel-switcher {
   background: #d5e0d8 !important;
   border: 1.5px solid #b5c6ba !important;

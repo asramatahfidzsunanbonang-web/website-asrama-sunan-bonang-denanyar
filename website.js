@@ -1105,19 +1105,27 @@ function renderFormalSchools(filterCategory = currentSchoolFilter) {
       </li>
     `).join('');
 
-    const bannerBgStyle = `background: ${item.gradient || 'linear-gradient(135deg, #065f46 0%, #047857 100%)'};`;
+    const bannerBgStyle = `background: ${item.gradient || 'linear-gradient(135deg, #0a3629 0%, #145e48 100%)'};`;
+    const previewBrosur = item.brosurImage || item.brosurImage2 || '';
+    const bannerInnerHtml = previewBrosur
+      ? `
+        <img src="${escapeHtml(previewBrosur)}" alt="Potongan Brosur ${escapeHtml(item.name)}" class="school-brosur-crop-img" loading="lazy">
+        <div class="school-brosur-crop-scrim"></div>
+      `
+      : `
+        <div class="school-banner-clean-pattern"></div>
+      `;
 
     return `
       <div class="school-card reveal-on-scroll reveal-up ${delayClass}" onclick="openModalBrosurSekolah(${idx})" title="Klik untuk lihat informasi profil lengkap ${escapeHtml(item.name)}">
-        <div class="school-card-banner" style="${bannerBgStyle}; display:flex; align-items:center; justify-content:center; height:105px; position:relative; overflow:hidden;">
-          <div style="position:absolute; inset:0; opacity:0.08; background-image:radial-gradient(#fff 2px, transparent 2px); background-size:16px 16px;"></div>
-          <div class="school-icon-box" style="font-size:34px; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.25));">${escapeHtml(item.icon || '🏛️')}</div>
+        <div class="school-card-banner ${previewBrosur ? 'has-brosur-preview' : 'is-clean-empty'}" style="${bannerBgStyle}">
+          ${bannerInnerHtml}
         </div>
         <div class="school-card-body" style="display:flex; flex-direction:column; flex:1;">
           <h3 class="school-name">${escapeHtml(item.name)}</h3>
           <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
             <span class="school-level-tag" style="margin-bottom:0;">
-              <span>🏷️</span> <span>${escapeHtml(item.level || '')}</span>
+              <span>${escapeHtml(item.level || '')}</span>
             </span>
             ${(item.brosurImage || item.brosurImage2) ? `
               <span style="display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:800; background:#ecfdf5; color:#047857; padding:2px 8px; border-radius:999px; border:1px solid #a7f3d0;">
@@ -1185,7 +1193,10 @@ function openModalBrosurSekolah(index) {
   const btnWa = document.getElementById('btnModalBrosurSekolahWa');
 
   if (header) header.style.background = school.gradient || 'linear-gradient(135deg, #065f46 0%, #047857 100%)';
-  if (iconEl) iconEl.textContent = school.icon || '🏛️';
+  if (iconEl) {
+    iconEl.textContent = '';
+    iconEl.style.display = 'none';
+  }
   if (badgeEl) {
     badgeEl.textContent = '';
     badgeEl.style.display = 'none';

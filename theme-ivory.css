@@ -835,16 +835,68 @@ a.wa-floating-btn {
 }
 
 .psb-panel-switcher {
-  background: var(--ivory-muted) !important;
-  border: 1px solid var(--ivory-border) !important;
+  background: #d5e0d8 !important;
+  border: 1.5px solid #b5c6ba !important;
+  box-shadow: inset 0 1px 3px rgba(10, 54, 41, 0.08) !important;
+}
+.psb-tab-btn {
+  color: #1e3a2f !important;
 }
 .psb-tab-btn.active {
   background: var(--primary-800) !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(10, 54, 41, 0.22) !important;
 }
 .psb-quick-info-banner {
   background: #ffffff !important;
-  border: 1px solid var(--ivory-border) !important;
+  border: 1.5px solid #c3d1c7 !important;
+  box-shadow: 0 6px 18px rgba(10, 54, 41, 0.07) !important;
+}
+
+/* Menu PSB (#psb) — Kontras jelas & nyaman antara Latar Halaman, Kotak Kartu, dan Kotak Isian */
+section#psb.section-wrapper {
+  background: linear-gradient(180deg, #dde6de 0%, #e7e1d1 100%) !important;
+}
+section#psb .psb-form-card,
+section#psb .psb-info-card,
+section#psb .psb-alur-syarat-card,
+section#psb .psb-cta-switch-card {
+  background: #ffffff !important;
+  border: 1.5px solid #c2d0c6 !important;
+  border-top: 3.5px solid var(--primary-800) !important;
+  box-shadow: 0 12px 30px rgba(10, 54, 41, 0.09) !important;
+}
+section#psb .psb-form-card .form-control,
+section#psb .psb-form-card input[type="text"],
+section#psb .psb-form-card input[type="tel"],
+section#psb .psb-form-card input[type="date"],
+section#psb .psb-form-card input[type="file"],
+section#psb .psb-form-card select.form-control,
+section#psb .psb-form-card textarea.form-control {
+  background-color: #f3f6f3 !important;
+  border: 1.5px solid #b4c4b9 !important;
+  color: #141917 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+section#psb .psb-form-card .form-control:focus,
+section#psb .psb-form-card input:focus,
+section#psb .psb-form-card select:focus,
+section#psb .psb-form-card textarea:focus {
+  background-color: #ffffff !important;
+  border-color: var(--primary-800) !important;
+  box-shadow: 0 0 0 3px rgba(15, 76, 58, 0.14) !important;
+}
+section#psb .psb-form-card .form-control::placeholder {
+  color: #6b7871 !important;
+}
+section#psb .psb-form-card .form-label {
+  color: #14261e !important;
+  font-weight: 700 !important;
+}
+section#psb .psb-info-card .psb-fee-table,
+section#psb .psb-step-item {
+  background: #f5f8f5 !important;
+  border: 1px solid #d1ddd5 !important;
 }
 
 /* Site Footer — Refined Deep Emerald */

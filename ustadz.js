@@ -469,17 +469,20 @@ function saveUstadzLockoutState(st) {
 function toggleUstadzLoginMode() {
   ustadzLoginSharedMode = !ustadzLoginSharedMode;
   const userGroup = document.getElementById('ustadzUsernameGroup');
+  const pinLabel = document.getElementById('ustadzPinLabel');
   const sub = document.getElementById('ustadzLoginSubtitle');
   const btnToggle = document.getElementById('btnToggleSharedPinMode');
   const userInput = document.getElementById('inputUstadzUsername');
   if (ustadzLoginSharedMode) {
     if (userGroup) userGroup.style.display = 'none';
     if (userInput) userInput.required = false;
+    if (pinLabel) pinLabel.textContent = 'PIN Bersama Asatidz';
     if (sub) sub.innerHTML = 'Mode cadangan: masukkan <strong>PIN Bersama Asatidz</strong> dari Admin Pondok.';
     if (btnToggle) btnToggle.textContent = '← Masuk pakai Kode Nama & PIN Pribadi';
   } else {
     if (userGroup) userGroup.style.display = 'block';
     if (userInput) userInput.required = true;
+    if (pinLabel) pinLabel.textContent = 'PIN Pribadi (6 Digit)';
     if (sub) sub.innerHTML = 'Masukkan <strong>Kode Nama</strong> dan <strong>PIN Pribadi (6 Digit)</strong> yang diberikan oleh Admin Pondok.';
     if (btnToggle) btnToggle.textContent = 'Masuk dengan PIN Bersama';
   }

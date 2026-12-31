@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-mobnavfix">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-auditfix2">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -940,7 +940,7 @@
           <input type="text" id="inputUstadzUsername" class="form-control" style="font-size:15px; font-weight:700; padding:10px 12px; font-family:monospace;" placeholder="Contoh: misbah" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username">
         </div>
         <div style="text-align:left; margin-bottom:12px;">
-          <label for="inputUstadzPin" style="font-size:11.5px; font-weight:700; color:#3a403c; display:block; margin-bottom:4px;">PIN Pribadi (6 Digit)</label>
+          <label id="ustadzPinLabel" for="inputUstadzPin" style="font-size:11.5px; font-weight:700; color:#3a403c; display:block; margin-bottom:4px;">PIN Pribadi (6 Digit)</label>
           <input type="password" id="inputUstadzPin" class="form-control" style="font-size:22px; text-align:center; letter-spacing:6px; font-weight:bold; padding:9px 12px;" inputmode="numeric" minlength="6" maxlength="20" placeholder="••••••" required>
         </div>
         <label style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:12px; cursor:pointer; font-size:12px; color:#3a403c; background:#f5f0e4; border:1px solid #d6ccb8; border-radius:8px; padding:8px 10px;">
@@ -1001,6 +1001,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
-  <script src="ustadz.js?v=20261231-ustadzauth"></script>
+  <script src="ustadz.js?v=20261231-pinlbl"></script>
 </body>
 </html>

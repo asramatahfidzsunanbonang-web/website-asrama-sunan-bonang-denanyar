@@ -2300,3 +2300,10 @@ a.wa-floating-btn {
     padding: 20px 16px;
   }
 }
+
+/* Pastikan semua modal (Sekolah Formal, Berita, Brosur, Lightbox) selalu di atas sticky navbar */
+.modal-overlay,
+.interactive-detail-modal,
+.brosur-lightbox {
+  z-index: 99999 !important;
+}

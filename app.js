@@ -309,9 +309,14 @@ function isSameHalaqah(h1, h2, listHalaqah) {
 }
 
 // ================= INITIALIZATION =================
-document.addEventListener('DOMContentLoaded', () => {
-  initStorage();
-  checkPinProtection();
+let _adminUiHydrated = false;
+function hydrateUnlockedAdminUI() {
+  if (document.body) document.body.classList.remove('admin-locked');
+  if (_adminUiHydrated) {
+    renderAll();
+    return;
+  }
+  _adminUiHydrated = true;
   initHeader();
   initFormDropdowns();
   const savedGender = sessionStorage.getItem('sitahfidz_gender_filter') || '';
@@ -321,6 +326,14 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAll();
   }
   autoSelectInitialSesi();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initStorage();
+  checkPinProtection();
+  if (!document.body.classList.contains('admin-locked')) {
+    hydrateUnlockedAdminUI();
+  }
 });
 
 function initStorage() {
@@ -948,6 +961,7 @@ function updateNavPills() {
 
 // ================= RENDER ALL (OPTIMASI: HANYA RENDER TAB AKTIF AGAR RINGAN DI HP) =================
 function renderAll(forceAll = false) {
+  if (document.body && document.body.classList.contains('admin-locked')) return;
   const activeTab = AppState.currentTab || 'dashboard';
 
   if (forceAll || activeTab === 'dashboard') {
@@ -9956,13 +9970,16 @@ function checkPinProtection() {
   }
 
   const overlay = document.getElementById('pinLockOverlay');
+  const shouldLock = Boolean(isProtected && !isUnlocked);
+  if (document.body) document.body.classList.toggle('admin-locked', shouldLock);
   if (overlay) {
-    if (isProtected && !isUnlocked) {
+    if (shouldLock) {
       overlay.style.display = 'flex';
       overlay.classList.add('active');
     } else {
       overlay.style.display = 'none';
       overlay.classList.remove('active');
+      hydrateUnlockedAdminUI();
       applyRolePermissions();
     }
   }
@@ -10041,6 +10058,7 @@ window.onFirebaseAuthUserChanged = async function(fbUser) {
       overlay.style.display = 'none';
       overlay.classList.remove('active');
     }
+    hydrateUnlockedAdminUI();
     applyRolePermissions();
     if (typeof renderPengurusAccountsTable === 'function') renderPengurusAccountsTable();
   } else {
@@ -10142,6 +10160,7 @@ async function handleLoginPengurus(e) {
     }
     if (passInput) passInput.value = '';
 
+    hydrateUnlockedAdminUI();
     applyRolePermissions();
     if (typeof renderPengurusAccountsTable === 'function') renderPengurusAccountsTable();
 

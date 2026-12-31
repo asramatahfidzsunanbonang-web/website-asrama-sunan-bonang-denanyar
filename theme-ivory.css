@@ -2157,6 +2157,7 @@ section#psb .psb-step-item {
 }
 .hero-pinned-viewport {
   width: 100%;
+  min-width: 0;
   overflow: hidden;
   border-radius: 11px;
 }
@@ -2164,8 +2165,11 @@ section#psb .psb-step-item {
   display: flex;
   flex-direction: row;
   width: 100%;
-  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 1.5s cubic-bezier(0.32, 0.08, 0.24, 1);
   will-change: transform;
+}
+.hero-pinned-track.no-transition {
+  transition: none !important;
 }
 .hero-pinned-slide {
   flex: 0 0 100%;
@@ -2769,6 +2773,8 @@ section#psb .psb-step-item {
 
   body.portal-mode-simple.view-beranda .hero-right-column.has-pinned-articles .hero-pinned-card {
     grid-column: 5 / 9 !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
     margin: 0 !important;
     padding: 9px 11px !important;
     display: flex !important;

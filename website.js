@@ -2171,6 +2171,7 @@ function renderWebsitePembayaran() {
 let heroPinnedSlideIndex = 0;
 let heroPinnedSlideCount = 0;
 let heroPinnedAutoTimer = null;
+let heroPinnedResetTimer = null;
 let heroPinnedHoverPaused = false;
 let heroPinnedSwipeBound = false;
 
@@ -2179,20 +2180,67 @@ function stopHeroPinnedAutoSlide() {
     clearInterval(heroPinnedAutoTimer);
     heroPinnedAutoTimer = null;
   }
+  if (heroPinnedResetTimer) {
+    clearTimeout(heroPinnedResetTimer);
+    heroPinnedResetTimer = null;
+  }
 }
 
-function goToHeroPinnedSlide(index) {
+function updateHeroPinnedDots(activeIdx) {
+  const dots = document.querySelectorAll('#webHeroPinnedDots .hero-pinned-dot');
+  const norm = heroPinnedSlideCount > 0
+    ? ((activeIdx % heroPinnedSlideCount) + heroPinnedSlideCount) % heroPinnedSlideCount
+    : 0;
+  dots.forEach((d, i) => d.classList.toggle('active', i === norm));
+}
+
+function goToHeroPinnedSlide(index, options = {}) {
   const track = document.getElementById('webHeroPinnedList');
   if (!track || heroPinnedSlideCount <= 0) return;
+
+  if (heroPinnedResetTimer) {
+    clearTimeout(heroPinnedResetTimer);
+    heroPinnedResetTimer = null;
+  }
+
+  const instant = Boolean(options.instant);
+  const isLoopForward = Boolean(options.loopForward) && heroPinnedSlideCount > 1 && index === heroPinnedSlideCount;
+
+  if (isLoopForward) {
+    // Geser pelan ke slide kloningan (slide pertama di ujung kanan), lalu reset halus tanpa kedip
+    track.classList.remove('no-transition');
+    track.style.transform = `translateX(-${heroPinnedSlideCount * 100}%)`;
+    heroPinnedSlideIndex = 0;
+    updateHeroPinnedDots(0);
+    heroPinnedResetTimer = setTimeout(() => {
+      track.classList.add('no-transition');
+      track.style.transform = 'translateX(0%)';
+      void track.offsetWidth;
+      track.classList.remove('no-transition');
+    }, 1550);
+    return;
+  }
+
   heroPinnedSlideIndex = ((index % heroPinnedSlideCount) + heroPinnedSlideCount) % heroPinnedSlideCount;
-  track.style.transform = `translateX(-${heroPinnedSlideIndex * 100}%)`;
-  const dots = document.querySelectorAll('#webHeroPinnedDots .hero-pinned-dot');
-  dots.forEach((d, i) => d.classList.toggle('active', i === heroPinnedSlideIndex));
+  if (instant) {
+    track.classList.add('no-transition');
+    track.style.transform = `translateX(-${heroPinnedSlideIndex * 100}%)`;
+    void track.offsetWidth;
+    track.classList.remove('no-transition');
+  } else {
+    track.classList.remove('no-transition');
+    track.style.transform = `translateX(-${heroPinnedSlideIndex * 100}%)`;
+  }
+  updateHeroPinnedDots(heroPinnedSlideIndex);
 }
 
 function stepHeroPinnedSlide(delta) {
   if (heroPinnedSlideCount <= 1) return;
-  goToHeroPinnedSlide(heroPinnedSlideIndex + delta);
+  if (delta > 0 && heroPinnedSlideIndex === heroPinnedSlideCount - 1) {
+    goToHeroPinnedSlide(heroPinnedSlideCount, { loopForward: true });
+  } else {
+    goToHeroPinnedSlide(heroPinnedSlideIndex + delta);
+  }
   startHeroPinnedAutoSlide();
 }
 
@@ -2201,9 +2249,13 @@ function startHeroPinnedAutoSlide() {
   if (heroPinnedSlideCount <= 1) return;
   heroPinnedAutoTimer = setInterval(() => {
     if (!heroPinnedHoverPaused && document.visibilityState !== 'hidden') {
-      goToHeroPinnedSlide(heroPinnedSlideIndex + 1);
+      if (heroPinnedSlideIndex === heroPinnedSlideCount - 1) {
+        goToHeroPinnedSlide(heroPinnedSlideCount, { loopForward: true });
+      } else {
+        goToHeroPinnedSlide(heroPinnedSlideIndex + 1);
+      }
     }
-  }, 4500);
+  }, 5500);
 }
 
 window.goToHeroPinnedSlide = goToHeroPinnedSlide;
@@ -2241,7 +2293,11 @@ function renderHeroPinnedArticles() {
   if (rightCol) rightCol.classList.add('has-pinned-articles');
   if (heroContainer) heroContainer.classList.add('has-pinned-articles');
 
-  listEl.innerHTML = pinned.map(item => {
+  const isMulti = pinned.length > 1;
+  // Tambahkan kloningan slide pertama di akhir agar geser otomatis selalu maju halus tanpa lompat balik
+  const renderList = isMulti ? [...pinned, pinned[0]] : pinned;
+
+  listEl.innerHTML = renderList.map(item => {
     const cleanExcerpt = String(item.snippet || item.content || '').replace(/\*\*/g, '').replace(/\*/g, '').replace(/\s+/g, ' ').trim();
     const shortExcerpt = cleanExcerpt.length > 78 ? cleanExcerpt.slice(0, 75).trim() + '...' : cleanExcerpt;
     return `
@@ -2262,7 +2318,6 @@ function renderHeroPinnedArticles() {
     `;
   }).join('');
 
-  const isMulti = pinned.length > 1;
   if (prevBtn) prevBtn.style.display = isMulti ? 'inline-flex' : 'none';
   if (nextBtn) nextBtn.style.display = isMulti ? 'inline-flex' : 'none';
 
@@ -2302,7 +2357,7 @@ function renderHeroPinnedArticles() {
   }
 
   heroPinnedSlideIndex = 0;
-  goToHeroPinnedSlide(0);
+  goToHeroPinnedSlide(0, { instant: true });
   if (isMulti) {
     startHeroPinnedAutoSlide();
   } else {

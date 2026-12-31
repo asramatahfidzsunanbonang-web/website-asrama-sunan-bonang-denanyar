@@ -1267,11 +1267,11 @@
               <div class="form-row">
                 <div class="form-col form-group" style="flex:3;">
                   <label class="form-label">Alamat Lengkap Calon Santri Sesuai KK (Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
-                  <textarea id="psbAlamat" name="psb_domisili_santri" autocomplete="off" autocorrect="off" spellcheck="false" class="form-control" rows="2" placeholder="Nama Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
+                  <textarea id="psbAlamat" name="psb_domisili_santri_x" autocomplete="chrome-off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" rows="2" placeholder="Nama Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
                 </div>
                 <div class="form-col form-group" style="flex:1;">
                   <label class="form-label">Kode Pos <span style="color:red;">*</span></label>
-                  <input type="text" id="psbKodePos" name="psb_kodepos_santri" autocomplete="off" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
+                  <input type="text" id="psbKodePos" name="psb_kodepos_santri_x" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
                 </div>
               </div>
             </div>
@@ -1292,7 +1292,7 @@
                 </div>
                 <div class="form-col form-group">
                   <label class="form-label">Alamat Sekolah Asal <span style="color:red;">*</span></label>
-                  <input type="text" id="psbAlamatSekolahAsal" class="form-control" placeholder="Desa/Kecamatan/Kota sekolah asal..." required>
+                  <input type="text" id="psbAlamatSekolahAsal" name="psb_asal_lokasi_x" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" placeholder="Desa/Kecamatan/Kota sekolah asal..." required>
                   <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
                     ℹ️ Alamat lengkap sekolah/madrasah asal (sesuai Google Form PSB).
                   </small>

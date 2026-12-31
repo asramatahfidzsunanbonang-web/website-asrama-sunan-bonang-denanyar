@@ -10262,8 +10262,244 @@ function getRoleTitleName(role) {
   return role;
 }
 
+// ================= MANAJEMEN AKUN PRIBADI ASATIDZ (KODE NAMA + PIN 6 DIGIT FIREBASE AUTH) =================
+let lastCreatedUstadzWaMsg = '';
+
+function generateSecure6DigitPin() {
+  const weakSet = new Set(['000000', '111111', '222222', '333333', '444444', '555555', '666666', '777777', '888888', '999999', '123456', '654321', '123123', '112233', '121212']);
+  for (let tries = 0; tries < 25; tries++) {
+    let pin = '';
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const buf = new Uint32Array(6);
+      crypto.getRandomValues(buf);
+      for (let i = 0; i < 6; i++) pin += String(buf[i] % 10);
+    } else {
+      pin = String(Math.floor(100000 + Math.random() * 900000));
+    }
+    if (!weakSet.has(pin) && new Set(pin.split('')).size >= 4) return pin;
+  }
+  return '482915';
+}
+
+function isWeakUstadzPin(pin) {
+  const p = String(pin || '').trim();
+  if (p.length < 6) return true;
+  if (/^(\d)\1+$/.test(p)) return true;
+  const bad = ['123456', '654321', '123123', '112233', '012345', '543210', '121212', '000000'];
+  return bad.includes(p);
+}
+
+function suggestKodeFromUstadzName(raw) {
+  let clean = String(raw || '')
+    .replace(/^Kelas\s+[A-E][0-9]*\s*[-–:]?\s*/i, '')
+    .replace(/^\(|\)$/g, '')
+    .replace(/\b(Ust\.?|Ustadz|Ustadzah|Ustdz\.?|Ning|Agus|KH\.?|H\.?|Hj\.?|Al-?Hafidz|Lc\.?|M\.?Ag\.?|S\.?Pd\.?I?\.?)\b/gi, '')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim();
+  const parts = clean.split(/\s+/).filter(w => w.length >= 2);
+  let base = (parts[0] || 'ustadz').toLowerCase().slice(0, 12);
+  if (base.length < 3 && parts[1]) base = (base + parts[1].toLowerCase()).slice(0, 12);
+  return base.replace(/[^a-z0-9]/g, '') || 'ustadz';
+}
+
+function acakPinAmanUstadz() {
+  const el = document.getElementById('inputAkunUstadzPin');
+  if (el) el.value = generateSecure6DigitPin();
+}
+window.acakPinAmanUstadz = acakPinAmanUstadz;
+
+function salinLinkAplikasiUstadz() {
+  const url = window.location.origin + '/panel-ustadz';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('Link aplikasi Panel Ustadz berhasil disalin: ' + url, 'success')).catch(() => prompt('Salin link Panel Ustadz:', url));
+  } else {
+    prompt('Salin link Panel Ustadz:', url);
+  }
+}
+window.salinLinkAplikasiUstadz = salinLinkAplikasiUstadz;
+
+function salinPesanWaUstadzTerakhir() {
+  if (!lastCreatedUstadzWaMsg) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastCreatedUstadzWaMsg).then(() => showToast('Pesan info login WA berhasil disalin! Tinggal paste ke WhatsApp beliau.', 'success')).catch(() => prompt('Salin pesan WA:', lastCreatedUstadzWaMsg));
+  } else {
+    prompt('Salin pesan WA:', lastCreatedUstadzWaMsg);
+  }
+}
+window.salinPesanWaUstadzTerakhir = salinPesanWaUstadzTerakhir;
+
+function populateSelectAkunUstadzHalaqah() {
+  const sel = document.getElementById('selectAkunUstadzHalaqah');
+  if (!sel) return;
+  const groups = [
+    { label: 'Binnadzor Putra', list: AppState.settings.daftarKelasBinnadzor || [] },
+    { label: 'Tahfidz Putra', list: AppState.settings.daftarHalaqahTahfidz || [] },
+    { label: 'Pasca Tahfidz Putra', list: AppState.settings.daftarHalaqahPascaTahfidz || [] },
+    { label: 'Binnadzor Putri', list: AppState.settings.daftarKelasBinnadzorPutri || [] },
+    { label: 'Tahfidz Putri', list: AppState.settings.daftarHalaqahTahfidzPutri || [] },
+    { label: 'Pasca Tahfidz Putri', list: AppState.settings.daftarHalaqahPascaTahfidzPutri || [] }
+  ];
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">-- Pilih Halaqah / Kelas --</option>' + groups.map(g => {
+    if (!Array.isArray(g.list) || g.list.length === 0) return '';
+    return `<optgroup label="${escapeHtml(g.label)}">${g.list.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('')}</optgroup>`;
+  }).join('');
+  if (prev) sel.value = prev;
+}
+
+function onSelectAkunUstadzHalaqah() {
+  const h = document.getElementById('selectAkunUstadzHalaqah')?.value || '';
+  if (!h) return;
+  const namaEl = document.getElementById('inputAkunUstadzNama');
+  const kodeEl = document.getElementById('inputAkunUstadzKode');
+  const pinEl = document.getElementById('inputAkunUstadzPin');
+  // Ekstrak nama dari format "Kelas A - Ust. Nama" atau langsung nama halaqah
+  const cleanName = h.includes(' - ') ? h.split(' - ').slice(1).join(' - ').trim() : h.trim();
+  if (namaEl) namaEl.value = cleanName;
+  if (kodeEl) kodeEl.value = suggestKodeFromUstadzName(cleanName);
+  if (pinEl && !pinEl.value) pinEl.value = generateSecure6DigitPin();
+}
+window.onSelectAkunUstadzHalaqah = onSelectAkunUstadzHalaqah;
+
+function renderAkunUstadzTable() {
+  populateSelectAkunUstadzHalaqah();
+  const tbody = document.getElementById('tableAkunUstadzBody');
+  if (!tbody) return;
+  const list = Array.isArray(AppState.settings.ustadzAccounts) ? AppState.settings.ustadzAccounts : [];
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">Belum ada akun pribadi ustadz. Pilih Halaqah di atas lalu klik <strong>+ Aktifkan Akun Ustadz</strong>.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(acc => `
+    <tr>
+      <td><strong>${escapeHtml(acc.name || '-')}</strong></td>
+      <td style="font-size:12px; color:#334155;">${escapeHtml(acc.halaqah || '-')}</td>
+      <td><code style="background:#edf5f0; color:#0a3629; padding:2px 8px; border-radius:6px; font-weight:700;">${escapeHtml(acc.username || '-')}</code></td>
+      <td>
+        ${acc.active !== false
+          ? `<span class="badge" style="background:#dcfce7; color:#166534; font-weight:700;">Aktif</span>`
+          : `<span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">Nonaktif</span>`}
+      </td>
+      <td style="text-align:center;">
+        <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="gantiPinPribadiUstadzAdmin('${escapeHtml(acc.username)}')" style="font-size:11px; padding:4px 8px;">Ganti PIN</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAktifAkunUstadzAdmin('${escapeHtml(acc.id)}')" style="font-size:11px; padding:4px 8px;">${acc.active !== false ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="hapusAkunUstadzAdmin('${escapeHtml(acc.id)}')" style="font-size:11px; padding:4px 8px; color:#dc2626; border-color:#fca5a5;">Hapus</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function handleTambahAkunUstadzAdmin() {
+  const halaqah = (document.getElementById('selectAkunUstadzHalaqah')?.value || '').trim();
+  const name = (document.getElementById('inputAkunUstadzNama')?.value || '').trim();
+  const username = (document.getElementById('inputAkunUstadzKode')?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  const pin = (document.getElementById('inputAkunUstadzPin')?.value || '').trim();
+  const btn = document.getElementById('btnTambahAkunUstadz');
+
+  if (!halaqah) { showToast('Pilih Halaqah / Kelas Ustadz terlebih dahulu.', 'error'); return; }
+  if (!name) { showToast('Nama Ustadz wajib diisi.', 'error'); return; }
+  if (!username || username.length < 3) { showToast('Kode Login minimal 3 karakter (huruf/angka tanpa spasi).', 'error'); return; }
+  if (isWeakUstadzPin(pin)) { showToast('PIN terlalu lemah! Gunakan 6 digit acak (klik tombol Acak).', 'error'); return; }
+  if (typeof updatePersonalUstadzPinInFirebase !== 'function') { showToast('Layanan Firebase Auth belum siap.', 'error'); return; }
+
+  const list = Array.isArray(AppState.settings.ustadzAccounts) ? AppState.settings.ustadzAccounts : [];
+  if (list.some(a => a && a.username === username)) {
+    showToast(`Kode login "${username}" sudah dipakai ustadz lain. Gunakan kode lain.`, 'error');
+    return;
+  }
+
+  const prevTxt = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Mendaftarkan ke Google...'; }
+  try {
+    const res = await updatePersonalUstadzPinInFirebase(username, '', pin);
+    if (!res.ok) {
+      showToast(res.message || 'Gagal mendaftarkan akun ustadz.', 'error');
+      return;
+    }
+    const newEntry = {
+      id: 'USTACC-' + Date.now(),
+      username,
+      name,
+      halaqah,
+      email: res.email || (username + '@ustadz.sunanbonang.pondok.id'),
+      active: true,
+      createdAt: new Date().toISOString()
+    };
+    list.push(newEntry);
+    AppState.settings.ustadzAccounts = list;
+    saveToStorage();
+    renderAkunUstadzTable();
+
+    const appUrl = window.location.origin + '/panel-ustadz';
+    lastCreatedUstadzWaMsg = `Assalamu'alaikum ${name}.\n\nBerikut akses Aplikasi Panel Ustadz Asrama Tahfidz Sunan Bonang:\n• Link Aplikasi: ${appUrl}\n• Kode Login: ${username}\n• PIN Pribadi: ${pin}\n\nTips: Setelah dibuka di HP, klik tombol "Install Aplikasi ke Layar HP" agar muncul ikon di layar utama HP tanpa perlu buka browser lagi. Mohon jaga kerahasiaan PIN pribadi.`;
+    const infoBox = document.getElementById('boxInfoWaUstadzBaru');
+    const infoText = document.getElementById('textInfoWaUstadzBaru');
+    if (infoText) {
+      infoText.innerHTML = `<strong>Akun ${escapeHtml(name)} aktif!</strong> Kode: <code>${escapeHtml(username)}</code> • PIN: <code>${escapeHtml(pin)}</code> (PIN hanya ditampilkan sekali ini, segera salin &amp; kirim via WA).`;
+    }
+    if (infoBox) infoBox.style.display = 'block';
+
+    const kodeEl = document.getElementById('inputAkunUstadzKode');
+    const pinEl = document.getElementById('inputAkunUstadzPin');
+    const namaEl = document.getElementById('inputAkunUstadzNama');
+    const selEl = document.getElementById('selectAkunUstadzHalaqah');
+    if (kodeEl) kodeEl.value = '';
+    if (pinEl) pinEl.value = '';
+    if (namaEl) namaEl.value = '';
+    if (selEl) selEl.value = '';
+    showToast(`Akun pribadi ${name} (${username}) berhasil diaktifkan di Google Firebase!`, 'success');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = prevTxt || '+ Aktifkan Akun Ustadz'; }
+  }
+}
+window.handleTambahAkunUstadzAdmin = handleTambahAkunUstadzAdmin;
+
+async function gantiPinPribadiUstadzAdmin(username) {
+  const oldPin = prompt(`Masukkan PIN LAMA untuk kode "${username}":`);
+  if (oldPin === null) return;
+  const newPin = prompt(`Masukkan PIN BARU (6 digit acak) untuk kode "${username}":`, generateSecure6DigitPin());
+  if (newPin === null) return;
+  if (isWeakUstadzPin(newPin)) {
+    showToast('PIN baru terlalu lemah! Minimal 6 digit acak (bukan angka kembar/berurutan).', 'error');
+    return;
+  }
+  const res = await updatePersonalUstadzPinInFirebase(username, oldPin, newPin);
+  if (!res.ok) {
+    showToast(res.message || 'Gagal mengganti PIN ustadz.', 'error');
+    return;
+  }
+  showToast(`PIN pribadi "${username}" berhasil diperbarui di Firebase! PIN baru: ${newPin}`, 'success');
+}
+window.gantiPinPribadiUstadzAdmin = gantiPinPribadiUstadzAdmin;
+
+function toggleAktifAkunUstadzAdmin(id) {
+  const list = Array.isArray(AppState.settings.ustadzAccounts) ? AppState.settings.ustadzAccounts : [];
+  const item = list.find(a => a && a.id === id);
+  if (!item) return;
+  item.active = (item.active === false) ? true : false;
+  saveToStorage();
+  renderAkunUstadzTable();
+  showToast(`Akun ${item.name} sekarang ${item.active ? 'AKTIF' : 'DINONAKTIFKAN'}.`, 'info');
+}
+window.toggleAktifAkunUstadzAdmin = toggleAktifAkunUstadzAdmin;
+
+function hapusAkunUstadzAdmin(id) {
+  const list = Array.isArray(AppState.settings.ustadzAccounts) ? AppState.settings.ustadzAccounts : [];
+  const item = list.find(a => a && a.id === id);
+  if (!item) return;
+  if (!confirm(`Hapus akses login Panel Ustadz untuk ${item.name} (${item.username})?`)) return;
+  AppState.settings.ustadzAccounts = list.filter(a => a && a.id !== id);
+  saveToStorage();
+  renderAkunUstadzTable();
+  showToast(`Akses login ${item.name} dihapus dari daftar.`, 'info');
+}
+window.hapusAkunUstadzAdmin = hapusAkunUstadzAdmin;
+
 // ================= MANAJEMEN AKUN PENGURUS (EMAIL WHITELIST) =================
 function renderPengurusAccountsTable() {
+  renderAkunUstadzTable();
   const tbody = document.getElementById('tablePengurusBody');
   if (!tbody) return;
   tbody.innerHTML = '';

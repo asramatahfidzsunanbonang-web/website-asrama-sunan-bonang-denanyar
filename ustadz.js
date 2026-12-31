@@ -377,9 +377,250 @@ function updateUstadzSetoranTasmiPutriBanner() {
 }
 window.updateUstadzSetoranTasmiPutriBanner = updateUstadzSetoranTasmiPutriBanner;
 
-// ================= FIREBASE AUTH PROTECTION (PIN ASATIDZ) =================
-// Email internal khusus akun PIN bersama Asatidz (PIN diverifikasi langsung di server Firebase Auth, bukan di kode)
+// ================= PWA INSTALL & SERVICE WORKER (PANEL USTADZ) =================
+let deferredUstadzPwaPrompt = null;
+
+function isRunningStandalonePwa() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function updatePwaInstallButtonsVisibility() {
+  const standalone = isRunningStandalonePwa();
+  ['btnInstallPwaTopbar', 'btnInstallPwaPersonal', 'btnInstallPwaLogin'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (standalone) {
+      el.style.display = 'none';
+    } else if (id === 'btnInstallPwaLogin') {
+      el.style.display = 'block';
+    } else {
+      el.style.display = 'inline-flex';
+    }
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredUstadzPwaPrompt = e;
+    updatePwaInstallButtonsVisibility();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredUstadzPwaPrompt = null;
+    updatePwaInstallButtonsVisibility();
+    if (typeof showToast === 'function') showToast('Aplikasi Panel Ustadz berhasil terpasang di layar utama HP!', 'success');
+  });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw-ustadz.js').catch(() => {});
+      updatePwaInstallButtonsVisibility();
+    });
+  }
+}
+
+async function triggerInstallPwaUstadz() {
+  if (deferredUstadzPwaPrompt) {
+    try {
+      deferredUstadzPwaPrompt.prompt();
+      const choice = await deferredUstadzPwaPrompt.userChoice;
+      deferredUstadzPwaPrompt = null;
+      if (choice && choice.outcome === 'accepted') {
+        updatePwaInstallButtonsVisibility();
+        return;
+      }
+    } catch (e) {}
+  }
+  const guide = document.getElementById('modalPwaInstallGuide');
+  if (guide) {
+    guide.style.display = 'flex';
+    guide.classList.add('active');
+  }
+}
+
+function closePwaInstallGuide() {
+  const guide = document.getElementById('modalPwaInstallGuide');
+  if (guide) {
+    guide.style.display = 'none';
+    guide.classList.remove('active');
+  }
+}
+window.triggerInstallPwaUstadz = triggerInstallPwaUstadz;
+window.closePwaInstallGuide = closePwaInstallGuide;
+
+// ================= FIREBASE AUTH PROTECTION (KODE NAMA + PIN 6 DIGIT & BADAL MODE) =================
 const USTADZ_SHARED_AUTH_EMAIL = 'asatidz@sunanbonang.pondok.id';
+const USTADZ_PERSONAL_DOMAIN = '@ustadz.sunanbonang.pondok.id';
+const USTADZ_LOCKOUT_KEY = 'sitahfidz_ustadz_lockout_state';
+let ustadzLoginSharedMode = false;
+
+function getUstadzLockoutState() {
+  try {
+    const raw = localStorage.getItem(USTADZ_LOCKOUT_KEY);
+    return raw ? JSON.parse(raw) : { fails: 0, lockedUntil: 0 };
+  } catch (e) {
+    return { fails: 0, lockedUntil: 0 };
+  }
+}
+
+function saveUstadzLockoutState(st) {
+  try { localStorage.setItem(USTADZ_LOCKOUT_KEY, JSON.stringify(st)); } catch (e) {}
+}
+
+function toggleUstadzLoginMode() {
+  ustadzLoginSharedMode = !ustadzLoginSharedMode;
+  const userGroup = document.getElementById('ustadzUsernameGroup');
+  const sub = document.getElementById('ustadzLoginSubtitle');
+  const btnToggle = document.getElementById('btnToggleSharedPinMode');
+  const userInput = document.getElementById('inputUstadzUsername');
+  if (ustadzLoginSharedMode) {
+    if (userGroup) userGroup.style.display = 'none';
+    if (userInput) userInput.required = false;
+    if (sub) sub.innerHTML = 'Mode cadangan: masukkan <strong>PIN Bersama Asatidz</strong> dari Admin Pondok.';
+    if (btnToggle) btnToggle.textContent = '← Masuk pakai Kode Nama & PIN Pribadi';
+  } else {
+    if (userGroup) userGroup.style.display = 'block';
+    if (userInput) userInput.required = true;
+    if (sub) sub.innerHTML = 'Masukkan <strong>Kode Nama</strong> dan <strong>PIN Pribadi (6 Digit)</strong> yang diberikan oleh Admin Pondok.';
+    if (btnToggle) btnToggle.textContent = 'Masuk dengan PIN Bersama';
+  }
+}
+window.toggleUstadzLoginMode = toggleUstadzLoginMode;
+
+function resolvePersonalUstadzProfile(fbUser) {
+  if (!fbUser || !fbUser.email) return null;
+  const email = String(fbUser.email).trim().toLowerCase();
+  if (!email.endsWith(USTADZ_PERSONAL_DOMAIN)) return null;
+  const username = email.slice(0, email.length - USTADZ_PERSONAL_DOMAIN.length);
+  const accounts = Array.isArray(UstadzState.settings.ustadzAccounts) ? UstadzState.settings.ustadzAccounts : [];
+  const found = accounts.find(a => a && String(a.username || '').trim().toLowerCase() === username);
+  if (found) return found;
+  return { username, name: username, halaqah: '', active: true, _pendingLookup: true };
+}
+
+function isInBadalMode() {
+  const me = UstadzState.loggedInUstadz;
+  if (!me || !me.halaqah) return false;
+  if (!UstadzState.selectedUstadz) return false;
+  return !isSameHalaqah(UstadzState.selectedUstadz, me.halaqah);
+}
+
+function getEffectivePenyimakLabel(santriObj = null) {
+  const me = UstadzState.loggedInUstadz;
+  if (me && me.name) {
+    const isSantriLain = santriObj && santriObj.halaqah && me.halaqah
+      ? !isSameHalaqah(santriObj.halaqah, me.halaqah)
+      : isInBadalMode();
+    return isSantriLain ? `${me.name} (Badal)` : me.name;
+  }
+  return UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || 'Ustadz Pembimbing';
+}
+
+function populateBadalHalaqahSelect() {
+  const sel = document.getElementById('selectBadalHalaqah');
+  if (!sel) return;
+  const meHalaqah = UstadzState.loggedInUstadz?.halaqah || '';
+  const all = getDaftarUstadzHalaqah('');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">-- Pilih Halaqah / Kelas Guru Lain --</option>' + all
+    .filter(item => !meHalaqah || !isSameHalaqah(item.name, meHalaqah))
+    .map(item => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)} (${item.count} santri)</option>`)
+    .join('');
+  if (prev) sel.value = prev;
+}
+
+function updateUstadzPersonalBarUI() {
+  const bar = document.getElementById('ustadzPersonalBar');
+  if (!bar) return;
+  const me = UstadzState.loggedInUstadz;
+  if (!me || !me.halaqah) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'block';
+  const nameEl = document.getElementById('ustadzPersonalNameDisplay');
+  const badgeEl = document.getElementById('ustadzPersonalModeBadge');
+  const badalBanner = document.getElementById('ustadzBadalActiveBanner');
+  const badalText = document.getElementById('ustadzBadalActiveText');
+  const btnSaya = document.getElementById('btnModeSantriSaya');
+  const btnBadal = document.getElementById('btnModeBadalGuru');
+  const badalNow = isInBadalMode();
+
+  if (nameEl) nameEl.textContent = me.name || me.halaqah;
+  if (badgeEl) {
+    badgeEl.textContent = badalNow ? 'Mode Badal Aktif' : 'Halaqah Saya';
+    badgeEl.style.background = badalNow ? '#fef08a' : 'rgba(255,255,255,0.16)';
+    badgeEl.style.color = badalNow ? '#78350f' : '#ffffff';
+  }
+  if (btnSaya) {
+    btnSaya.style.background = badalNow ? 'rgba(255,255,255,0.16)' : '#ffffff';
+    btnSaya.style.color = badalNow ? '#ffffff' : '#0a3629';
+  }
+  if (btnBadal) {
+    btnBadal.style.background = badalNow ? '#fef08a' : 'rgba(254,240,138,0.18)';
+    btnBadal.style.color = badalNow ? '#78350f' : '#fef08a';
+  }
+  if (badalBanner) {
+    badalBanner.style.display = badalNow ? 'flex' : 'none';
+    if (badalNow && badalText) {
+      badalText.textContent = `Mode Badal: Membuka "${UstadzState.selectedUstadz}" • Disimak oleh ${me.name} (Badal)`;
+    }
+  }
+  populateBadalHalaqahSelect();
+  updatePwaInstallButtonsVisibility();
+}
+
+function toggleBadalPickerBar(forceState) {
+  const picker = document.getElementById('ustadzBadalPickerBar');
+  if (!picker) return;
+  const next = typeof forceState === 'boolean' ? forceState : (picker.style.display === 'none' || !picker.style.display);
+  picker.style.display = next ? 'block' : 'none';
+  if (next) populateBadalHalaqahSelect();
+}
+
+function pilihHalaqahBadal(halaqahName) {
+  if (!halaqahName) return;
+  toggleBadalPickerBar(false);
+  pilihMyUstadz(halaqahName);
+  updateUstadzPersonalBarUI();
+  showToast(`Mode Badal aktif untuk "${halaqahName}". Absen & setoran tercatat atas nama Anda.`, 'info');
+}
+
+function kembaliKeHalaqahSaya() {
+  const me = UstadzState.loggedInUstadz;
+  toggleBadalPickerBar(false);
+  if (me && me.halaqah) {
+    pilihMyUstadz(me.halaqah);
+    updateUstadzPersonalBarUI();
+  }
+}
+window.toggleBadalPickerBar = toggleBadalPickerBar;
+window.pilihHalaqahBadal = pilihHalaqahBadal;
+window.kembaliKeHalaqahSaya = kembaliKeHalaqahSaya;
+
+function applyLoggedInPersonalUstadzMode() {
+  const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
+  const profile = resolvePersonalUstadzProfile(fbUser);
+  if (!profile) {
+    UstadzState.loggedInUstadz = null;
+    UstadzState._personalAutoSelectedFor = '';
+    updateUstadzPersonalBarUI();
+    return;
+  }
+  if (profile.active === false) {
+    UstadzState.loggedInUstadz = null;
+    UstadzState._personalAutoSelectedFor = '';
+    showToast('Akun login ustadz Anda sedang dinonaktifkan oleh Admin Pondok.', 'error');
+    if (typeof signOutFirebaseAuth === 'function') signOutFirebaseAuth().catch(() => {});
+    return;
+  }
+  UstadzState.loggedInUstadz = profile;
+  if (profile.halaqah && (UstadzState._personalAutoSelectedFor !== profile.username || !UstadzState.selectedUstadz)) {
+    UstadzState._personalAutoSelectedFor = profile.username;
+    pilihMyUstadz(profile.halaqah);
+  }
+  updateUstadzPersonalBarUI();
+  syncUstadzWorkspaceVisibility();
+}
 
 function checkUstadzPinProtection() {
   const isProtected = UstadzState.settings.isPinProtected !== false;
@@ -396,6 +637,8 @@ function checkUstadzPinProtection() {
       overlay.classList.remove('active');
     }
   }
+  updatePwaInstallButtonsVisibility();
+  if (isUnlocked) applyLoggedInPersonalUstadzMode();
 }
 
 window.onFirebaseAuthUserChanged = function(fbUser) {
@@ -403,39 +646,67 @@ window.onFirebaseAuthUserChanged = function(fbUser) {
     sessionStorage.setItem('sitahfidz_ustadz_unlocked', 'true');
   } else {
     sessionStorage.removeItem('sitahfidz_ustadz_unlocked');
+    UstadzState.loggedInUstadz = null;
   }
   checkUstadzPinProtection();
 };
 
 async function handleVerifyUstadzPin(e) {
   e.preventDefault();
+  const userEl = document.getElementById('inputUstadzUsername');
   const passEl = document.getElementById('inputUstadzPin');
   const rememberEl = document.getElementById('ustadzRememberDevice');
+  const rawUser = userEl ? userEl.value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') : '';
   const inputPin = passEl ? passEl.value.trim() : '';
   const shouldRemember = rememberEl ? rememberEl.checked : true;
   const errorMsg = document.getElementById('pinErrorMsg');
   if (errorMsg) errorMsg.style.display = 'none';
 
-  if (!inputPin || inputPin.length < 6) {
+  // Proteksi anti-iseng: kunci 15 menit setelah 5x percobaan salah
+  const lockSt = getUstadzLockoutState();
+  if (lockSt.lockedUntil && Date.now() < lockSt.lockedUntil) {
+    const minsLeft = Math.max(1, Math.ceil((lockSt.lockedUntil - Date.now()) / 60000));
     if (errorMsg) {
       errorMsg.style.display = 'block';
-      errorMsg.textContent = '⚠️ PIN Asatidz minimal 6 karakter.';
+      errorMsg.textContent = `Terlalu banyak percobaan salah. Coba lagi dalam ${minsLeft} menit.`;
     }
     return;
   }
 
-  const submitBtn = document.querySelector('#pinLockOverlay button[type="submit"]');
+  if (!ustadzLoginSharedMode && (!rawUser || rawUser.length < 3)) {
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.textContent = 'Masukkan Kode Nama Ustadz terlebih dahulu (misal: misbah).';
+    }
+    if (userEl) userEl.focus();
+    return;
+  }
+
+  if (!inputPin || inputPin.length < 6) {
+    if (errorMsg) {
+      errorMsg.style.display = 'block';
+      errorMsg.textContent = 'PIN minimal 6 digit/karakter.';
+    }
+    return;
+  }
+
+  const targetEmail = ustadzLoginSharedMode
+    ? USTADZ_SHARED_AUTH_EMAIL
+    : (rawUser + USTADZ_PERSONAL_DOMAIN);
+
+  const submitBtn = document.getElementById('btnSubmitUstadzLogin') || document.querySelector('#pinLockOverlay button[type="submit"]');
   const oldText = submitBtn ? submitBtn.innerHTML : '';
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '⏳ Memverifikasi PIN...';
+    submitBtn.innerHTML = 'Memverifikasi ke Server...';
   }
 
   try {
     if (typeof signInFirebaseEmail !== 'function') {
       throw { code: 'auth/unavailable', message: 'Layanan Firebase Authentication belum termuat.' };
     }
-    await signInFirebaseEmail(USTADZ_SHARED_AUTH_EMAIL, inputPin, shouldRemember);
+    await signInFirebaseEmail(targetEmail, inputPin, shouldRemember);
+    saveUstadzLockoutState({ fails: 0, lockedUntil: 0 });
     sessionStorage.setItem('sitahfidz_ustadz_unlocked', 'true');
     const overlay = document.getElementById('pinLockOverlay');
     if (overlay) {
@@ -443,19 +714,29 @@ async function handleVerifyUstadzPin(e) {
       overlay.classList.remove('active');
     }
     if (passEl) passEl.value = '';
-    showToast("Akses Panel Ustadz Terbuka! Selamat Mengajar.", "success");
+    applyLoggedInPersonalUstadzMode();
+    const greet = UstadzState.loggedInUstadz?.name ? `Ahlan wa Sahlan, ${UstadzState.loggedInUstadz.name}!` : 'Akses Panel Ustadz Terbuka! Selamat Mengajar.';
+    showToast(greet, "success");
   } catch (err) {
-    let msg = 'PIN Asatidz salah! Silakan tanyakan PIN ke Bagian Administrasi.';
-    if (err && err.code === 'auth/too-many-requests') {
-      msg = 'Terlalu banyak percobaan PIN salah. Silakan tunggu beberapa menit lalu coba lagi.';
-    } else if (err && err.code === 'auth/operation-not-allowed') {
-      msg = 'Login Email/Password belum diaktifkan di Firebase Console.';
+    const cur = getUstadzLockoutState();
+    const nextFails = (cur.fails || 0) + 1;
+    let lockedUntil = 0;
+    if (nextFails >= 5) {
+      lockedUntil = Date.now() + 15 * 60 * 1000;
+    }
+    saveUstadzLockoutState({ fails: nextFails >= 5 ? 0 : nextFails, lockedUntil });
+
+    let msg = ustadzLoginSharedMode
+      ? 'PIN Bersama salah! Hubungi Admin Pondok.'
+      : `Kode Nama atau PIN salah! (Sisa percobaan: ${Math.max(0, 5 - nextFails)})`;
+    if (nextFails >= 5 || (err && err.code === 'auth/too-many-requests')) {
+      msg = 'Terlalu banyak percobaan salah. Login dikunci 15 menit demi keamanan.';
     } else if (err && err.code === 'auth/network-request-failed') {
       msg = 'Koneksi internet terputus. Periksa jaringan lalu coba lagi.';
     }
     if (errorMsg) {
       errorMsg.style.display = 'block';
-      errorMsg.textContent = '⚠️ ' + msg;
+      errorMsg.textContent = msg;
     }
     if (passEl) {
       passEl.value = '';
@@ -623,6 +904,9 @@ function switchUstadzTab(tabId) {
 }
 
 function renderUstadzAll() {
+  if (typeof applyLoggedInPersonalUstadzMode === 'function') {
+    applyLoggedInPersonalUstadzMode();
+  }
   renderAbsensiUstadzChips();
   renderPresensiTable();
   renderSetoranUstadzChips();
@@ -889,14 +1173,32 @@ function syncUstadzWorkspaceVisibility() {
   const workspaceEl = document.getElementById('ustadzSantriWorkspace');
   const riwayatEl = document.getElementById('ustadzRiwayatPage');
   const btnReset = document.getElementById('btnResetPilihanUstadz');
+  const btnBack = document.getElementById('btnBackToPilihUstadz');
+  const mePersonal = UstadzState.loggedInUstadz;
+  const isPersonalLocked = Boolean(mePersonal && mePersonal.halaqah);
 
   document.body.classList.toggle('ustadz-subpage', hasSelected);
 
-  if (selectorEl) selectorEl.style.display = hasSelected ? 'none' : 'block';
-  if (promptEl) promptEl.style.display = hasSelected ? 'none' : 'block';
+  if (selectorEl) selectorEl.style.display = (hasSelected || isPersonalLocked) ? 'none' : 'block';
+  if (promptEl) promptEl.style.display = (hasSelected || isPersonalLocked) ? 'none' : 'block';
   if (workspaceEl) workspaceEl.style.display = (hasSelected && !isRiwayat) ? 'block' : 'none';
   if (riwayatEl) riwayatEl.style.display = isRiwayat ? 'block' : 'none';
-  if (btnReset) btnReset.style.display = hasSelected ? 'inline-flex' : 'none';
+  if (btnReset) btnReset.style.display = (hasSelected && !isPersonalLocked) ? 'inline-flex' : 'none';
+  if (btnBack) {
+    if (isPersonalLocked) {
+      if (isInBadalMode()) {
+        btnBack.style.display = 'inline-flex';
+        btnBack.innerHTML = '<span style="font-size:15px; line-height:1;">←</span><span>Santri Saya</span>';
+        btnBack.title = 'Kembali ke halaqah santri binaan Anda';
+      } else {
+        btnBack.style.display = 'none';
+      }
+    } else {
+      btnBack.style.display = 'inline-flex';
+      btnBack.innerHTML = '<span style="font-size:16px; line-height:1;">←</span><span>Kembali</span>';
+      btnBack.title = 'Kembali ke halaman Pilih Kelompok & Asatidz';
+    }
+  }
 
   if (hasSelected) {
     const titleEl = document.getElementById('ustadzActiveHeaderTitle');
@@ -947,6 +1249,11 @@ function tutupHalamanRiwayatSetoran() {
 window.tutupHalamanRiwayatSetoran = tutupHalamanRiwayatSetoran;
 
 function kembaliKePilihUstadz() {
+  const mePersonal = UstadzState.loggedInUstadz;
+  if (mePersonal && mePersonal.halaqah) {
+    kembaliKeHalaqahSaya();
+    return;
+  }
   if (window.history && window.history.state && window.history.state.ustadzView) {
     window.history.back();
   } else {
@@ -959,8 +1266,14 @@ window.addEventListener('popstate', (event) => {
   const st = event.state || {};
   const stateView = st.ustadzView || '';
   const statePage = st.page || (stateView ? 'santri' : 'select');
+  const mePersonal = UstadzState.loggedInUstadz;
   if (!stateView && UstadzState.selectedUstadz) {
-    pilihMyUstadz('', { fromPopState: true });
+    if (mePersonal && mePersonal.halaqah) {
+      pilihMyUstadz(mePersonal.halaqah, { fromPopState: true, targetPage: 'santri' });
+      updateUstadzPersonalBarUI();
+    } else {
+      pilihMyUstadz('', { fromPopState: true });
+    }
   } else if (stateView) {
     if (stateView !== UstadzState.selectedUstadz) {
       pilihMyUstadz(stateView, { fromPopState: true, targetPage: statePage });
@@ -1484,12 +1797,20 @@ function simpanSingleAbsensi(santriId) {
 
   const dKet = document.getElementById(`ketAbsen_${santriId}`);
   const mKet = document.getElementById(`mobileKetAbsen_${santriId}`);
-  const ketVal = (mKet && mKet.offsetParent !== null ? mKet.value : (dKet ? dKet.value : eff.keterangan)) || '';
+  let ketVal = ((mKet && mKet.offsetParent !== null ? mKet.value : (dKet ? dKet.value : eff.keterangan)) || '').trim();
+  const mePersonal = UstadzState.loggedInUstadz;
+  const badalAbs = Boolean(mePersonal && mePersonal.halaqah && santri.halaqah && !isSameHalaqah(santri.halaqah, mePersonal.halaqah));
+  if (badalAbs && !ketVal.toLowerCase().includes('badal')) {
+    ketVal = ketVal ? `${ketVal} [Badal: ${mePersonal.name}]` : `[Badal: ${mePersonal.name}]`;
+  }
+  const pencatatNama = getEffectivePenyimakLabel(santri);
 
   let record = UstadzState.absensi.find(a => a.tanggal === tanggal && a.sesi === sesi && a.santriId === santriId);
   if (record) {
     record.status = eff.status;
-    record.keterangan = ketVal.trim();
+    record.keterangan = ketVal;
+    record.dicatatOleh = pencatatNama;
+    if (badalAbs) { record.isBadal = true; record.badalBy = mePersonal.name; }
   } else {
     UstadzState.absensi.push({
       id: "ABS-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
@@ -1500,8 +1821,10 @@ function simpanSingleAbsensi(santriId) {
       program: santri.program,
       halaqah: santri.halaqah,
       status: eff.status,
-      keterangan: ketVal.trim(),
-      dicatatOleh: UstadzState.selectedUstadz || "Ustadz Pembimbing"
+      keterangan: ketVal,
+      dicatatOleh: pencatatNama,
+      isBadal: badalAbs,
+      badalBy: badalAbs ? mePersonal.name : ''
     });
   }
 
@@ -1666,10 +1989,20 @@ function simpanPresensiHarian() {
       delete ustadzAbsensiDraftMap[key];
       return;
     }
+    const mePersonal = UstadzState.loggedInUstadz;
+    const badalAbs = Boolean(mePersonal && mePersonal.halaqah && santri.halaqah && !isSameHalaqah(santri.halaqah, mePersonal.halaqah));
+    let ketFinal = (item.keterangan || '').trim();
+    if (badalAbs && !ketFinal.toLowerCase().includes('badal')) {
+      ketFinal = ketFinal ? `${ketFinal} [Badal: ${mePersonal.name}]` : `[Badal: ${mePersonal.name}]`;
+    }
+    const pencatatNama = getEffectivePenyimakLabel(santri);
+
     let record = UstadzState.absensi.find(a => a.tanggal === item.tanggal && a.sesi === item.sesi && a.santriId === item.santriId);
     if (record) {
       record.status = item.status;
-      record.keterangan = item.keterangan || '';
+      record.keterangan = ketFinal;
+      record.dicatatOleh = pencatatNama;
+      if (badalAbs) { record.isBadal = true; record.badalBy = mePersonal.name; }
     } else {
       UstadzState.absensi.push({
         id: "ABS-" + Date.now() + "-" + Math.floor(Math.random() * 10000),
@@ -1680,8 +2013,10 @@ function simpanPresensiHarian() {
         program: santri.program,
         halaqah: santri.halaqah,
         status: item.status,
-        keterangan: item.keterangan || "",
-        dicatatOleh: UstadzState.selectedUstadz || "Ustadz Pembimbing"
+        keterangan: ketFinal,
+        dicatatOleh: pencatatNama,
+        isBadal: badalAbs,
+        badalBy: badalAbs ? mePersonal.name : ''
       });
     }
     delete ustadzAbsensiDraftMap[key];
@@ -2236,7 +2571,8 @@ function selectSetoranSantri(santriId, preserveNotes = false) {
   }
 
   if (hiddenInput) hiddenInput.value = s.id;
-  const isBadal = Boolean(UstadzState.selectedUstadz && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
+  const myOwnHalaqah = (UstadzState.loggedInUstadz && UstadzState.loggedInUstadz.halaqah) || UstadzState.selectedUstadz || '';
+  const isBadal = Boolean(myOwnHalaqah && s.halaqah && !isSameHalaqah(s.halaqah, myOwnHalaqah));
   const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(s));
 
   if (info) {
@@ -2244,7 +2580,7 @@ function selectSetoranSantri(santriId, preserveNotes = false) {
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <strong style="font-size:13.5px; color:#065f46;">${escapeHtml(s.nama)}</strong>
         ${jkBadge}
-        ${isBadal ? '<span style="font-size:10.5px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fde68a; border-radius:999px; padding:1px 7px;">🔄 Santri Kelas Lain / Titipan</span>' : ''}
+        ${isBadal ? '<span style="font-size:10.5px; font-weight:700; color:#92400e; background:#fef3c7; border:1px solid #fde68a; border-radius:999px; padding:1px 7px;">🔄 Santri Kelas Lain / Badal</span>' : ''}
       </div>
       <div style="font-size:11.5px; color:#047857; margin-top:2px;">
         ${escapeHtml(s.program || '-')}${s.kelasSekolah ? ' • Kelas ' + escapeHtml(s.kelasSekolah) : ''} • Pembimbing: <strong>${escapeHtml(s.halaqah || 'Umum')}</strong>
@@ -2257,13 +2593,13 @@ function selectSetoranSantri(santriId, preserveNotes = false) {
   if (!preserveNotes) {
     const penyimakEl = document.getElementById('formSetoranPenyimak');
     const catatanEl = document.getElementById('formSetoranCatatan');
-    let defaultMusyrif = UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || s.halaqah || '';
+    const defaultMusyrif = getEffectivePenyimakLabel(s);
+    const badalActor = (UstadzState.loggedInUstadz && UstadzState.loggedInUstadz.name) || UstadzState.selectedUstadz || s.halaqah;
     if (isBadal) {
-      defaultMusyrif = UstadzState.selectedUstadz || s.halaqah;
-      if (catatanEl && (!catatanEl.value || catatanEl.value.startsWith('[Setoran Titipan / Badal]'))) {
-        catatanEl.value = `[Setoran Titipan / Badal] Ustadz pembimbing berhalangan, disimak oleh ${defaultMusyrif}`;
+      if (catatanEl && (!catatanEl.value || catatanEl.value.startsWith('[Setoran Titipan / Badal]') || catatanEl.value.startsWith('[Badal'))) {
+        catatanEl.value = `[Setoran Badal] Ustadz pembimbing berhalangan, disimak oleh ${badalActor}`;
       }
-    } else if (catatanEl && catatanEl.value.startsWith('[Setoran Titipan / Badal]')) {
+    } else if (catatanEl && (catatanEl.value.startsWith('[Setoran Titipan / Badal]') || catatanEl.value.startsWith('[Setoran Badal]'))) {
       catatanEl.value = '';
     }
     if (penyimakEl && defaultMusyrif) {
@@ -2340,8 +2676,12 @@ function openModalSetoran(preselectedSantriId = null, isKelasLain = false) {
   toggleModalSetoranJadwal(false);
   updateModalSetoranJadwalSummary();
 
-  // Default Musyrif / Penyimak to active Ustadz yang sedang menyimak saat ini
-  const defaultMusyrif = UstadzState.selectedUstadz || UstadzState.settings.kepalaTahfidz || '';
+  // Default Musyrif / Penyimak mengikuti akun ustadz yang login (otomatis tandai Badal jika kelas lain)
+  const preSantriObj = preselectedSantriId ? (UstadzState.santri || []).find(x => x.id === preselectedSantriId) : null;
+  let defaultMusyrif = getEffectivePenyimakLabel(preSantriObj);
+  if (isKelasLain && UstadzState.loggedInUstadz?.name && !defaultMusyrif.includes('(Badal)')) {
+    defaultMusyrif = `${UstadzState.loggedInUstadz.name} (Badal)`;
+  }
   document.getElementById('formSetoranPenyimak').value = defaultMusyrif;
 
   if (preselectedSantriId) {
@@ -2451,6 +2791,16 @@ function simpanSetoran(e) {
   const jenisSetoran = document.getElementById('formSetoranJenis').value;
   const isJilidMode = jenisSetoran === 'Bacaan Jilid (Kelas E)' || (document.getElementById('formSetoranJilidFields')?.style.display === 'block');
 
+  const meBadalCheck = UstadzState.loggedInUstadz;
+  const isBadalSetoran = Boolean(meBadalCheck && meBadalCheck.halaqah && santri.halaqah && !isSameHalaqah(santri.halaqah, meBadalCheck.halaqah));
+  let finalCatatanSetoran = document.getElementById('formSetoranCatatan').value.trim();
+  if (isBadalSetoran && !finalCatatanSetoran.toLowerCase().includes('badal')) {
+    finalCatatanSetoran = finalCatatanSetoran
+      ? `${finalCatatanSetoran} [Disimak Badal: ${meBadalCheck.name}]`
+      : `[Disimak Badal: ${meBadalCheck.name}]`;
+  }
+  const finalPenyimak = document.getElementById('formSetoranPenyimak').value.trim() || getEffectivePenyimakLabel(santri);
+
   let setoranData;
   let absKetLabel;
   if (isJilidMode) {
@@ -2473,10 +2823,12 @@ function simpanSetoran(e) {
       ayatAkhir: null,
       halaman: halamanJilid,
       nilai: document.getElementById('formSetoranNilai').value,
-      catatan: document.getElementById('formSetoranCatatan').value.trim(),
-      penyimak: document.getElementById('formSetoranPenyimak').value.trim() || UstadzState.selectedUstadz || "Ustadz Pembimbing"
+      catatan: finalCatatanSetoran,
+      penyimak: finalPenyimak,
+      isBadal: isBadalSetoran,
+      badalBy: isBadalSetoran ? meBadalCheck.name : ''
     };
-    absKetLabel = `Telah setor ${jilidVal} Hlm ${halamanJilid}`;
+    absKetLabel = `Telah setor ${jilidVal} Hlm ${halamanJilid}` + (isBadalSetoran ? ` [Badal: ${meBadalCheck.name}]` : '');
   } else {
     const juzVal = parseInt(document.getElementById('formSetoranJuz').value, 10);
     // Cek aturan Ujian Tasmi' Golongan Khusus Santri Putri (1 Juz & 5 Juz) saat menambah Ziyadah juz baru
@@ -2514,10 +2866,12 @@ function simpanSetoran(e) {
       ayatAkhir: parseInt(document.getElementById('formSetoranAyatAkhir').value, 10) || 1,
       halaman: parseInt(document.getElementById('formSetoranHalaman').value, 10) || 1,
       nilai: document.getElementById('formSetoranNilai').value,
-      catatan: document.getElementById('formSetoranCatatan').value.trim(),
-      penyimak: document.getElementById('formSetoranPenyimak').value.trim() || UstadzState.selectedUstadz || "Ustadz Pembimbing"
+      catatan: finalCatatanSetoran,
+      penyimak: finalPenyimak,
+      isBadal: isBadalSetoran,
+      badalBy: isBadalSetoran ? meBadalCheck.name : ''
     };
-    absKetLabel = `Telah setor QS. ${suratNama}`;
+    absKetLabel = `Telah setor QS. ${suratNama}` + (isBadalSetoran ? ` [Badal: ${meBadalCheck.name}]` : '');
   }
 
   if (id) {
@@ -2533,6 +2887,14 @@ function simpanSetoran(e) {
   let absRecord = UstadzState.absensi.find(a => a.tanggal === tgl && a.sesi === sesi && a.santriId === santri.id);
   if (absRecord) {
     absRecord.status = 'Hadir (Setor)';
+    absRecord.dicatatOleh = setoranData.penyimak;
+    if (isBadalSetoran) {
+      absRecord.isBadal = true;
+      absRecord.badalBy = meBadalCheck.name;
+      if (!String(absRecord.keterangan || '').toLowerCase().includes('badal')) {
+        absRecord.keterangan = absRecord.keterangan ? `${absRecord.keterangan} [Badal: ${meBadalCheck.name}]` : absKetLabel;
+      }
+    }
   } else {
     UstadzState.absensi.push({
       id: "ABS-" + Date.now() + "-" + Math.floor(Math.random() * 100),
@@ -2544,7 +2906,9 @@ function simpanSetoran(e) {
       halaqah: santri.halaqah,
       status: 'Hadir (Setor)',
       keterangan: absKetLabel,
-      dicatatOleh: setoranData.penyimak
+      dicatatOleh: setoranData.penyimak,
+      isBadal: isBadalSetoran,
+      badalBy: isBadalSetoran ? meBadalCheck.name : ''
     });
   }
 

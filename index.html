@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-mobnavfix">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-optiona">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -112,33 +112,11 @@
             <li><a href="#kontak" class="nav-link" onclick="navigateToView('kontak'); return false;">Kontak</a></li>
           </ul>
 
-          <!-- Dropdown Akses Gerbang Pengurus, Asatidz & Wali -->
+          <!-- Tombol Langsung Portal Wali Santri (Publik) -->
           <div class="nav-actions">
-            <div class="portal-dropdown">
-              <button type="button" class="btn btn-gold btn-sm portal-dropdown-btn" onclick="togglePortalDropdown(event)" style="font-weight:700; font-size:12px; padding:7px 14px; border-radius:999px;" title="Akses Gerbang Pengurus, Asatidz, dan Wali">
-                Portal Akses <span style="font-size:9px; margin-left:3px;">▾</span>
-              </button>
-              <div class="portal-dropdown-menu" id="portalDropdownMenu">
-                <a href="admin-tahfidz.html" class="portal-dropdown-item">
-                  <div>
-                    <strong>Gerbang Pengurus (Admin)</strong>
-                    <small>Pengaturan lembaga, setoran &amp; santri</small>
-                  </div>
-                </a>
-                <a href="panel-ustadz.html" class="portal-dropdown-item">
-                  <div>
-                    <strong>Panel Asatidz Musyrif</strong>
-                    <small>Presensi halaqah &amp; setoran harian</small>
-                  </div>
-                </a>
-                <a href="portal-wali.html" class="portal-dropdown-item">
-                  <div>
-                    <strong>Portal Khusus Wali Santri</strong>
-                    <small>Cek perkembangan hafalan &amp; riwayat santri</small>
-                  </div>
-                </a>
-              </div>
-            </div>
+            <a href="portal-wali.html" class="btn btn-gold btn-sm portal-dropdown-btn" style="font-weight:700; font-size:12px; padding:7px 15px; border-radius:999px; text-decoration:none; display:inline-flex; align-items:center; gap:5px;" title="Buka Portal Khusus Wali Santri">
+              Portal Wali →
+            </a>
           </div>
         </div>
       </div>
@@ -202,15 +180,9 @@
       </ul>
 
       <div style="border-top:1px solid #e6e1d6; padding-top:14px; margin-top:auto;">
-        <span style="font-size:11px; font-weight:700; color:#6e736f; letter-spacing:0.6px; display:block; margin-bottom:8px;">PORTAL LAYANAN</span>
-        <a href="portal-wali.html" class="btn btn-primary btn-sm" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
-          Portal Khusus Wali Santri
-        </a>
-        <a href="panel-ustadz.html" class="btn btn-secondary btn-sm" style="width:100%; margin-bottom:6px; justify-content:flex-start;">
-          Panel Asatidz Musyrif
-        </a>
-        <a href="admin-tahfidz.html" class="btn btn-gold btn-sm" style="width:100%; justify-content:flex-start;">
-          Gerbang Pengurus (Admin)
+        <span style="font-size:11px; font-weight:700; color:#6e736f; letter-spacing:0.6px; display:block; margin-bottom:8px;">PORTAL WALI SANTRI</span>
+        <a href="portal-wali.html" class="btn btn-primary btn-sm" style="width:100%; justify-content:center;">
+          Buka Portal Wali Santri →
         </a>
       </div>
     </div>
@@ -390,64 +362,26 @@
           </div>
         </div>
 
-        <!-- ================= 3 KOTAK GERBANG LAYANAN UTAMA PESANTREN ================= -->
-        <div class="hero-portals-wrapper reveal-on-scroll reveal-up reveal-delay-4" style="margin: 0 0 18px 0;">
+        <!-- ================= PORTAL LAYANAN WALI SANTRI ================= -->
+        <div class="hero-portals-wrapper hero-wali-only reveal-on-scroll reveal-up reveal-delay-4" style="margin: 0 0 14px 0;">
           <div class="hero-portals-header">
             <div class="hero-portals-title-wrap">
-              <span class="hero-portals-badge">PORTAL LAYANAN</span>
-              <span class="hero-portals-subtitle">Pilih portal layanan sesuai peran Anda:</span>
-            </div>
-            <!-- Petunjuk Geser & Tombol Navigasi Geser Kanan-Kiri / Toggle Susun ke Bawah -->
-            <div class="hero-portals-nav">
-              <span class="portals-swipe-hint" id="portalsSwipeHint">Geser →</span>
+              <span class="hero-portals-badge">PORTAL WALI SANTRI</span>
             </div>
           </div>
 
-          <div class="hero-portals-track" id="portalCardsTrack">
-            <!-- 1. KOTAK PANEL PERKEMBANGAN (WALI SANTRI) -->
-            <div class="portal-box portal-box-wali">
-              <div class="portal-box-head">
-                <div class="portal-box-icon-wrap icon-wali">🔍</div>
-                <span class="portal-box-pill pill-wali">Wali Santri</span>
-              </div>
+          <div class="hero-portals-track is-single-portal" id="portalCardsTrack">
+            <!-- KOTAK PANEL PERKEMBANGAN (WALI SANTRI) -->
+            <div class="portal-box portal-box-wali is-single-horizontal">
               <div class="portal-box-content">
-                <h4 class="portal-box-heading">Panel Wali Santri</h4>
+                <div style="display:flex; align-items:center; gap:8px; margin-bottom:3px; flex-wrap:wrap;">
+                  <span class="portal-box-pill pill-wali">Wali Santri</span>
+                  <h4 class="portal-box-heading" style="margin:0;">Panel Wali Santri</h4>
+                </div>
                 <p class="portal-box-text">Pantau perkembangan hafalan harian santri, rekap juz tuntas, presensi kehadiran, &amp; riwayat setoran ananda secara berkala.</p>
               </div>
               <a href="portal-wali.html" class="portal-box-action action-wali">
                 <span>Buka Panel Wali</span>
-                <span class="action-arrow">→</span>
-              </a>
-            </div>
-
-            <!-- 2. KOTAK PANEL USTADZ (ASATIDZ MUSYRIF) -->
-            <div class="portal-box portal-box-ustadz">
-              <div class="portal-box-head">
-                <div class="portal-box-icon-wrap icon-ustadz">👳‍♂️</div>
-                <span class="portal-box-pill pill-ustadz">Asatidz Musyrif</span>
-              </div>
-              <div class="portal-box-content">
-                <h4 class="portal-box-heading">Panel Ustadz</h4>
-                <p class="portal-box-text">Absensi / Presensi setoran ngaji harian santri, input setoran baca maupun hafalan Al-Qur'an &amp; penilaian.</p>
-              </div>
-              <a href="panel-ustadz.html" class="portal-box-action action-ustadz">
-                <span>Masuk Panel Ustadz</span>
-                <span class="action-arrow">→</span>
-              </a>
-            </div>
-
-            <!-- 3. KOTAK GERBANG PENGURUS (ADMINISTRASI & PIMPINAN) -->
-            <div class="portal-box portal-box-admin">
-              <div class="portal-box-head">
-                <div class="portal-box-icon-wrap icon-admin">🔐</div>
-                <span class="portal-box-pill pill-admin">Pimpinan &amp; Admin</span>
-              </div>
-              <div class="portal-box-content">
-                <h4 class="portal-box-heading">Gerbang Pengurus</h4>
-                <p class="portal-box-text">Pusat kendali lembaga, master santri, mutaba'ah, kurikulum, PSB &amp; website pondok.</p>
-              </div>
-              <a href="admin-tahfidz.html" class="portal-box-action action-admin">
-                <span>Akses Pengurus</span>
                 <span class="action-arrow">→</span>
               </a>
             </div>
@@ -1902,14 +1836,6 @@
             <!-- Info Rekening Resmi Pembayaran & Infaq Pondok (Dinamis dari Admin) -->
             <div id="webRekeningListContainer"></div>
           </div>
-
-          <hr style="border:none; border-top:1px solid var(--light-200); margin:20px 0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span style="font-size:12px; color:var(--dark-500); font-weight:600;">🔒 Akses Panitia &amp; Administrator:</span>
-            <a href="admin-tahfidz.html" class="btn btn-outline-primary btn-sm" style="display:inline-flex; align-items:center; gap:6px; font-weight:700; text-decoration:none;">
-              <span>🔐</span> Masuk Gerbang Pengurus (Akses Data PSB) →
-            </a>
-          </div>
         </div>
         </div>
 
@@ -2200,12 +2126,11 @@
       </div>
 
       <div class="footer-col footer-col-apps">
-        <h4>Akses Aplikasi</h4>
+        <h4>Layanan Online</h4>
         <ul class="footer-links">
           <li><a href="portal-wali.html">Portal Khusus Wali Santri (Cek Perkembangan Santri)</a></li>
-          <li><a href="admin-tahfidz.html">Gerbang Pengurus (Admin &amp; Divisi)</a></li>
-          <li><a href="panel-ustadz.html">Panel Asatidz (Presensi Setoran)</a></li>
-          <li><a href="#psb">Formulir Pendaftaran (PSB Online)</a></li>
+          <li><a href="#psb" onclick="navigateToView('psb'); return false;">Formulir Pendaftaran Santri Baru (PSB Online)</a></li>
+          <li><a href="#kontak" onclick="navigateToView('kontak'); return false;">Kontak &amp; Lokasi Google Maps</a></li>
         </ul>
       </div>
 
@@ -2848,7 +2773,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261231-psbart"></script>
+  <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
   <script src="website.js?v=20261231-bgdrag"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->

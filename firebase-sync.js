@@ -39,6 +39,7 @@ const PRIVATE_PSB_DOC = 'psb_data';
 const META_COLLECTION = 'sitahfidz_meta';
 const META_SCHEMA_DOC = 'schema';
 const USTADZ_SHARED_AUTH_EMAIL_SYNC = 'asatidz@sunanbonang.pondok.id';
+const USTADZ_PERSONAL_EMAIL_DOMAIN = '@ustadz.sunanbonang.pondok.id';
 const SENSITIVE_SETTING_KEYS = ['pengurusAccounts', 'accessPin', 'pendidikanPin', 'keamananPin', 'ubudiyahPin', 'ustadzPin'];
 
 const V2_COLS = {
@@ -349,9 +350,14 @@ function getFirebaseAuthUser() {
   return (cloudAuth && cloudAuth.currentUser) ? cloudAuth.currentUser : currentFirebaseUser;
 }
 
+function isUstadzFirebaseEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  return e === USTADZ_SHARED_AUTH_EMAIL_SYNC || e.endsWith(USTADZ_PERSONAL_EMAIL_DOMAIN);
+}
+
 function isPengurusFirebaseUser() {
   const u = getFirebaseAuthUser();
-  return Boolean(u && u.email && u.email.toLowerCase().trim() !== USTADZ_SHARED_AUTH_EMAIL_SYNC);
+  return Boolean(u && u.email && !isUstadzFirebaseEmail(u.email));
 }
 
 function isFirebaseAuthReady() {
@@ -450,6 +456,59 @@ async function updateUstadzPinInFirebase(oldPin, newPin) {
     }
     return { ok: false, message: msg };
   }
+}
+
+async function updatePersonalUstadzPinInFirebase(username, oldPin, newPin) {
+  if (typeof firebase === 'undefined' || typeof firebase.auth !== 'function') {
+    return { ok: false, message: 'Firebase Auth SDK belum dimuat.' };
+  }
+  const cleanUser = String(username || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  const cleanOld = String(oldPin || '').trim();
+  const cleanNew = String(newPin || '').trim();
+  if (!cleanUser || cleanUser.length < 3) {
+    return { ok: false, message: 'Kode nama ustadz minimal 3 karakter (huruf/angka).' };
+  }
+  if (cleanNew.length < 6) {
+    return { ok: false, message: 'PIN pribadi ustadz minimal 6 digit/karakter.' };
+  }
+  const targetEmail = cleanUser + USTADZ_PERSONAL_EMAIL_DOMAIN;
+  try {
+    if (!secondaryAuthApp) {
+      const existing = (firebase.apps || []).find(a => a.name === 'AdminAccountCreator');
+      secondaryAuthApp = existing || firebase.initializeApp(FIREBASE_CONFIG, 'AdminAccountCreator');
+    }
+    const secAuth = secondaryAuthApp.auth();
+    if (!cleanOld) {
+      try {
+        await secAuth.createUserWithEmailAndPassword(targetEmail, cleanNew);
+        try { await secAuth.signOut(); } catch (e) {}
+        return { ok: true, created: true, email: targetEmail };
+      } catch (errCreate) {
+        if (errCreate && errCreate.code === 'auth/email-already-in-use') {
+          return { ok: false, code: 'auth/email-already-in-use', message: `Kode "${cleanUser}" sudah pernah didaftarkan di Firebase. Masukkan PIN Lama untuk menggantinya, atau gunakan kode lain (misal ${cleanUser}2).` };
+        }
+        return { ok: false, message: errCreate?.message || 'Gagal mendaftarkan akun ustadz di Firebase Auth.' };
+      }
+    }
+    const cred = await secAuth.signInWithEmailAndPassword(targetEmail, cleanOld);
+    await cred.user.updatePassword(cleanNew);
+    try { await secAuth.signOut(); } catch (e) {}
+    return { ok: true, created: false, email: targetEmail };
+  } catch (err) {
+    let msg = err?.message || 'Gagal memperbarui PIN ustadz.';
+    if (err && (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential')) {
+      msg = 'PIN lama tidak cocok. Pastikan PIN lama sesuai yang berlaku.';
+    } else if (err && err.code === 'auth/too-many-requests') {
+      msg = 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
+    }
+    return { ok: false, message: msg };
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.USTADZ_PERSONAL_EMAIL_DOMAIN = USTADZ_PERSONAL_EMAIL_DOMAIN;
+  window.isUstadzFirebaseEmail = isUstadzFirebaseEmail;
+  window.updatePersonalUstadzPinInFirebase = updatePersonalUstadzPinInFirebase;
 }
 
 async function sendFirebasePasswordReset(email) {

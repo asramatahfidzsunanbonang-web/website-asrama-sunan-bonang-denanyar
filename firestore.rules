@@ -14,9 +14,15 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email != null;
     }
 
-    // Pengurus & Admin (bukan akun PIN bersama Asatidz)
+    // Akun Asatidz (baik PIN bersama maupun akun pribadi @ustadz.sunanbonang.pondok.id)
+    function isUstadzEmail() {
+      return request.auth.token.email == 'asatidz@sunanbonang.pondok.id'
+          || request.auth.token.email.matches('.*@ustadz\\.sunanbonang\\.pondok\\.id$');
+    }
+
+    // Pengurus & Admin (bukan akun Asatidz)
     function isPengurus() {
-      return isSignedIn() && request.auth.token.email != 'asatidz@sunanbonang.pondok.id';
+      return isSignedIn() && !isUstadzEmail();
     }
 
     // 1. Metadata skema v2

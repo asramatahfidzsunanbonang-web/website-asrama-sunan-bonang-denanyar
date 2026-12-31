@@ -3029,7 +3029,80 @@
                     </table>
                   </div>
 
-                  <!-- Pengaturan PIN Khusus Asatidz Halaqah (Langsung ke Firebase Auth) -->
+                  <!-- Manajemen Akun Login Pribadi Per Ustadz (Kode Nama + PIN 6 Digit Server Google) -->
+                  <div style="background:#edf5f0; border:1.5px solid #bcd8ca; border-radius:12px; padding:16px 18px; margin-bottom:16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                      <div>
+                        <h4 style="font-size:14.5px; font-weight:800; color:#0a3629; margin:0;">
+                          Akun Login Pribadi Asatidz (Kode Nama + PIN 6 Digit)
+                        </h4>
+                        <p style="font-size:11.5px; color:#3a403c; margin:3px 0 0 0;">
+                          Tiap Ustadz login dengan <strong>Kode Nama + PIN 6 digit acak</strong> (diverifikasi langsung server Google Firebase). Setelah login, otomatis hanya tampil santri halaqah beliau + tombol <strong>Badal Guru Lain</strong>.
+                        </p>
+                      </div>
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="salinLinkAplikasiUstadz()" style="font-size:11.5px; font-weight:700; padding:6px 11px;">
+                        Salin Link Aplikasi Ustadz
+                      </button>
+                    </div>
+
+                    <!-- Form Tambah Akun Pribadi Ustadz -->
+                    <div style="background:#ffffff; border:1px solid #d6ccb8; border-radius:10px; padding:12px; margin-bottom:12px;">
+                      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; align-items:end;">
+                        <div>
+                          <label style="font-size:11.5px; font-weight:700; color:#3a403c; display:block; margin-bottom:4px;">1. Pilih Halaqah / Kelas</label>
+                          <select id="selectAkunUstadzHalaqah" class="form-control" onchange="onSelectAkunUstadzHalaqah()" style="font-size:12.5px;">
+                            <option value="">-- Pilih Halaqah / Kelas --</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label style="font-size:11.5px; font-weight:700; color:#3a403c; display:block; margin-bottom:4px;">2. Nama Ustadz / Ustadzah</label>
+                          <input type="text" id="inputAkunUstadzNama" class="form-control" placeholder="Contoh: Ust. Misbahul Mujtahidin" style="font-size:12.5px;">
+                        </div>
+                        <div>
+                          <label style="font-size:11.5px; font-weight:700; color:#3a403c; display:block; margin-bottom:4px;">3. Kode Login Singkat</label>
+                          <input type="text" id="inputAkunUstadzKode" class="form-control" placeholder="Contoh: misbah" autocomplete="off" style="font-size:12.5px; font-family:monospace;">
+                        </div>
+                        <div>
+                          <label style="font-size:11.5px; font-weight:700; color:#3a403c; display:block; margin-bottom:4px;">4. PIN 6 Digit (Acak Aman)</label>
+                          <div style="display:flex; gap:5px;">
+                            <input type="text" id="inputAkunUstadzPin" class="form-control" placeholder="6 angka acak" maxlength="12" autocomplete="off" style="font-size:12.5px; font-family:monospace; letter-spacing:1px;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="acakPinAmanUstadz()" style="white-space:nowrap; font-size:11px; font-weight:700; padding:0 9px;" title="Buat 6 digit PIN acak yang aman">Acak</button>
+                          </div>
+                        </div>
+                        <div>
+                          <button type="button" id="btnTambahAkunUstadz" class="btn btn-primary btn-sm" onclick="handleTambahAkunUstadzAdmin()" style="width:100%; padding:9px 12px; font-weight:700; font-size:12px;">
+                            + Aktifkan Akun Ustadz
+                          </button>
+                        </div>
+                      </div>
+                      <div id="boxInfoWaUstadzBaru" style="display:none; margin-top:10px; padding:10px 12px; background:#f9f3e5; border:1px solid #dfcca4; border-radius:8px; font-size:12px; color:#3a403c;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                          <div id="textInfoWaUstadzBaru" style="line-height:1.5;"></div>
+                          <button type="button" class="btn btn-primary btn-sm" onclick="salinPesanWaUstadzTerakhir()" style="font-size:11.5px; font-weight:700;">Salin Pesan WA</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Tabel Akun Pribadi Asatidz Terdaftar -->
+                    <div class="table-responsive" style="background:#ffffff; border:1px solid #d6ccb8; border-radius:10px;">
+                      <table class="data-table" style="margin:0;">
+                        <thead>
+                          <tr>
+                            <th>Nama Asatidz</th>
+                            <th>Halaqah / Kelas</th>
+                            <th>Kode Login</th>
+                            <th>Status</th>
+                            <th style="text-align:center; min-width:170px;">Aksi</th>
+                          </tr>
+                        </thead>
+                        <tbody id="tableAkunUstadzBody">
+                          <tr><td colspan="5" style="text-align:center; padding:16px; color:#64748b;">Belum ada akun pribadi ustadz. Tambahkan dari form di atas.</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- Pengaturan PIN Bersama Asatidz (Cadangan Lama — Opsional) -->
                   <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px;">
                     <label class="form-label" style="color:#047857; font-weight:700; display:block; margin-bottom:8px;">
                       👳‍♂️ Ganti PIN Khusus Asatidz Halaqah (<code>panel-ustadz.html</code>)
@@ -5647,9 +5720,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261231-psbart"></script>
+  <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-bgdrag"></script>
+  <script src="app.js?v=20261231-ustadzauth"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

@@ -1,0 +1,26 @@
+{
+  "name": "Panel Ustadz - Asrama Tahfidz Sunan Bonang",
+  "short_name": "Panel Ustadz",
+  "description": "Aplikasi Presensi & Setoran Harian Asatidz Asrama Tahfidz Sunan Bonang Denanyar Jombang",
+  "start_url": "/panel-ustadz",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a3629",
+  "theme_color": "#0a3629",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon-ustadz-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-ustadz-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

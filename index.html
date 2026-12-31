@@ -2550,51 +2550,71 @@
     </div>
   </div>
 
-  <!-- 5. Modal Bukti Pendaftaran (PSB) -->
+  <!-- 5. Modal Bukti Pendaftaran & Konfirmasi WA (PSB) -->
   <div class="modal-overlay" id="modalBuktiPSB">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h3 class="modal-title">🎉 Pendaftaran Online Berhasil!</h3>
-        <button class="modal-close" onclick="closeModalBuktiPSB()">&times;</button>
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-header" style="background:linear-gradient(135deg, #0a3629 0%, #0f4c3a 100%); color:#fff; border-bottom:2px solid #b8893a;">
+        <h3 class="modal-title" style="color:#fff;">Pendaftaran Online Berhasil</h3>
+        <button class="modal-close" onclick="closeModalBuktiPSB()" style="color:#fff;">&times;</button>
       </div>
-      <div class="modal-body">
-        <div style="text-align:center; margin-bottom:16px;">
-          <div style="font-size:42px;">✅</div>
-          <h3 style="font-size:18px; font-weight:800; color:#065f46;">Data Pendaftaran Diterima</h3>
-          <p style="font-size:12.5px; color:#64748b;">Simpan nomor registrasi Anda di bawah ini:</p>
+      <div class="modal-body" style="max-height:76vh; overflow-y:auto;">
+        <div style="text-align:center; margin-bottom:14px;">
+          <div style="width:48px; height:48px; margin:0 auto 8px auto; border-radius:50%; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800;">✓</div>
+          <h3 style="font-size:17px; font-weight:800; color:#0a3629; margin:0 0 4px 0;">Data Pendaftaran Berhasil Dikirim</h3>
+          <p style="font-size:12.5px; color:#505752; margin:0;">Simpan resume pendaftaran di bawah ini lalu konfirmasikan ke WhatsApp Panitia PSB.</p>
         </div>
 
-        <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; margin-bottom:18px;">
-          <div style="text-align:center; margin-bottom:10px;">
-            <div style="font-size:11px; text-transform:uppercase; color:#15803d; font-weight:700;">Nomor Registrasi PSB:</div>
-            <div id="buktiRegNo" style="font-size:22px; font-weight:800; color:#166534; letter-spacing:1px;">PSB-2025-XXXX</div>
+        <!-- Langkah Wajib Konfirmasi WA -->
+        <div style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+          <div style="font-size:12px; font-weight:800; color:#92400e; margin-bottom:4px;">
+            LANGKAH TERAKHIR (WAJIB): KONFIRMASI VIA WHATSAPP
           </div>
-          <div style="font-size:13px; color:#1e293b; line-height:1.7;">
-            <div>Nama Calon: <strong id="buktiNama">-</strong></div>
+          <p id="buktiWaInstructionText" style="font-size:12px; color:#78350f; margin:0 0 10px 0; line-height:1.5;">
+            Klik tombol hijau di bawah untuk langsung mengirim <strong>Resume Bukti Pendaftaran</strong> ke WhatsApp Panitia PSB agar data segera diverifikasi.
+          </p>
+          <button type="button" id="btnKonfirmasiWa" class="btn btn-whatsapp btn-lg" style="width:100%; font-weight:800; font-size:13.5px; padding:11px 14px;">
+            Kirim Konfirmasi &amp; Resume ke WhatsApp Panitia
+          </button>
+          <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+            <button type="button" id="btnUnduhResumePsb" onclick="downloadResumePendaftaranPng()" class="btn btn-secondary btn-sm" style="flex:1; min-width:155px; font-weight:700; font-size:12px; background:#ffffff; color:#0a3629; border-color:#bcd8ca;">
+              Unduh Gambar Resume (.PNG)
+            </button>
+            <button type="button" id="btnSalinResumePsb" onclick="salinResumePendaftaranTeks()" class="btn btn-secondary btn-sm" style="flex:1; min-width:140px; font-weight:700; font-size:12px; background:#ffffff; color:#3a403c; border-color:#cbd5e1;">
+              Salin Teks Resume
+            </button>
+          </div>
+        </div>
+
+        <!-- Kartu Resume Bukti Pendaftaran -->
+        <div id="buktiResumeCard" style="background:#f5f8f5; border:1.5px solid #bcd8ca; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
+          <div style="text-align:center; padding-bottom:10px; margin-bottom:10px; border-bottom:1px dashed #b5c9bd;">
+            <div style="font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; color:#0f4c3a; font-weight:800;">Resume Bukti Pendaftaran PSB 2027/2028</div>
+            <div id="buktiRegNo" style="font-size:21px; font-weight:800; color:#0a3629; letter-spacing:0.8px; margin-top:2px;">PSB-2027-XXXX</div>
+            <div style="font-size:11px; color:#505752;">Tanggal Daftar: <strong id="buktiTgl">-</strong></div>
+          </div>
+          <div style="font-size:12.5px; color:#1e293b; line-height:1.68;">
+            <div>Nama Calon Santri: <strong id="buktiNama">-</strong></div>
+            <div>Jenis Kelamin / Bagian: <strong id="buktiJK">-</strong></div>
+            <div>Tempat, Tgl Lahir: <span id="buktiTTL">-</span></div>
             <div>No. Kartu Keluarga: <span id="buktiNoKK" style="font-family:monospace; font-weight:700;">-</span></div>
             <div>NIK Santri: <span id="buktiNIK" style="font-family:monospace; font-weight:700;">-</span></div>
             <div>NISN: <span id="buktiNISN" style="font-family:monospace; font-weight:700;">-</span></div>
-            <div>Sekolah Tujuan: <strong id="buktiSekolah">-</strong></div>
-            <div>Status Daftar Sekolah: <span id="buktiStatusSekolah" style="font-weight:600;">-</span></div>
-            <div>Jenis Kelamin: <span id="buktiJK">-</span></div>
-            <div>Wali Santri: <span id="buktiWali">-</span></div>
-            <div>Tanggal Daftar: <span id="buktiTgl">-</span></div>
+            <div>Alamat Lengkap: <span id="buktiAlamat">-</span></div>
+            <div>Asal Sekolah: <span id="buktiAsalSekolah">-</span></div>
+            <div>Sekolah Formal Tujuan: <strong id="buktiSekolah">-</strong></div>
+            <div>Status Daftar Sekolah: <span id="buktiStatusSekolah" style="font-weight:700;">-</span></div>
+            <div>Riwayat Hafalan: <span id="buktiHafalan">-</span></div>
+            <div>Orang Tua / Wali: <strong id="buktiWali">-</strong></div>
+            <div>Status Berkas: <span id="buktiBerkas" style="color:#15803d; font-weight:700;">Terunggah ke Sistem</span></div>
           </div>
         </div>
 
         <!-- Info Rekening Transfer Infaq Pendaftaran -->
-        <div id="buktiPembayaranContainer" style="display:none; margin-bottom:14px;"></div>
-
-        <p style="font-size:12.5px; color:#475569; line-height:1.6; margin-bottom:16px;">
-          Silakan klik tombol di bawah untuk mengirim konfirmasi langsung ke WhatsApp Panitia PSB Pondok Pesantren agar dijadwalkan tes seleksi baca Al-Qur'an.
-        </p>
-
-        <button id="btnKonfirmasiWa" class="btn btn-whatsapp btn-lg" style="width:100%;">
-          Konfirmasi via WhatsApp Pondok
-        </button>
+        <div id="buktiPembayaranContainer" style="display:none; margin-bottom:10px;"></div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary btn-sm" onclick="closeModalBuktiPSB()">Tutup</button>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11px; color:#64748b;">Tips: Gambar resume yang diunduh juga bisa dikirim di chat WA Panitia.</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalBuktiPSB()">Tutup</button>
       </div>
     </div>
   </div>
@@ -2759,7 +2779,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261231-zoomfix"></script>
+  <script src="website.js?v=20261231-psbresume"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

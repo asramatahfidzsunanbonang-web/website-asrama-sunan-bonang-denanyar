@@ -3767,54 +3767,262 @@ function downloadBlob(content, filename, contentType) {
   URL.revokeObjectURL(url);
 }
 
+let lastSubmittedPsbData = null;
+let lastSubmittedPsbWaMessage = '';
+
+function buildPsbResumeWaText(p) {
+  const pondokName = (WebState.settings && WebState.settings.namaPondok) || "Asrama Tahfidz Sunan Bonang Denanyar";
+  const isPutri = p.jenisKelamin === 'P';
+  const ttl = [p.tempatLahir || '', p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : ''].filter(Boolean).join(', ') || '-';
+  const alamatFull = [p.alamat || '', p.kodePos ? `Kode Pos ${p.kodePos}` : ''].filter(Boolean).join(', ') || '-';
+  const sekolahFull = [p.sekolahTujuan || p.programPilihan || '-', p.kelasTujuan ? `(${p.kelasTujuan})` : ''].filter(Boolean).join(' ');
+  const waliUtama = [p.namaAyah ? `Ayah: ${p.namaAyah}` : '', p.namaIbu ? `Ibu: ${p.namaIbu}` : '', p.namaWaliLain ? `Wali: ${p.namaWaliLain}` : ''].filter(Boolean).join(' / ') || (p.namaWali || '-');
+
+  return `*KONFIRMASI & RESUME PENDAFTARAN SANTRI BARU (PSB)*\n` +
+    `*${pondokName}*\n` +
+    `Tahun Ajaran 2027/2028\n` +
+    `────────────────────\n` +
+    `Assalamu'alaikum Wr. Wb. Panitia PSB ${isPutri ? 'Putri' : 'Putra'},\n` +
+    `Saya mengonfirmasi bahwa saya telah mengisi formulir pendaftaran online melalui website resmi pondok dengan rincian berikut:\n\n` +
+    `*No. Registrasi:* ${p.noRegistrasi}\n` +
+    `*Tanggal Daftar:* ${formatTanggalIndo(p.tanggalDaftar)}\n` +
+    `*Nama Calon Santri:* ${p.nama}${p.namaPanggilan ? ` (${p.namaPanggilan})` : ''}\n` +
+    `*Bagian / JK:* ${isPutri ? 'Perempuan (Santri Putri)' : 'Laki-laki (Santri Putra)'}\n` +
+    `*Tempat, Tgl Lahir:* ${ttl}\n` +
+    `*No. KK:* ${p.noKk || '-'}\n` +
+    `*NIK Santri:* ${p.nik || '-'}\n` +
+    `*NISN:* ${p.nisn || '-'}\n` +
+    `*Alamat Lengkap:* ${alamatFull}\n` +
+    `*Asal Sekolah:* ${p.asalSekolah || '-'}\n` +
+    `*Sekolah Formal Tujuan:* ${sekolahFull}\n` +
+    `*Status Daftar Sekolah:* ${p.statusDaftarSekolah || 'Belum Mendaftar'}\n` +
+    `*Riwayat Hafalan:* ${p.riwayatHafalan || '-'}\n` +
+    `*Orang Tua / Wali:* ${waliUtama}\n` +
+    `*No. WA Aktif:* ${p.noWaWali || '-'}\n` +
+    `*Berkas Dokumen:* ${p.adaBerkas ? 'Sudah diunggah di formulir online' : 'Menyusul'}\n` +
+    `────────────────────\n` +
+    `Mohon konfirmasi penerimaan data serta arahan langkah selanjutnya. Terima kasih. Wassalamu'alaikum Wr. Wb.`;
+}
+
 function showBuktiPendaftaran(p) {
-  document.getElementById('buktiRegNo').textContent = p.noRegistrasi;
-  document.getElementById('buktiNama').textContent = p.nama;
-  const elNoKK = document.getElementById('buktiNoKK');
-  if (elNoKK) elNoKK.textContent = p.noKk || '-';
-  const elNIK = document.getElementById('buktiNIK');
-  if (elNIK) elNIK.textContent = p.nik || '-';
-  const elNISN = document.getElementById('buktiNISN');
-  if (elNISN) elNISN.textContent = p.nisn || '-';
-  const elSekolah = document.getElementById('buktiSekolah') || document.getElementById('buktiProgram');
-  if (elSekolah) elSekolah.textContent = p.sekolahTujuan || p.programPilihan || '-';
+  lastSubmittedPsbData = p;
+  const isPutri = p.jenisKelamin === 'P';
+  const ttl = [p.tempatLahir || '', p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : ''].filter(Boolean).join(', ') || '-';
+  const alamatFull = [p.alamat || '', p.kodePos ? `(${p.kodePos})` : ''].filter(Boolean).join(' ') || '-';
+  const sekolahFull = [p.sekolahTujuan || p.programPilihan || '-', p.kelasTujuan ? `• ${p.kelasTujuan}` : ''].filter(Boolean).join(' ');
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('buktiRegNo', p.noRegistrasi);
+  setTxt('buktiNama', p.nama + (p.namaPanggilan ? ` (${p.namaPanggilan})` : ''));
+  setTxt('buktiJK', isPutri ? 'Perempuan (Santri Putri)' : 'Laki-laki (Santri Putra)');
+  setTxt('buktiTTL', ttl);
+  setTxt('buktiNoKK', p.noKk || '-');
+  setTxt('buktiNIK', p.nik || '-');
+  setTxt('buktiNISN', p.nisn || '-');
+  setTxt('buktiAlamat', alamatFull);
+  setTxt('buktiAsalSekolah', p.asalSekolah || '-');
+  setTxt('buktiSekolah', sekolahFull);
+  setTxt('buktiHafalan', p.riwayatHafalan || '-');
+  setTxt('buktiWali', `${p.namaAyah || p.namaIbu || p.namaWali || '-'} (${p.noWaWali || '-'})`);
+  setTxt('buktiTgl', formatTanggalIndo(p.tanggalDaftar));
+  setTxt('buktiBerkas', p.adaBerkas ? '5 Berkas Terunggah ke Sistem' : 'Belum Lengkap');
+
   const elStatusSekolah = document.getElementById('buktiStatusSekolah');
   if (elStatusSekolah) {
     elStatusSekolah.textContent = p.statusDaftarSekolah || 'Belum Mendaftar';
     elStatusSekolah.style.color = (p.statusDaftarSekolah && p.statusDaftarSekolah.includes('Sudah')) ? '#15803d' : '#b45309';
   }
-  document.getElementById('buktiJK').textContent = p.jenisKelamin === 'L' ? 'Laki-laki (Putra)' : 'Perempuan (Putri)';
-  document.getElementById('buktiWali').textContent = `${p.namaAyah || p.namaWali} (${p.noWaWali})`;
-  document.getElementById('buktiTgl').textContent = formatTanggalIndo(p.tanggalDaftar);
 
-  // Setup WhatsApp confirmation button
-  const panitiaWa = WebState.settings.noKontakPondok || "081234567890";
-  let cleanWa = panitiaWa.replace(/\D/g, '');
+  // Otomatis arahkan ke WA Panitia Putra atau Putri sesuai Jenis Kelamin pendaftar
+  const waPutraRaw = (WebState.settings && WebState.settings.noKontakPondok) || "0856-6808-0888";
+  const waPutriRaw = (WebState.settings && WebState.settings.noKontakPutri) || "0812-3335-5441";
+  const targetWaRaw = isPutri ? waPutriRaw : waPutraRaw;
+  const targetLabel = isPutri ? 'WhatsApp Panitia Putri' : 'WhatsApp Panitia Putra';
+  let cleanWa = String(targetWaRaw).replace(/\D/g, '');
   if (cleanWa.startsWith('0')) cleanWa = '62' + cleanWa.substring(1);
 
-  const pesan = `*KONFIRMASI PENDAFTARAN SANTRI BARU (PSB)*\n*${WebState.settings.namaPondok || "Pondok Pesantren Al-Barokah"}*\n\n` +
-    `Assalamu'alaikum Panitia PSB,\n` +
-    `Saya telah mengisi formulir pendaftaran online untuk calon santri:\n\n` +
-    `*No. Registrasi:* ${p.noRegistrasi}\n` +
-    `*Nama Calon Santri:* ${p.nama}\n` +
-    `*Jenis Kelamin / Bagian:* ${p.jenisKelamin === 'P' ? 'Perempuan (Santri Putri)' : 'Laki-laki (Santri Putra)'}\n` +
-    `*No. KK:* ${p.noKk || '-'}\n` +
-    `*NIK Santri:* ${p.nik || '-'}\n` +
-    `*NISN:* ${p.nisn || '-'}\n` +
-    `*Sekolah Tujuan:* ${p.sekolahTujuan || p.programPilihan || '-'}\n` +
-    `*Status Daftar Sekolah:* ${p.statusDaftarSekolah || 'Belum Mendaftar'}\n` +
-    `*Asal Sekolah:* ${p.asalSekolah || '-'}\n` +
-    `*Riwayat Hafalan:* ${p.riwayatHafalan || '-'}\n` +
-    `*Wali Santri:* ${p.namaAyah || p.namaWali} (${p.noWaWali})\n\n` +
-    `Mohon informasi lebih lanjut mengenai jadwal tes seleksi baca Al-Qur'an. Terima kasih.`;
+  const pesan = buildPsbResumeWaText(p);
+  lastSubmittedPsbWaMessage = pesan;
 
-  document.getElementById('btnKonfirmasiWa').onclick = function() {
-    window.open(`https://api.whatsapp.com/send?phone=${cleanWa}&text=${encodeURIComponent(pesan)}`, '_blank');
-  };
+  const instrEl = document.getElementById('buktiWaInstructionText');
+  if (instrEl) {
+    instrEl.innerHTML = `Klik tombol hijau di bawah untuk mengirim <strong>Konfirmasi &amp; Resume Pendaftaran</strong> langsung ke <strong>${targetLabel} (${escapeHtml(targetWaRaw)})</strong>. Anda juga dapat mengunduh <strong>Gambar Resume (.PNG)</strong> untuk dilampirkan di chat WhatsApp.`;
+  }
+
+  const btnWa = document.getElementById('btnKonfirmasiWa');
+  if (btnWa) {
+    btnWa.textContent = `Kirim Konfirmasi & Resume ke ${targetLabel} (${targetWaRaw})`;
+    btnWa.onclick = function() {
+      window.open(`https://api.whatsapp.com/send?phone=${cleanWa}&text=${encodeURIComponent(pesan)}`, '_blank');
+    };
+  }
 
   document.getElementById('modalBuktiPSB').classList.add('active');
   document.getElementById('formPSB').reset();
 }
+
+function salinResumePendaftaranTeks() {
+  if (!lastSubmittedPsbWaMessage) return;
+  const done = () => {
+    if (typeof showToast === 'function') showToast("Teks resume pendaftaran berhasil disalin! Siap ditempel di WhatsApp.", "success");
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastSubmittedPsbWaMessage).then(done).catch(() => {
+      prompt("Salin teks resume pendaftaran berikut:", lastSubmittedPsbWaMessage);
+    });
+  } else {
+    prompt("Salin teks resume pendaftaran berikut:", lastSubmittedPsbWaMessage);
+  }
+}
+window.salinResumePendaftaranTeks = salinResumePendaftaranTeks;
+
+function downloadResumePendaftaranPng() {
+  const p = lastSubmittedPsbData;
+  if (!p) return;
+  try {
+    const W = 900;
+    const H = 1140;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // Background ivory paper
+    ctx.fillStyle = '#f7f5f0';
+    ctx.fillRect(0, 0, W, H);
+
+    // Outer border card
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#c8d6cc';
+    ctx.lineWidth = 2;
+    ctx.fillRect(36, 36, W - 72, H - 72);
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+
+    // Top deep emerald header band
+    const grad = ctx.createLinearGradient(36, 36, W - 36, 210);
+    grad.addColorStop(0, '#0a3629');
+    grad.addColorStop(1, '#0f4c3a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(36, 36, W - 72, 168);
+
+    // Gold accent stripe
+    ctx.fillStyle = '#b8893a';
+    ctx.fillRect(36, 204, W - 72, 6);
+
+    // Header text
+    const pondokName = ((WebState.settings && WebState.settings.namaPondok) || "ASRAMA TAHFIDZ SUNAN BONANG").toUpperCase();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 17px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText("RESUME BUKTI PENDAFTARAN SANTRI BARU (PSB 2027/2028)", W / 2, 86);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText(pondokName, W / 2, 128);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = '500 16px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText("Yayasan PP. Mamba'ul Ma'arif Denanyar, Jombang", W / 2, 160);
+
+    // Registration Number Pill Box
+    ctx.fillStyle = '#edf5f0';
+    ctx.strokeStyle = '#9ec4b0';
+    ctx.lineWidth = 2;
+    ctx.fillRect(80, 236, W - 160, 86);
+    ctx.strokeRect(80, 236, W - 160, 86);
+
+    ctx.fillStyle = '#0f4c3a';
+    ctx.font = 'bold 14px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.fillText("NOMOR REGISTRASI PENDAFTARAN", W / 2, 264);
+
+    ctx.fillStyle = '#0a3629';
+    ctx.font = 'bold 34px monospace';
+    ctx.fillText(p.noRegistrasi || '-', W / 2, 304);
+
+    // Helper wrap text
+    const drawRow = (y, label, value) => {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#505752';
+      ctx.font = 'bold 16px "Plus Jakarta Sans", Arial, sans-serif';
+      ctx.fillText(label, 80, y);
+
+      ctx.fillStyle = '#141917';
+      ctx.font = '600 16px "Plus Jakarta Sans", Arial, sans-serif';
+      const maxWidth = W - 360;
+      const words = String(value || '-').split(/\s+/);
+      let line = '';
+      let curY = y;
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? (line + ' ' + words[i]) : words[i];
+        if (ctx.measureText(test).width > maxWidth && line) {
+          ctx.fillText(line, 305, curY);
+          line = words[i];
+          curY += 23;
+        } else {
+          line = test;
+        }
+      }
+      if (line) ctx.fillText(line, 305, curY);
+
+      // Subtle divider
+      ctx.strokeStyle = '#e7ece8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(80, curY + 14);
+      ctx.lineTo(W - 80, curY + 14);
+      ctx.stroke();
+
+      return curY + 40;
+    };
+
+    const isPutri = p.jenisKelamin === 'P';
+    const ttl = [p.tempatLahir || '', p.tanggalLahir ? formatTanggalIndo(p.tanggalLahir) : ''].filter(Boolean).join(', ') || '-';
+    const alamatFull = [p.alamat || '', p.kodePos ? `Kode Pos ${p.kodePos}` : ''].filter(Boolean).join(', ') || '-';
+    const sekolahFull = [p.sekolahTujuan || p.programPilihan || '-', p.kelasTujuan ? `(${p.kelasTujuan})` : ''].filter(Boolean).join(' ');
+    const waliText = [p.namaAyah ? `Ayah: ${p.namaAyah}` : '', p.namaIbu ? `Ibu: ${p.namaIbu}` : ''].filter(Boolean).join(' • ') || (p.namaWali || '-');
+
+    let y = 368;
+    y = drawRow(y, "Tanggal Daftar", formatTanggalIndo(p.tanggalDaftar));
+    y = drawRow(y, "Nama Calon Santri", p.nama + (p.namaPanggilan ? ` (${p.namaPanggilan})` : ''));
+    y = drawRow(y, "Bagian / Gender", isPutri ? "Perempuan (Santri Putri)" : "Laki-laki (Santri Putra)");
+    y = drawRow(y, "Tempat, Tgl Lahir", ttl);
+    y = drawRow(y, "No. KK / NIK", `${p.noKk || '-'}  /  ${p.nik || '-'}`);
+    y = drawRow(y, "NISN", p.nisn || '-');
+    y = drawRow(y, "Alamat Lengkap", alamatFull);
+    y = drawRow(y, "Asal Sekolah", p.asalSekolah || '-');
+    y = drawRow(y, "Sekolah Tujuan", sekolahFull);
+    y = drawRow(y, "Status Sekolah", p.statusDaftarSekolah || 'Belum Mendaftar');
+    y = drawRow(y, "Riwayat Hafalan", p.riwayatHafalan || '-');
+    y = drawRow(y, "Orang Tua / Wali", waliText);
+    y = drawRow(y, "No. WA Aktif", p.noWaWali || '-');
+    y = drawRow(y, "Status Berkas", p.adaBerkas ? "5 Berkas Terunggah ke Sistem" : "Menyusul");
+
+    // Footer note
+    const waTarget = isPutri
+      ? `Panitia Putri: ${(WebState.settings && WebState.settings.noKontakPutri) || '0812-3335-5441'}`
+      : `Panitia Putra: ${(WebState.settings && WebState.settings.noKontakPondok) || '0856-6808-0888'}`;
+    ctx.fillStyle = '#0f4c3a';
+    ctx.font = 'bold 15px "Plus Jakarta Sans", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Simpan & kirim bukti ini untuk konfirmasi ke WhatsApp ${waTarget}`, W / 2, H - 72);
+
+    const a = document.createElement('a');
+    const cleanName = String(p.nama || 'Santri').replace(/[^a-zA-Z0-9]/g, '_');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `Resume_PSB_${p.noRegistrasi || 'Baru'}_${cleanName}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    if (typeof showToast === 'function') {
+      showToast("Gambar Resume Pendaftaran (.PNG) berhasil diunduh! Siap dikirim ke WA Panitia.", "success");
+    }
+  } catch (err) {
+    console.warn('Resume PNG error:', err);
+    if (typeof showToast === 'function') showToast("Gagal membuat gambar resume. Gunakan tombol Salin Teks Resume.", "warning");
+  }
+}
+window.downloadResumePendaftaranPng = downloadResumePendaftaranPng;
 
 function closeModalBuktiPSB() {
   document.getElementById('modalBuktiPSB').classList.remove('active');

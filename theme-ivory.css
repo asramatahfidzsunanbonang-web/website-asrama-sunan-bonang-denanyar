@@ -2329,6 +2329,9 @@ a.wa-floating-btn {
 .brosur-lightbox {
   z-index: 99999 !important;
 }
+#modalPwaInstallGuide {
+  z-index: 100010 !important;
+}
 
 /* Pil Saluran Medsos Footer dengan Nama Akun (Rapi 1 baris di PC, proporsional di HP) */
 .footer-social-pill {
@@ -2367,6 +2370,7 @@ a.wa-floating-btn {
   .footer-social-bar {
     padding-left: 16px !important;
     padding-right: 16px !important;
+    padding-bottom: 12px !important;
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: 10px !important;
@@ -2380,7 +2384,7 @@ a.wa-floating-btn {
   .footer-social-pill {
     flex-direction: column !important;
     align-items: flex-start !important;
-    gap: 1px !important;
+    gap: 2px !important;
     padding: 7px 9px !important;
     border-radius: 10px !important;
     font-size: 11px !important;
@@ -2393,7 +2397,10 @@ a.wa-floating-btn {
   .footer-social-pill .fs-handle {
     border-left: none !important;
     padding-left: 0 !important;
-    font-size: 10.5px !important;
+    font-size: 10.2px !important;
+    line-height: 1.28 !important;
     width: 100% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
   }
 }

@@ -1181,10 +1181,10 @@
           </div>
 
           <form id="formPSB" onsubmit="handleFormPSB(event)" onreset="if(typeof selectPsbGender==='function') selectPsbGender('');">
-            <!-- 1. DATA PRIBADI SANTRI -->
+            <!-- 1. DATA PRIBADI & ALAMAT SANTRI -->
             <div style="margin-bottom:18px;">
               <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
-                <span>👤</span> 1. Data Pribadi Calon Santri
+                <span>👤</span> 1. Data Pribadi &amp; Alamat Calon Santri
               </h4>
               
               <div class="form-row">
@@ -1261,6 +1261,18 @@
                   <label class="form-label">Riwayat Penyakit (Opsional)</label>
                   <input type="text" id="psbRiwayatPenyakit" class="form-control" placeholder="Contoh: Asma, Alergi, Maag, dll.">
                   <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Tuliskan jika santri memiliki riwayat penyakit khusus.</small>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-col form-group" style="flex:3;">
+                  <label class="form-label">Alamat Lengkap Calon Santri Sesuai KK (Desa, RT/RW, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
+                  <textarea id="psbAlamat" class="form-control" rows="2" placeholder="Nama jalan/dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
+                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Cantumkan alamat lengkap tempat tinggal calon santri sesuai Kartu Keluarga (KK).</small>
+                </div>
+                <div class="form-col form-group" style="flex:1;">
+                  <label class="form-label">Kode Pos <span style="color:red;">*</span></label>
+                  <input type="text" id="psbKodePos" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
                 </div>
               </div>
             </div>
@@ -1345,7 +1357,7 @@
             <!-- 3. DATA ORANG TUA / WALI (DISAMAKAN 100% DENGAN GOOGLE FORM PSB) -->
             <div style="margin-bottom:18px;">
               <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
-                <span>👨‍👩‍👦</span> 3. Data Orang Tua / Wali &amp; Alamat Lengkap
+                <span>👨‍👩‍👦</span> 3. Data Orang Tua / Wali &amp; Kontak Aktif
               </h4>
 
               <!-- Data Ayah -->
@@ -1469,25 +1481,13 @@
                 </div>
               </div>
 
-              <!-- Kontak WA Utama & Alamat + Kode Pos -->
-              <div class="form-row">
-                <div class="form-col form-group" style="flex:2;">
-                  <label class="form-label">No. HP (WA) Aktif Orang Tua / Wali (Utama untuk Informasi PSB) <span style="color:red;">*</span></label>
-                  <input type="tel" id="psbNoWa" class="form-control" placeholder="08xxxxxxxxxx" required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Nomor WA aktif yang dapat dihubungi panitia untuk informasi seleksi &amp; pengumuman.</small>
-                </div>
-                <div class="form-col form-group" style="flex:1;">
-                  <label class="form-label">Kode Pos <span style="color:red;">*</span></label>
-                  <input type="text" id="psbKodePos" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
-                </div>
+              <!-- Kontak WA Utama Orang Tua / Wali -->
+              <div class="form-group">
+                <label class="form-label">No. HP (WA) Aktif Orang Tua / Wali (Utama untuk Informasi PSB) <span style="color:red;">*</span></label>
+                <input type="tel" id="psbNoWa" class="form-control" placeholder="08xxxxxxxxxx" required>
+                <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Nomor WA aktif yang dapat dihubungi panitia untuk informasi seleksi &amp; pengumuman.</small>
               </div>
               <input type="hidden" id="psbPenghasilan" value="">
-
-              <div class="form-group">
-                <label class="form-label">Alamat Lengkap Sesuai KTP / KK (Desa, RT/RW, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
-                <textarea id="psbAlamat" class="form-control" rows="2" placeholder="Nama jalan/dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
-                <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Cantumkan alamat domisili lengkap sesuai KTP / KK orang tua/wali.</small>
-              </div>
             </div>
 
             <!-- 4. UPLOAD BERKAS DOKUMEN (5 BERKAS SESUAI GOOGLE FORM) -->

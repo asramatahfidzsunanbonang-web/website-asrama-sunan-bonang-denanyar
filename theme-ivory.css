@@ -912,6 +912,24 @@ section#psb .psb-cta-switch-card h4 {
 section#psb .psb-cta-switch-card p {
   color: #3a403c !important;
 }
+section#psb .psb-cta-switch-card .btn {
+  max-width: 100% !important;
+  white-space: normal !important;
+  height: auto !important;
+  line-height: 1.35 !important;
+  padding: 11px 16px !important;
+  font-size: 13.5px !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
+.search-mode-pill {
+  color: #1e293b !important;
+}
+.search-mode-pill.active {
+  background: #0f4c3a !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(10, 54, 41, 0.24) !important;
+}
 section#psb .psb-form-card .form-control,
 section#psb .psb-form-card input[type="text"],
 section#psb .psb-form-card input[type="tel"],

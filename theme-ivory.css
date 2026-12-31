@@ -2413,6 +2413,26 @@ a.wa-floating-btn {
 .hero-emblem-logo {
   display: none !important;
 }
+.hero-sub-yayasan {
+  display: block !important;
+  margin: 0 auto !important;
+  text-align: center !important;
+}
+.hero-sub-location-inline {
+  color: inherit !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  text-decoration: none !important;
+  background: none !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  display: inline !important;
+}
+.hero-sub-location-inline:hover {
+  text-decoration: underline !important;
+}
 
 /* Centered Hero — Desktop (>= 1025px) tetap pas 1 layar & simetris penuh */
 @media (min-width: 1025px) {

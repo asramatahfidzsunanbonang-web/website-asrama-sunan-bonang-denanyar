@@ -1598,10 +1598,10 @@ function renderDynamicWebContent() {
       if (el) el.textContent = yayasanVal;
     }
 
-    // 4. Baris 3: Lokasi / Wilayah
+    // 4. Baris 3: Lokasi / Wilayah (menyatu satu gaya dengan nama Yayasan)
     if (data.heroTitleLocation !== undefined && data.heroTitleLocation.trim() !== '') {
       const el = document.getElementById('webHeroTitleLocation');
-      if (el) el.innerHTML = `<span class="loc-pin">📍</span> ${escapeHtml(data.heroTitleLocation)}`;
+      if (el) el.textContent = data.heroTitleLocation.trim();
     }
 
     // 5. Posisi Logo di Banner (Kiri Besar / Kanan)

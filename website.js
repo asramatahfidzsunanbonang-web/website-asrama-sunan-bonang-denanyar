@@ -738,21 +738,44 @@ function initPondokIdentity() {
     return `https://${val}`;
   };
 
-  const bindSocial = (idText, idLink, idFooterLink, val, type) => {
+  const formatSocialHandleDisplay = (type, val) => {
+    if (!val) return '';
+    let s = String(val).trim();
+    if (/^https?:\/\//i.test(s)) {
+      try {
+        const u = new URL(s);
+        const segs = u.pathname.split('/').filter(Boolean);
+        let tail = segs.length > 0 ? decodeURIComponent(segs[segs.length - 1]) : u.hostname.replace(/^www\./, '');
+        if ((type === 'ig' || type === 'tiktok') && tail && !tail.startsWith('@')) tail = '@' + tail;
+        return tail;
+      } catch (e) {
+        return s.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '');
+      }
+    }
+    return s;
+  };
+
+  const bindSocial = (idText, idLink, idFooterLink, idFooterHandle, val, type) => {
     const textEl = document.getElementById(idText);
     if (textEl) textEl.textContent = val || '-';
     const linkEl = document.getElementById(idLink);
     if (linkEl) linkEl.href = formatSocialUrl(type, val);
     const footEl = document.getElementById(idFooterLink);
     if (footEl) footEl.href = formatSocialUrl(type, val);
+    const handleEl = document.getElementById(idFooterHandle);
+    if (handleEl) {
+      const disp = formatSocialHandleDisplay(type, val);
+      handleEl.textContent = disp;
+      handleEl.style.display = disp ? '' : 'none';
+    }
   };
 
-  bindSocial('textIgPutra', 'linkIgPutra', 'footerLinkIgPutra', medsos.igPutra, 'ig');
-  bindSocial('textIgPutri', 'linkIgPutri', 'footerLinkIgPutri', medsos.igPutri, 'ig');
-  bindSocial('textTiktokPutra', 'linkTiktokPutra', 'footerLinkTiktokPutra', medsos.tiktokPutra, 'tiktok');
-  bindSocial('textTiktokPutri', 'linkTiktokPutri', 'footerLinkTiktokPutri', medsos.tiktokPutri, 'tiktok');
-  bindSocial('textYoutube', 'linkYoutube', 'footerLinkYoutube', medsos.youtube, 'youtube');
-  bindSocial('textFacebook', 'linkFacebook', 'footerLinkFacebook', medsos.facebook, 'facebook');
+  bindSocial('textIgPutra', 'linkIgPutra', 'footerLinkIgPutra', 'footerHandleIgPutra', medsos.igPutra, 'ig');
+  bindSocial('textIgPutri', 'linkIgPutri', 'footerLinkIgPutri', 'footerHandleIgPutri', medsos.igPutri, 'ig');
+  bindSocial('textTiktokPutra', 'linkTiktokPutra', 'footerLinkTiktokPutra', 'footerHandleTiktokPutra', medsos.tiktokPutra, 'tiktok');
+  bindSocial('textTiktokPutri', 'linkTiktokPutri', 'footerLinkTiktokPutri', 'footerHandleTiktokPutri', medsos.tiktokPutri, 'tiktok');
+  bindSocial('textYoutube', 'linkYoutube', 'footerLinkYoutube', 'footerHandleYoutube', medsos.youtube, 'youtube');
+  bindSocial('textFacebook', 'linkFacebook', 'footerLinkFacebook', 'footerHandleFacebook', medsos.facebook, 'facebook');
 
   // WhatsApp Link Brosur PSB
   const waBrosur = document.getElementById('linkWaBrosur');

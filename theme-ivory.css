@@ -2472,7 +2472,7 @@ body.preview-centered .preview-centered-exit {
   body.preview-centered .hero-floating-photo img {
     width: 100% !important;
     height: auto !important;
-    max-height: 116px !important;
+    max-height: 104px !important;
     object-fit: contain !important;
     display: block !important;
     margin: 0 auto !important;
@@ -2565,6 +2565,7 @@ body.preview-centered .preview-centered-exit {
     padding: 8px 16px !important;
   }
   body.preview-centered .hero-psb-banner-btn .btn-psb-text {
+    flex: 0 1 auto !important;
     text-align: center !important;
   }
 
@@ -2652,6 +2653,16 @@ body.preview-centered .preview-centered-exit {
 
 /* Centered Hero — Mobile (<= 768px) */
 @media (max-width: 768px) {
+  .hero-portals-track.is-single-portal {
+    overflow-x: visible !important;
+  }
+  .hero-portals-track.is-single-portal .portal-box.is-single-horizontal {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
   body.preview-centered .hero-psb-banner-btn {
     text-align: center !important;
     align-items: center !important;

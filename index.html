@@ -2549,8 +2549,19 @@
         <img id="modalArticleImg" src="" alt="Cover" style="width:100%; max-height:360px; object-fit:cover; border-radius:12px; margin-bottom:20px; display:none;">
         <div id="modalArticleContent"></div>
       </div>
-      <div class="modal-footer" style="display:flex; justify-content:flex-end;">
-        <button class="btn btn-secondary" onclick="closeModalArticle()">Tutup</button>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div class="article-share-bar" style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="btn btn-whatsapp btn-sm" onclick="shareCurrentArticleToWa()" style="font-weight:700; font-size:12px; padding:7px 12px;">
+            Bagikan ke WhatsApp
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="copyCurrentArticleLink()" style="font-weight:700; font-size:12px; padding:7px 12px;">
+            Salin Link
+          </button>
+          <button type="button" id="btnNativeShareArticle" class="btn btn-secondary btn-sm" onclick="nativeShareCurrentArticle()" style="display:none; font-weight:700; font-size:12px; padding:7px 12px;">
+            Bagikan Lainnya
+          </button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeModalArticle()">Tutup</button>
       </div>
     </div>
   </div>
@@ -2799,7 +2810,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="website.js?v=20261231-tahfidztracks"></script>
+  <script src="website.js?v=20261231-shareberita"></script>
   <!-- Library Excel (861 KB) dimuat non-blocking agar halaman depan langsung cepat terbuka di HP -->
   <script src="xlsx.full.min.js" async></script>
   <!-- ================= MODAL DETAIL PROFIL ALUMNI ================= -->

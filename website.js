@@ -2346,9 +2346,14 @@ function renderArticles() {
         </div>
         <h3 class="article-title">${escapeHtml(item.title)}</h3>
         <p class="article-snippet">${escapeHtml(item.snippet || '')}</p>
-        <button class="btn btn-outline-primary btn-sm" style="align-self:flex-start; margin-top:auto;" onclick="bacaArtikelDetail('${item.id}')">
-          Baca Selengkapnya →
-        </button>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; width:100%; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="bacaArtikelDetail('${escapeHtml(item.id)}')">
+            Baca Selengkapnya →
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); shareArticleQuick('${escapeHtml(item.id)}')" style="font-size:11.5px; padding:6px 10px; font-weight:700;" title="Bagikan link berita ini ke WhatsApp atau Medsos">
+            Bagikan
+          </button>
+        </div>
       </div>
     `;
     container.appendChild(card);
@@ -2360,6 +2365,7 @@ function renderArticles() {
   if (typeof initInteractiveCardClicks === 'function') {
     initInteractiveCardClicks();
   }
+  checkPendingSharedArticleDeepLink();
 }
 
 function filterArticles(category, btnElement) {
@@ -2471,6 +2477,109 @@ function renderArticleBlocksPublic(item) {
   }).join('');
 }
 
+let pendingSharedArticleId = '';
+try {
+  const _sp = new URLSearchParams(window.location.search);
+  pendingSharedArticleId = (_sp.get('berita') || _sp.get('artikel') || '').trim();
+} catch (e) {}
+
+function getArticleShareUrl(articleId) {
+  const base = `${window.location.origin}${window.location.pathname}`;
+  return `${base}?berita=${encodeURIComponent(articleId)}`;
+}
+
+function extractArticleShareSnippet(item) {
+  if (!item) return '';
+  let raw = (item.snippet || '').trim();
+  if (!raw && Array.isArray(item.blocks)) {
+    const firstTxt = item.blocks.find(b => b && (b.type === 'paragraph' || b.type === 'image_side' || b.type === 'quote') && String(b.text || '').trim());
+    if (firstTxt) raw = String(firstTxt.text || '').trim();
+  }
+  if (!raw && item.content) raw = String(item.content).trim();
+  raw = raw.replace(/<[^>]+>/g, ' ').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\s+/g, ' ').trim();
+  if (raw.length > 160) raw = raw.slice(0, 157).trimEnd() + '...';
+  return raw;
+}
+
+function buildArticleShareMessage(item) {
+  const pondokName = (WebState.settings && WebState.settings.namaPondok) || "Asrama Tahfidz Sunan Bonang Denanyar";
+  const url = getArticleShareUrl(item.id);
+  const snippet = extractArticleShareSnippet(item);
+  return `*${item.title}*\n_${pondokName}_\n\n` +
+    (snippet ? `${snippet}\n\n` : '') +
+    `Baca selengkapnya:\n${url}`;
+}
+
+function shareCurrentArticleToWa(articleId) {
+  const targetId = articleId || currentActiveArticleId;
+  const item = (WebState.articles || []).find(a => a.id === targetId);
+  if (!item) return;
+  const msg = buildArticleShareMessage(item);
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+}
+window.shareCurrentArticleToWa = shareCurrentArticleToWa;
+
+function copyCurrentArticleLink(articleId) {
+  const targetId = articleId || currentActiveArticleId;
+  const item = (WebState.articles || []).find(a => a.id === targetId);
+  if (!item) return;
+  const url = getArticleShareUrl(item.id);
+  const done = () => {
+    if (typeof showToast === 'function') {
+      showToast("Link berita berhasil disalin! Siap ditempel ke WhatsApp atau Medsos.", "success");
+    }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => {
+      prompt("Salin tautan berita berikut:", url);
+    });
+  } else {
+    prompt("Salin tautan berita berikut:", url);
+  }
+}
+window.copyCurrentArticleLink = copyCurrentArticleLink;
+
+function nativeShareCurrentArticle(articleId) {
+  const targetId = articleId || currentActiveArticleId;
+  const item = (WebState.articles || []).find(a => a.id === targetId);
+  if (!item) return;
+  const url = getArticleShareUrl(item.id);
+  const snippet = extractArticleShareSnippet(item);
+  if (navigator.share) {
+    navigator.share({
+      title: item.title,
+      text: snippet ? `${item.title} — ${snippet}` : item.title,
+      url: url
+    }).catch(() => {});
+  } else {
+    copyCurrentArticleLink(targetId);
+  }
+}
+window.nativeShareCurrentArticle = nativeShareCurrentArticle;
+
+function shareArticleQuick(articleId) {
+  if (navigator.share) {
+    nativeShareCurrentArticle(articleId);
+  } else {
+    shareCurrentArticleToWa(articleId);
+  }
+}
+window.shareArticleQuick = shareArticleQuick;
+
+function checkPendingSharedArticleDeepLink() {
+  if (!pendingSharedArticleId) return;
+  const found = (WebState.articles || []).find(a => a && a.id === pendingSharedArticleId);
+  if (!found) return;
+  const targetId = pendingSharedArticleId;
+  pendingSharedArticleId = '';
+  setTimeout(() => {
+    if (typeof navigateToView === 'function') {
+      try { navigateToView('artikel'); } catch (e) {}
+    }
+    bacaArtikelDetail(targetId);
+  }, 60);
+}
+
 function bacaArtikelDetail(id) {
   currentActiveArticleId = id;
   const item = WebState.articles.find(a => a.id === id);
@@ -2498,11 +2607,37 @@ function bacaArtikelDetail(id) {
   }
 
   document.getElementById('modalArticleContent').innerHTML = formattedContent;
+
+  const btnNative = document.getElementById('btnNativeShareArticle');
+  if (btnNative) {
+    btnNative.style.display = (typeof navigator !== 'undefined' && typeof navigator.share === 'function') ? 'inline-flex' : 'none';
+  }
+
+  // Perbarui URL dengan ?berita=<id> agar alamat browser langsung bisa dibagikan
+  try {
+    if (window.history && window.history.replaceState) {
+      const nextUrl = `${window.location.pathname}?berita=${encodeURIComponent(item.id)}${window.location.hash || ''}`;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  } catch (e) {}
+
   document.getElementById('modalArticle').classList.add('active');
 }
 
 function closeModalArticle() {
   document.getElementById('modalArticle').classList.remove('active');
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.has('berita') || sp.has('artikel')) {
+      sp.delete('berita');
+      sp.delete('artikel');
+      const qs = sp.toString();
+      const cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + (window.location.hash || '');
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', cleanUrl);
+      }
+    }
+  } catch (e) {}
 }
 
 // ================= MODAL DETAIL FASILITAS INTERAKTIF =================

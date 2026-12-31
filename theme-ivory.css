@@ -2424,6 +2424,58 @@ section#psb .psb-step-item {
   color: var(--dark-700);
   line-height: 1.65;
 }
+
+/* Pilihan 4 Jalur Target Program Tahfidz (10, 15, 20 Bulan & Reguler) */
+.tahfidz-tracks-box {
+  background: #f4f8f5;
+  border: 1px solid #cce0d4;
+  border-radius: 11px;
+  padding: 10px 11px;
+  margin: 0 0 12px 0;
+}
+.tahfidz-tracks-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--primary-800);
+  margin-bottom: 7px;
+}
+.tahfidz-tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.tahfidz-track-pill {
+  background: #ffffff;
+  border: 1px solid #c9ddd1;
+  border-left: 3px solid var(--primary-700);
+  border-radius: 8px;
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tahfidz-track-pill strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--primary-900);
+  line-height: 1.2;
+}
+.tahfidz-track-pill span {
+  font-size: 10.5px;
+  color: var(--dark-600);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.tahfidz-track-pill.is-reguler {
+  background: #fcfaf3;
+  border-color: #e4d4b0;
+  border-left-color: var(--gold-500);
+}
+.tahfidz-track-pill.is-reguler strong {
+  color: var(--gold-700);
+}
 @media (max-width: 900px) {
   .diniyah-cards-grid {
     grid-template-columns: 1fr;

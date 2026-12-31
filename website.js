@@ -181,16 +181,17 @@ const DEFAULT_PROGRAMS = [
     stage: "Tahap 3 - Target 30 Juz Bil-Ghaib",
     icon: "🕌",
     image: "https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?auto=format&fit=crop&w=1200&q=80",
-    snippet: "Dikhususkan bagi alumni wisuda Binnadzor. Tidak memakai jenjang kelas, melainkan langsung dibina per Halaqah Ustadz.",
-    fullDesc: "Jenjang inti tahfidzul Qur'an. Santri dibimbing dalam halaqah kecil oleh Ustadz spesialis tahfidz. Menerapkan disiplin ketat setoran hafalan baru (Ziyadah) setiap ba'da Shubuh dan ba'da Maghrib, serta kewajiban mengulang hafalan lama (Muraja'ah) terpimpin setiap harinya.",
-    targetHafalan: "Khatam Hafalan 30 Juz Al-Qur'an secara Bil-Ghaib (tanpa melihat mushaf) dengan standar mutqin.",
-    metode: "Sistem Ziyadah (Hafalan Baru) 1-2 halaman/hari, Sabqi (hafalan kemarin), Manzil (hafalan lama), dan Muraja'ah Kubro mingguan.",
+    snippet: "Dibina langsung per Halaqah Ustadz dengan 4 pilihan jalur: Target 10 Bulan, 15 Bulan, 20 Bulan Khatam, dan Reguler (tanpa target khusus).",
+    fullDesc: "Jenjang inti tahfidzul Qur'an. Santri dibimbing dalam halaqah kecil oleh Ustadz spesialis tahfidz dengan pilihan 4 jalur pembinaan — Target 10 Bulan Khatam, Target 15 Bulan Khatam, Target 20 Bulan Khatam, serta Jalur Reguler (tanpa target waktu khusus, menyesuaikan ritme belajar & sekolah formal santri). Menerapkan disiplin setoran hafalan baru (Ziyadah) dan kewajiban mengulang hafalan lama (Muraja'ah) terpimpin setiap harinya.",
+    targetHafalan: "4 Pilihan Jalur: Target Khatam 30 Juz dalam 10 Bulan, 15 Bulan, 20 Bulan, atau Jalur Reguler (tanpa target waktu khusus) secara Bil-Ghaib mutqin.",
+    metode: "Sistem Ziyadah (Hafalan Baru) sesuai jalur target masing-masing santri, Sabqi (hafalan kemarin), Manzil (hafalan lama), dan Muraja'ah Kubro mingguan.",
     evaluasi: "Ujian kenaikan juz (Tasmi' 1 Juz sekali duduk), evaluasi bulanan, dan sidang kelayakan wisuda akbar 30 Juz.",
     features: [
-      "Pembagian per Ustadz: Santri dibina langsung di Halaqah Asatidz spesialis tahfidz",
-      "Target Hafalan 30 Juz Bil-Ghaib (Tanpa melihat mushaf secara mutqin)",
-      "Metode Ziyadah & Muraja'ah Harian Terpimpin dengan kartu setoran digital",
-      "Persiapan sidang kelulusan & wisuda akbar Tahfidz 30 Juz"
+      "Program Target 10 Bulan Khatam 30 Juz (Intensif akselerasi tinggi)",
+      "Program Target 15 Bulan Khatam 30 Juz (Intensif menengah)",
+      "Program Target 20 Bulan Khatam 30 Juz (Terukur & seimbang)",
+      "Program Reguler (Tanpa target waktu khusus, fleksibel menyesuaikan kemampuan & sekolah santri)",
+      "Pembagian per Halaqah Ustadz spesialis tahfidz + Ziyadah & Muraja'ah harian terpimpin"
     ]
   },
   {
@@ -1716,7 +1717,7 @@ function renderDynamicWebContent() {
       const el = document.getElementById('webDescMaqbul');
       if (el) el.innerHTML = escapeHtml(data.descMaqbul).replace(/\n/g, '<br>');
     }
-    if (data.descTahfidz) {
+    if (data.descTahfidz && !String(data.descTahfidz).includes('Dikhususkan bagi alumni wisuda Binnadzor')) {
       const el = document.getElementById('webDescTahfidz');
       if (el) el.innerHTML = escapeHtml(data.descTahfidz).replace(/\n/g, '<br>');
     }

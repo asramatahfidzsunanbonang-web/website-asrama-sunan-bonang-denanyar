@@ -14424,7 +14424,7 @@ const DEFAULT_WEB_CONTENT = {
   misiPesantren: "Menyelenggarakan pembelajaran tilawah Al-Qur'an secara fasih dengan kaidah tajwid dan makharijul huruf yang kokoh (Program Binnadzor).\nMembimbing santri menghafal Al-Qur'an 30 Juz secara mutqin dengan metode ziyadah dan muraja'ah intensif (Program Tahfidz).\nMenanamkan panca jiwa pesantren: keikhlasan, kesederhanaan, kemandirian, ukhuwah Islamiyah, dan kebebasan berfikir yang bertanggung jawab.\nMembekali santri dengan kajian kitab kuning (fiqih ibadah, aqidah, akhlaq, dan bahasa Arab).",
   descBinnadzor: "Jenjang awal wajib bagi santri baru. Dikelompokkan ke dalam Kelas A, B, C, D, E (dengan rombel A1, A2, B1, B2... dst.) dan dibina langsung oleh Ustadz pengampu tiap kelas.",
   descMaqbul: "Jembatan akselerasi pra-tahfidz. Setiap 3 bulan sekali diadakan Tes Maqbul untuk menguji ketuntasan bacaan dan hafalan santri Binnadzor.",
-  descTahfidz: "Dikhususkan bagi alumni wisuda Binnadzor. Tidak menggunakan jenjang kelas, melainkan langsung dibina per Halaqah Ustadz pembimbing.",
+  descTahfidz: "Dibina langsung per Halaqah Ustadz spesialis tahfidz dengan 4 pilihan jalur target khatam 30 Juz: Target 10 Bulan, 15 Bulan, 20 Bulan, dan Reguler (tanpa target khusus).",
   descPascaTahfidz: "Dikhususkan bagi mahasantri yang telah khatam 30 Juz, memenuhi kualifikasi ketuntasan, dan resmi diwisuda Tahfidz. Tidak memakai jenjang kelas, melainkan dibina langsung per Ustadz Pengampu.",
   fotoBinnadzor: "",
   fotoMaqbul: "",

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20261231-previewtengah2">
+  <link rel="stylesheet" href="theme-ivory.css?v=20261231-centeredlive">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -63,15 +63,6 @@
   </script>
 </head>
 <body class="portal-mode-simple view-beranda">
-  <script>
-    if (new URLSearchParams(window.location.search).get('preview') === 'tengah') {
-      document.body.classList.add('preview-centered');
-    }
-  </script>
-  <div id="previewCenteredBanner" class="preview-centered-banner" style="display:none;">
-    <span>Mode Contoh Sementara: <strong>Beranda Rata Tengah</strong></span>
-    <a href="./" class="preview-centered-exit">Lihat Versi Asli →</a>
-  </div>
 
   <!-- ================= 1. ULTRA-SLEEK TOP NOTICE BAR ================= -->
   <div class="top-notice-bar">
@@ -232,25 +223,13 @@
 
     <div class="hero-container">
       <div>
-        <!-- Header Baris Atas: Logo Besar & Teks Sambutan (Bisa Kiri Besar atau di Kanan) -->
+        <!-- Header Baris Atas: Teks Sambutan Resmi (Logo sudah tampil di Header Utama) -->
         <div class="hero-identity-bar logo-pos-left reveal-on-scroll reveal-up" id="webHeroHeaderLockup">
-          <!-- Logo Emblem Besar & Megah (76px) -->
-          <div class="hero-crest-column" id="webHeroCrestColumn">
-            <div class="brand-logo hero-emblem-logo" id="webHeroStandaloneLogo" title="Logo Resmi Asrama Tahfidz Sunan Bonang">
-              🕌
-            </div>
-          </div>
-
           <!-- Teks Sambutan Resmi -->
           <div class="hero-welcome-badge" id="webHeroWelcomeBadge">
             <span class="welcome-pulse-dot"></span>
             <span class="welcome-text" id="webHeroBismillah">Selamat Datang di Website Resmi</span>
           </div>
-
-          <!-- Tombol Cepat Pengatur Posisi Logo (Kiri / Kanan) - KHUSUS ADMIN (Tersembunyi secara Default untuk Publik) -->
-          <button type="button" class="btn-toggle-logo-pos" id="btnToggleHeroLogoPos" onclick="toggleHeroLogoPosition()" title="Pengaturan Cepat Admin: Pindahkan posisi logo ke Kiri atau Kanan" style="display: none;">
-            ⚙️ Pindah Logo (Admin)
-          </button>
         </div>
 
         <!-- Judul Bertingkat Lembaga (1 Baris Penuh - Gagah & Elegan) -->

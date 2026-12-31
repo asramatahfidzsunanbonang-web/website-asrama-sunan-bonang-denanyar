@@ -2406,45 +2406,25 @@ a.wa-floating-btn {
 }
 
 /* =========================================================================
-   MODE CONTOH SEMENTARA: BERANDA RATA TENGAH (?preview=tengah)
-   Hanya aktif saat URL memiliki ?preview=tengah — tidak mengganggu beranda asli
+   BERANDA RATA TENGAH PERMANEN (PC & HP — Simetris, Bersih, Tanpa Logo Ganda)
    ========================================================================= */
-body.preview-centered .preview-centered-banner {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  background: #fef08a;
-  color: #422006;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 14px;
-  border-bottom: 1px solid #eab308;
-  position: relative;
-  z-index: 1200;
-}
-body.preview-centered .preview-centered-exit {
-  background: #0a3629;
-  color: #ffffff;
-  text-decoration: none;
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
+.hero-crest-column,
+#webHeroCrestColumn,
+.hero-emblem-logo {
+  display: none !important;
 }
 
 /* Centered Hero — Desktop (>= 1025px) tetap pas 1 layar & simetris penuh */
 @media (min-width: 1025px) {
-  body.preview-centered.portal-mode-simple.view-beranda header#beranda {
+  body.portal-mode-simple.view-beranda header#beranda {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    padding: 10px 24px 12px 24px !important;
+    padding: 12px 24px 14px 24px !important;
   }
 
-  body.preview-centered .hero-floating-photo-container {
+  body.portal-mode-simple.view-beranda .hero-floating-photo-container {
     position: relative !important;
     top: auto !important;
     right: auto !important;
@@ -2453,124 +2433,119 @@ body.preview-centered .preview-centered-exit {
     transform: none !important;
     width: auto !important;
     max-width: 100% !important;
-    margin: 0 auto 2px auto !important;
+    margin: 0 auto 4px auto !important;
     display: flex !important;
     justify-content: center !important;
     z-index: 4 !important;
   }
-  body.preview-centered .hero-floating-photo {
+  body.portal-mode-simple.view-beranda .hero-floating-photo {
     position: relative !important;
     top: auto !important;
     left: auto !important;
     right: auto !important;
     transform: none !important;
-    width: 185px !important;
-    max-width: 185px !important;
+    width: 196px !important;
+    max-width: 196px !important;
     height: auto !important;
     margin: 0 auto !important;
   }
-  body.preview-centered .hero-floating-photo img {
+  body.portal-mode-simple.view-beranda .hero-floating-photo img {
     width: 100% !important;
     height: auto !important;
-    max-height: 104px !important;
+    max-height: 118px !important;
     object-fit: contain !important;
     display: block !important;
     margin: 0 auto !important;
   }
 
-  body.preview-centered .hero-container {
+  body.portal-mode-simple.view-beranda .hero-container {
     max-width: 1200px !important;
     width: 100% !important;
     margin: 0 auto !important;
     display: grid !important;
     grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
-    gap: 8px 12px !important;
+    gap: 9px 12px !important;
     align-items: stretch !important;
   }
-  body.preview-centered .hero-container > div:first-child,
-  body.preview-centered .hero-right-column {
+  body.portal-mode-simple.view-beranda .hero-container > div:first-child,
+  body.portal-mode-simple.view-beranda .hero-right-column {
     display: contents !important;
   }
 
-  body.preview-centered .hero-identity-bar {
+  body.portal-mode-simple.view-beranda .hero-identity-bar {
     grid-column: 1 / -1 !important;
     justify-content: center !important;
     margin: 0 auto 2px auto !important;
     gap: 8px !important;
   }
-  body.preview-centered .hero-emblem-logo {
-    width: 36px !important;
-    height: 36px !important;
-    min-width: 36px !important;
-  }
-  body.preview-centered .hero-title-container {
+  body.portal-mode-simple.view-beranda .hero-title-container {
     grid-column: 1 / -1 !important;
     text-align: center !important;
     margin: 0 auto 4px auto !important;
   }
-  body.preview-centered .hero-main-name {
+  body.portal-mode-simple.view-beranda .hero-main-name {
     text-align: center !important;
-    font-size: clamp(22px, 2.2vw, 29px) !important;
-    margin: 0 0 3px 0 !important;
+    font-size: clamp(22px, 2.25vw, 30px) !important;
+    margin: 0 0 4px 0 !important;
   }
-  body.preview-centered .hero-subtitle {
+  body.portal-mode-simple.view-beranda .hero-subtitle {
     grid-column: 1 / -1 !important;
     text-align: center !important;
     max-width: 760px !important;
     margin: 0 auto 4px auto !important;
-    font-size: 12.2px !important;
-    line-height: 1.45 !important;
+    font-size: 12.4px !important;
+    line-height: 1.48 !important;
   }
 
   /* Panel Menu Utama — Rata Tengah & Rapi */
-  body.preview-centered .hero-quick-launcher {
+  body.portal-mode-simple.view-beranda .hero-quick-launcher {
     grid-column: 1 / -1 !important;
     margin: 0 !important;
-    padding: 8px 12px !important;
+    padding: 9px 12px !important;
   }
-  body.preview-centered .quick-launcher-header {
+  body.portal-mode-simple.view-beranda .quick-launcher-header {
     justify-content: center !important;
     text-align: center !important;
     margin-bottom: 6px !important;
   }
-  body.preview-centered .quick-launcher-controls {
+  body.portal-mode-simple.view-beranda .quick-launcher-controls {
     display: none !important;
   }
-  body.preview-centered .quick-launcher-grid {
+  body.portal-mode-simple.view-beranda .quick-launcher-grid {
     display: flex !important;
     flex-wrap: wrap !important;
     justify-content: center !important;
     gap: 6px !important;
   }
-  body.preview-centered .launcher-pill {
+  body.portal-mode-simple.view-beranda .launcher-pill {
     flex: 0 1 215px !important;
     justify-content: center !important;
     text-align: center !important;
     padding: 6px 10px !important;
   }
-  body.preview-centered .launcher-pill .launcher-info {
+  body.portal-mode-simple.view-beranda .launcher-pill .launcher-info {
     align-items: center !important;
     text-align: center !important;
   }
 
   /* Banner PSB Online — Rata Tengah */
-  body.preview-centered .hero-cta-strip {
+  body.portal-mode-simple.view-beranda .hero-cta-strip {
     grid-column: 1 / -1 !important;
     margin: 0 !important;
   }
-  body.preview-centered .hero-psb-banner-btn {
+  body.portal-mode-simple.view-beranda .hero-psb-banner-btn {
     justify-content: center !important;
     text-align: center !important;
     gap: 14px 20px !important;
     padding: 8px 16px !important;
   }
-  body.preview-centered .hero-psb-banner-btn .btn-psb-text {
+  body.portal-mode-simple.view-beranda .hero-psb-banner-btn .btn-psb-text {
     flex: 0 1 auto !important;
     text-align: center !important;
   }
 
   /* Baris Bawah 3 Panel Sejajar Simetris: Panel Wali | Berita Pilihan | Ringkasan Data */
-  body.preview-centered .hero-portals-wrapper {
+  body.portal-mode-simple.view-beranda .hero-portals-wrapper {
     grid-column: 1 / 5 !important;
     margin: 0 !important;
     padding: 9px 11px !important;
@@ -2578,11 +2553,11 @@ body.preview-centered .preview-centered-exit {
     flex-direction: column !important;
     justify-content: space-between !important;
   }
-  body.preview-centered .hero-portals-header {
+  body.portal-mode-simple.view-beranda .hero-portals-header {
     justify-content: center !important;
     margin-bottom: 6px !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal {
     flex-direction: column !important;
     align-items: center !important;
     text-align: center !important;
@@ -2590,18 +2565,18 @@ body.preview-centered .preview-centered-exit {
     flex: 1 !important;
     justify-content: space-between !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal .portal-box-content > div {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal .portal-box-content > div {
     justify-content: center !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal .portal-box-text {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal .portal-box-text {
     text-align: center !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal .portal-box-action {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal .portal-box-action {
     width: 100% !important;
     justify-content: center !important;
   }
 
-  body.preview-centered .hero-right-column.has-pinned-articles .hero-pinned-card {
+  body.portal-mode-simple.view-beranda .hero-right-column.has-pinned-articles .hero-pinned-card {
     grid-column: 5 / 9 !important;
     margin: 0 !important;
     padding: 9px 11px !important;
@@ -2609,21 +2584,21 @@ body.preview-centered .preview-centered-exit {
     flex-direction: column !important;
     justify-content: space-between !important;
   }
-  body.preview-centered .hero-right-column:not(.has-pinned-articles) .hero-pinned-card {
+  body.portal-mode-simple.view-beranda .hero-right-column:not(.has-pinned-articles) .hero-pinned-card {
     display: none !important;
   }
-  body.preview-centered .hero-container:not(:has(.hero-right-column.has-pinned-articles)) .hero-portals-wrapper {
+  body.portal-mode-simple.view-beranda .hero-container:not(:has(.hero-right-column.has-pinned-articles)) .hero-portals-wrapper {
     grid-column: 1 / 7 !important;
   }
-  body.preview-centered .hero-container:not(:has(.hero-right-column.has-pinned-articles)) .hero-card-banner {
+  body.portal-mode-simple.view-beranda .hero-container:not(:has(.hero-right-column.has-pinned-articles)) .hero-card-banner {
     grid-column: 7 / 13 !important;
   }
-  body.preview-centered .hero-pinned-header {
+  body.portal-mode-simple.view-beranda .hero-pinned-header {
     justify-content: space-between !important;
     margin-bottom: 6px !important;
   }
 
-  body.preview-centered .hero-card-banner {
+  body.portal-mode-simple.view-beranda .hero-card-banner {
     grid-column: 9 / 13 !important;
     margin: 0 !important;
     padding: 9px 11px !important;
@@ -2631,22 +2606,22 @@ body.preview-centered .preview-centered-exit {
     flex-direction: column !important;
     justify-content: space-between !important;
   }
-  body.preview-centered .hero-card-banner > div:first-child {
+  body.portal-mode-simple.view-beranda .hero-card-banner > div:first-child {
     justify-content: center !important;
     margin-bottom: 6px !important;
   }
-  body.preview-centered .hero-stats-in-card {
+  body.portal-mode-simple.view-beranda .hero-stats-in-card {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
   }
-  body.preview-centered .hero-stats-in-card .hero-stat-item {
+  body.portal-mode-simple.view-beranda .hero-stats-in-card .hero-stat-item {
     text-align: center !important;
     padding: 7px 6px !important;
   }
-  body.preview-centered .hero-stats-in-card .hero-stat-item h3 {
+  body.portal-mode-simple.view-beranda .hero-stats-in-card .hero-stat-item h3 {
     font-size: 16px !important;
   }
-  body.preview-centered .hero-stats-in-card .hero-stat-item p {
+  body.portal-mode-simple.view-beranda .hero-stats-in-card .hero-stat-item p {
     font-size: 10px !important;
   }
 }
@@ -2663,40 +2638,40 @@ body.preview-centered .preview-centered-exit {
     max-width: 100% !important;
     box-sizing: border-box !important;
   }
-  body.preview-centered .hero-psb-banner-btn {
+  body.portal-mode-simple.view-beranda .hero-psb-banner-btn {
     text-align: center !important;
     align-items: center !important;
   }
-  body.preview-centered .hero-psb-banner-btn .btn-psb-text {
+  body.portal-mode-simple.view-beranda .hero-psb-banner-btn .btn-psb-text {
     text-align: center !important;
   }
-  body.preview-centered .hero-psb-actions {
+  body.portal-mode-simple.view-beranda .hero-psb-actions {
     justify-content: center !important;
   }
-  body.preview-centered .hero-portals-header {
+  body.portal-mode-simple.view-beranda .hero-portals-header {
     justify-content: center !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal {
     text-align: center !important;
     align-items: center !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal .portal-box-content > div {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal .portal-box-content > div {
     justify-content: center !important;
   }
-  body.preview-centered .portal-box.is-single-horizontal .portal-box-text {
+  body.portal-mode-simple.view-beranda .portal-box.is-single-horizontal .portal-box-text {
     text-align: center !important;
   }
-  body.preview-centered .hero-card-banner > div:first-child {
+  body.portal-mode-simple.view-beranda .hero-card-banner > div:first-child {
     justify-content: center !important;
   }
-  body.preview-centered .hero-stats-in-card .hero-stat-item {
+  body.portal-mode-simple.view-beranda .hero-stats-in-card .hero-stat-item {
     text-align: center !important;
   }
-  body.preview-centered .quick-launcher-grid .launcher-pill {
+  body.portal-mode-simple.view-beranda .quick-launcher-grid .launcher-pill {
     justify-content: center !important;
     text-align: center !important;
   }
-  body.preview-centered .quick-launcher-grid .launcher-pill .launcher-info {
+  body.portal-mode-simple.view-beranda .quick-launcher-grid .launcher-pill .launcher-info {
     align-items: center !important;
     text-align: center !important;
   }

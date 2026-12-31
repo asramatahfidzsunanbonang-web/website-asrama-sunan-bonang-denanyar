@@ -906,6 +906,12 @@ section#psb .psb-cta-switch-card {
   border-top: 3.5px solid var(--primary-800) !important;
   box-shadow: 0 12px 30px rgba(10, 54, 41, 0.09) !important;
 }
+section#psb .psb-cta-switch-card h4 {
+  color: #0a3629 !important;
+}
+section#psb .psb-cta-switch-card p {
+  color: #3a403c !important;
+}
 section#psb .psb-form-card .form-control,
 section#psb .psb-form-card input[type="text"],
 section#psb .psb-form-card input[type="tel"],

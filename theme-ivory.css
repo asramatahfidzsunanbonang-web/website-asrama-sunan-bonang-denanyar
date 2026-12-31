@@ -2424,6 +2424,9 @@ section#psb .psb-step-item {
 #modalPwaInstallGuide {
   z-index: 100010 !important;
 }
+#modalBrosurZoom {
+  z-index: 100020 !important;
+}
 
 /* Pil Saluran Medsos Footer dengan Nama Akun (Rapi 1 baris di PC, proporsional di HP) */
 .footer-social-pill {

@@ -1163,7 +1163,7 @@ function filterFormalSchools(category, btnElement) {
 let activeSchoolModalIndex = null;
 
 function zoomSchoolBrosurPublic(index, pageNum = 1) {
-  const schools = getWebsiteFormalSchools();
+  const schools = getActiveFormalSchools();
   const school = schools[index];
   if (!school) return;
   const src = pageNum === 2 ? school.brosurImage2 : school.brosurImage;
@@ -1312,15 +1312,19 @@ function zoomBrosurSekolah(imgSrc, title) {
     imgEl.src = imgSrc;
     if (titleEl) titleEl.textContent = `Brosur ${title}`;
     zoomModal.style.display = 'flex';
+    zoomModal.classList.add('active');
   }
 }
+window.zoomBrosurSekolah = zoomBrosurSekolah;
 
 function closeModalBrosurZoom() {
   const zoomModal = document.getElementById('modalBrosurZoom');
   if (zoomModal) {
+    zoomModal.classList.remove('active');
     zoomModal.style.display = 'none';
   }
 }
+window.closeModalBrosurZoom = closeModalBrosurZoom;
 
 // ================= EKSTRAKURIKULER SANTRI =================
 let currentEkskulFilter = 'semua';

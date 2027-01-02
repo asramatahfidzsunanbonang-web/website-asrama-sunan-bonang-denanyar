@@ -2176,7 +2176,7 @@ function renderAbsensiUstadzTable() {
 
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-state" style="padding:28px 16px; text-align:center;">
-      <div style="font-size:26px; margin-bottom:8px;">👳‍♂️</div>
+      
       <div style="font-weight:700; color:#334155;">Tidak ada Ustadz / Ustadzah yang sesuai filter.</div>
     </td></tr>`;
     updateAbsensiUstadzStats(0, 0, 0, 0, 0, 0);
@@ -2197,7 +2197,7 @@ function renderAbsensiUstadzTable() {
     else countBelum++;
 
     const jk = getUstadzGender(ustadz);
-    const icon = jk === 'P' ? '🧕' : '👳‍♂️';
+    const icon = '';
 
     const tr = document.createElement('tr');
     tr.id = `rowAbsenUst_${ustadz.id}`;
@@ -2858,7 +2858,7 @@ function renderRiwayatAbsensiUstadzTable() {
     if (!groupMap.has(key)) {
       groupMap.set(key, {
         key,
-        title: modeRiwayatUstadz === 'nama' ? `👳‍♂️ ${namaUst}` : `📅 ${formatTanggalIndo(r.tanggal)}`,
+        title: modeRiwayatUstadz === 'nama' ? `${namaUst}` : `📅 ${formatTanggalIndo(r.tanggal)}`,
         subtitle: modeRiwayatUstadz === 'nama' ? halaqah : '',
         items: []
       });
@@ -3290,7 +3290,7 @@ function renderTabelKelolaUstadz() {
       : `<span class="badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-size:11px; padding:3px 8px; border-radius:999px; font-weight:700;">○ Nonaktif</span>`;
     
     const jk = getUstadzGender(u);
-    const icon = jk === 'P' ? '🧕' : '👳‍♂️';
+    const icon = '';
 
     return `
       <tr style="border-bottom:1px solid #f1f5f9; ${!isAktif ? 'opacity:0.65; background:#fafafa;' : ''}">
@@ -5126,13 +5126,13 @@ function populatePerombakanHalaqahDropdowns() {
   const activeGender = AppState.activeGenderFilter || '';
   const groups = [];
   if (!activeGender || activeGender === 'L') {
-    groups.push({ label: '👳‍♂️ Kelas Binnadzor Putra', list: getHalaqahOptionsByFilter('Binnadzor', 'L') });
-    groups.push({ label: '👳‍♂️ Halaqah Tahfidz Putra', list: getHalaqahOptionsByFilter('Tahfidz', 'L') });
+    groups.push({ label: 'Kelas Binnadzor Putra', list: getHalaqahOptionsByFilter('Binnadzor', 'L') });
+    groups.push({ label: 'Halaqah Tahfidz Putra', list: getHalaqahOptionsByFilter('Tahfidz', 'L') });
     groups.push({ label: '👑 Pasca Tahfidz Putra', list: getHalaqahOptionsByFilter('Pasca Tahfidz', 'L') });
   }
   if (!activeGender || activeGender === 'P') {
-    groups.push({ label: '🧕 Kelas Binnadzor Putri', list: getHalaqahOptionsByFilter('Binnadzor', 'P') });
-    groups.push({ label: '🧕 Halaqah Tahfidz Putri', list: getHalaqahOptionsByFilter('Tahfidz', 'P') });
+    groups.push({ label: 'Kelas Binnadzor Putri', list: getHalaqahOptionsByFilter('Binnadzor', 'P') });
+    groups.push({ label: 'Halaqah Tahfidz Putri', list: getHalaqahOptionsByFilter('Tahfidz', 'P') });
     groups.push({ label: '👑 Pasca Tahfidz Putri', list: getHalaqahOptionsByFilter('Pasca Tahfidz', 'P') });
   }
 
@@ -6042,7 +6042,7 @@ function updateAdminSetoranTasmiPutriBanner() {
     box.style.display = 'block';
     box.innerHTML = `
       <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:10px; padding:9px 12px; font-size:12px; color:#831843; line-height:1.45;">
-        <strong>🧕 Info Tasmi' Golongan Putri:</strong> Total <strong>${info.totalJuz} Juz</strong> • Wajib <strong>${escapeHtml(info.nextRequired.label)}</strong> sebelum naik ke juz baru. (Setoran juz aktif &amp; Muraja'ah tetap diperbolehkan).
+        <strong>Info Tasmi' Golongan Putri:</strong> Total <strong>${info.totalJuz} Juz</strong> • Wajib <strong>${escapeHtml(info.nextRequired.label)}</strong> sebelum naik ke juz baru. (Setoran juz aktif &amp; Muraja'ah tetap diperbolehkan).
       </div>
     `;
   } else {
@@ -6307,7 +6307,7 @@ function openModalTasmiGolonganPutri(examId = null, preSantriId = null, preTipe 
       document.getElementById('formGolonganCatatan').value = rec.catatan || '';
     }
   } else {
-    document.getElementById('modalTasmiGolonganTitle').textContent = "🧕 Catat Ujian Tasmi' Golongan Putri";
+    document.getElementById('modalTasmiGolonganTitle').textContent = "Catat Ujian Tasmi' Golongan Putri";
     if (preSantriId && selSantri) selSantri.value = preSantriId;
     onGolonganSantriChange(preTipe, preTarget);
   }
@@ -8472,7 +8472,7 @@ function renderMutabaahSantriDetail() {
     const evalPutri = evaluateTasmiGolonganPutri(santri);
     const putriGolHtml = evalPutri.applies ? `
       <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:#fdf2f8; border:1px solid #fbcfe8; font-size:12px; color:#831843;">
-        <strong>🧕 Tasmi' Golongan Putri (1 &amp; 5 Juz):</strong>
+        <strong>Tasmi' Golongan Putri (1 &amp; 5 Juz):</strong>
         1 Juz lulus <strong>${evalPutri.passed1Juz.length} Juz</strong> •
         5 Juz lulus: <strong>${evalPutri.passed5Juz.length ? evalPutri.passed5Juz.map(m => m + 'J').join(', ') : 'Belum ada'}</strong> •
         ${evalPutri.nextRequired
@@ -8482,7 +8482,7 @@ function renderMutabaahSantriDetail() {
     ` : '';
     programInfo = `
       <div style="font-size:12.5px; margin-top:8px; color:var(--dark-700);">
-        <div>🕌 Capaian Tahfidz: <strong style="color:var(--tahfidz-color); font-size:14px;">${tp.totalJuzHafal || 3} / 30 Juz</strong> (${tp.juzMutqinList?.length || 0} Juz Mutqin)</div>
+        <div>Capaian Tahfidz: <strong style="color:var(--tahfidz-color); font-size:14px;">${tp.totalJuzHafal || 3} / 30 Juz</strong> (${tp.juzMutqinList?.length || 0} Juz Mutqin)</div>
         <div style="margin-top:4px;">Terakhir Setor: <strong>${escapeHtml(tp.terakhirSetor || '-')}</strong></div>
         ${putriGolHtml}
       </div>
@@ -9038,7 +9038,7 @@ function renderRekapBulanan() {
         const estJuz = (hlmZiyadah / 20).toFixed(1);
         tambahHafalanHtml = `
           <div style="font-size:12px;">
-            <strong style="color:#059669;">🕌 +${hlmZiyadah} Hlm (~${estJuz} Juz)</strong>
+            <strong style="color:#059669;">+${hlmZiyadah} Hlm (~${estJuz} Juz)</strong>
             <div style="font-size:10.5px; color:#64748b;">${setoranZiyadah.length}x setoran ziyadah</div>
           </div>
         `;
@@ -10963,11 +10963,11 @@ function renderPengurusAccountsTable() {
     } else if (acc.role === 'KEAMANAN') {
       roleBadge = `<span class="badge" style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">🛡️ Keamanan</span>`;
     } else if (acc.role === 'UBUDIYAH') {
-      roleBadge = `<span class="badge" style="background:#f0f9ff; color:#075985; border:1px solid #bae6fd;">🕌 Ubudiyah</span>`;
+      roleBadge = `<span class="badge" style="background:#f0f9ff; color:#075985; border:1px solid #bae6fd;">Ubudiyah</span>`;
     } else if (acc.role === 'PENULIS') {
       roleBadge = `<span class="badge" style="background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe;">✍️ Penulis Artikel</span>`;
     } else if (acc.role === 'USTADZ') {
-      roleBadge = `<span class="badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">👳‍♂️ Asatidz</span>`;
+      roleBadge = `<span class="badge" style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0;">Asatidz</span>`;
     }
 
     const isAktif = acc.status === 'Aktif';
@@ -11019,9 +11019,9 @@ function openModalAkunPengurus(accId = null) {
       { value: 'ADMIN', label: '👑 Administrator Utama (Akses Penuh)' },
       { value: 'PENDIDIKAN', label: '📚 Divisi Pendidikan & Tahfidz' },
       { value: 'KEAMANAN', label: '🛡️ Divisi Keamanan & Ketertiban' },
-      { value: 'UBUDIYAH', label: '🕌 Divisi Ubudiyah & Ibadah' },
+      { value: 'UBUDIYAH', label: 'Divisi Ubudiyah & Ibadah' },
       { value: 'PENULIS', label: '✍️ Penulis Artikel & Media' },
-      { value: 'USTADZ', label: '👳‍♂️ Asatidz Pembimbing (Panel Ustadz)' }
+      { value: 'USTADZ', label: 'Asatidz Pembimbing (Panel Ustadz)' }
     ];
     roleSelect.innerHTML = roleMeta.map(rm => {
       const used = list.filter(a => a.role === rm.value && a.id !== accId).length;
@@ -11277,7 +11277,7 @@ const ALL_SYSTEM_MODULES = [
   { id: 'santri', label: '👥 Master Data Santri', desc: 'Daftar, edit, tambah, & cetak data santri' },
   { id: 'absensi', label: '📅 Presensi Halaqah Santri', desc: 'Kehadiran harian sesi shubuh & maghrib' },
   { id: 'setoran', label: '📖 Setoran Hafalan Harian', desc: 'Input & mutabaah ayat, surat, juz santri' },
-  { id: 'absensi-ustadz', label: '👳 Presensi Asatidz', desc: 'Absensi musyrif & asatidz pembimbing' },
+  { id: 'absensi-ustadz', label: 'Presensi Asatidz', desc: 'Absensi musyrif & asatidz pembimbing' },
   { id: 'ujian', label: '📝 Ujian Semester & MHQ', desc: 'Penilaian fashahah, tajwid, tahfidz' },
   { id: 'wisuda', label: '🎓 Wisuda & Kelulusan', desc: 'Pendaftaran & kelulusan 30 juz / binnadzor' },
   { id: 'mutabaah', label: '📜 Rapor Mutaba\'ah Santri', desc: 'Cetak buku kendali hafalan santri' },
@@ -11285,7 +11285,7 @@ const ALL_SYSTEM_MODULES = [
   { id: 'keamanan-pelanggaran', label: '⚠️ Catatan Pelanggaran & Takzir', desc: 'Poin disiplin & tindak lanjut santri' },
   { id: 'keamanan-perizinan', label: '🚪 Perizinan Pulang & Sambangan', desc: 'Surat izin keluar/pulang santri' },
   { id: 'keamanan-rekap', label: '📋 Rekapitulasi Keamanan', desc: 'Statistik kedisiplinan santri' },
-  { id: 'ubudiyah-jamaah', label: '🕌 Shalat Jamaah 5 Waktu', desc: 'Presensi jamaah masjid santri' },
+  { id: 'ubudiyah-jamaah', label: 'Shalat Jamaah 5 Waktu', desc: 'Presensi jamaah masjid santri' },
   { id: 'ubudiyah-ekskul', label: '⚽ Kegiatan Ekstrakurikuler', desc: 'Presensi ekskul santri sore/ahad' },
   { id: 'ubudiyah-rekap', label: '📑 Rekapitulasi Ubudiyah', desc: 'Laporan ibadah & pembiasaan santri' },
   { id: 'website', label: '🌐 Kelola Website Publik & Berita', desc: 'Edit artikel, brosur, & profil pesantren' },
@@ -11311,7 +11311,7 @@ function renderHakAksesEditor() {
   const roles = [
     { key: 'PENDIDIKAN', name: '📚 Divisi Pendidikan & Tahfidz', badgeColor: '#065f46', bg: '#ecfdf5', border: '#a7f3d0' },
     { key: 'KEAMANAN', name: '🛡️ Divisi Keamanan & Ketertiban', badgeColor: '#991b1b', bg: '#fef2f2', border: '#fecaca' },
-    { key: 'UBUDIYAH', name: '🕌 Divisi Ubudiyah & Ibadah', badgeColor: '#075985', bg: '#f0f9ff', border: '#bae6fd' }
+    { key: 'UBUDIYAH', name: 'Divisi Ubudiyah & Ibadah', badgeColor: '#075985', bg: '#f0f9ff', border: '#bae6fd' }
   ];
 
   container.innerHTML = roles.map(r => {
@@ -11425,7 +11425,7 @@ function applyRolePermissions() {
       roleBadge.style.background = '#e0f2fe';
       roleBadge.style.color = '#0369a1';
       roleBadge.style.borderColor = '#bae6fd';
-      if (roleIcon) roleIcon.textContent = '🕌';
+      if (roleIcon) roleIcon.textContent = '';
       titleStr = 'Pengurus Ubudiyah & Ibadah';
     } else if (role === 'PENULIS') {
       roleBadge.style.background = '#f5f3ff';
@@ -14277,7 +14277,7 @@ function renderPengaturanFotoPengasuhPreview() {
     } else {
       prev.innerHTML = `
         <div style="text-align:center; color:#059669;">
-          <div style="font-size:48px; line-height:1; margin-bottom:6px;">👳‍♂️ 🧕</div>
+          
           <div style="font-size:12.5px; font-weight:700;">Belum ada foto pengasuh</div>
           <div style="font-size:11px; color:#64748b; margin-top:2px;">Klik tombol di bawah untuk memilih foto dari galeri/folder</div>
         </div>
@@ -16894,7 +16894,7 @@ const DEFAULT_WEB_FACILITIES = [
   {
     id: "FAC-01",
     title: "Masjid Jami' Pesantren",
-    icon: "🕌",
+    icon: "",
     badge: "Pusat Ibadah & Tahfidz",
     capacity: "500 Jamaah",
     image: "https://images.unsplash.com/photo-1542810634-71277d95dcbb?auto=format&fit=crop&w=1200&q=80",
@@ -17003,7 +17003,7 @@ const DEFAULT_WEB_FACILITIES = [
 
 function getFacilityFallbackSvg(index) {
   const colors = [
-    ['#064e3b', '#047857', '#f59e0b', '🕌', 'MASJID JAMI PESANTREN'],
+    ['#064e3b', '#047857', '#f59e0b', '', 'MASJID JAMI PESANTREN'],
     ['#0f172a', '#1e293b', '#38bdf8', '🏢', 'ASRAMA NYAMAN & BERSIH'],
     ['#312e81', '#4338ca', '#a5b4fc', '📖', 'AULA HALAQAH BER-AC'],
     ['#78350f', '#92400e', '#fde047', '📚', 'PERPUSTAKAAN KITAB & MUSHAF'],
@@ -17113,7 +17113,7 @@ function renderWebFacilitiesAdmin() {
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" style="font-size:11.5px; font-weight:700;">Ikon / Emoticon</label>
-            <input type="text" id="fac_icon_${idx}" class="form-control" value="${escapeHtml(fac.icon || '🏢')}" placeholder="Contoh: 🕌">
+            <input type="text" id="fac_icon_${idx}" class="form-control" value="${escapeHtml(fac.icon || '🏢')}" placeholder="Contoh: ">
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" style="font-size:11.5px; font-weight:700;">Badge / Label Singkat</label>
@@ -18548,7 +18548,7 @@ function renderStatusHariUstadzBanner(containerId, dateStr, settings) {
     container.innerHTML = `
       <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-left:5px solid #22c55e; border-radius:10px; padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-size:20px;">👳‍♂️</span>
+          
           <div>
             <div style="font-weight:700; color:#14532d; font-size:13px;">
               Hari Aktif Mengajar Halaqah (${status.hari}, ${formatTanggalIndo(dateStr)})

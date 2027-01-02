@@ -1475,10 +1475,13 @@ function getLiveArray(localKey, appStateProp = null, ustadzStateProp = null) {
 }
 
 async function writeIfChanged(docRef, hashKey, dataObj, forceAll = false) {
-  const hash = fastHashStr(JSON.stringify(dataObj));
+  // Bersihkan seluruh properti undefined secara mendalam agar Firebase Firestore tidak pernah menolak .set()
+  const serialized = JSON.stringify(dataObj);
+  const hash = fastHashStr(serialized);
   if (!forceAll && v2PushedHashes.get(hashKey) === hash) return false;
+  const cleanData = JSON.parse(serialized);
   await docRef.set({
-    ...dataObj,
+    ...cleanData,
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   }, { merge: false });
   v2PushedHashes.set(hashKey, hash);

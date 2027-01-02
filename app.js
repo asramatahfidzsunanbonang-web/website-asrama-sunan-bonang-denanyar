@@ -9616,7 +9616,7 @@ function prosesImportExcel(event) {
           existing.tahfidzProgress.totalJuzHafal = totalJuz;
         }
       } else {
-        AppState.santri.push({
+        const newSantriObj = {
           id: "STR-" + Date.now() + "-" + count,
           nis: nis,
           nama: nama,
@@ -9646,8 +9646,10 @@ function prosesImportExcel(event) {
             juzMutqinList: [],
             juzZiyadahList: [],
             targetJuz: 30
-          },
-          pascaTahfidzProgress: program === 'Pasca Tahfidz' ? {
+          }
+        };
+        if (program === 'Pasca Tahfidz') {
+          newSantriObj.pascaTahfidzProgress = {
             tanggalWisudaTahfidz: tglWisuda || "2024-03-25",
             noIjazahTahfidz: noIjazah || ('WIS-THF-' + nis),
             tasmi5Juz: true,
@@ -9656,8 +9658,9 @@ function prosesImportExcel(event) {
             tasmi20Juz: false,
             tasmi30JuzSekaliDuduk: false,
             statusSanad: "Bimbingan Sanad Al-Qur'an"
-          } : undefined
-        });
+          };
+        }
+        AppState.santri.push(newSantriObj);
       }
       count++;
     }

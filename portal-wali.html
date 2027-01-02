@@ -372,8 +372,10 @@
   <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
   <script>
     let portalSettings, portalSantri, portalSetoran, portalAbsensi, portalPelanggaran, portalPerizinan, portalJamaah, portalEkskul, portalUstadz;
+    let isWaliDemoMode = false;
 
     function initPortalSettings() {
+      if (isWaliDemoMode) return;
       portalSettings = JSON.parse(localStorage.getItem('sitahfidz_settings') || 'null') || DEFAULT_SETTINGS;
       if (!portalSettings.hariAktifSetoran) portalSettings.hariAktifSetoran = ["Sabtu", "Ahad", "Senin", "Selasa", "Rabu"];
       if (!portalSettings.hariLiburRutin) portalSettings.hariLiburRutin = ["Kamis", "Jumat"];
@@ -719,6 +721,15 @@
           logoWrap.innerHTML = `<img src="${portalSettings.logoPondok}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px; background:transparent;">`;
         }
       }
+
+      // Mode Simulasi Sementara (?demo=wali) — 100% di memori browser, tidak masuk Firebase/database
+      try {
+        const demoParam = new URLSearchParams(window.location.search).get('demo');
+        if (demoParam === 'wali') {
+          activateWaliDemoSimulation('tahfidz');
+          return;
+        }
+      } catch (e) {}
 
       // Check URL query parameters (e.g. from homepage quick-search or direct links)
       try {
@@ -1076,7 +1087,8 @@
       }
 
       let yearOpts = '';
-      for (let y = 2023; y <= 2026; y++) {
+      const maxYearOpt = Math.max(2028, new Date().getFullYear() + 1);
+      for (let y = 2023; y <= maxYearOpt; y++) {
         const sel = y === currentYear ? 'selected' : '';
         yearOpts += `<option value="${y}" ${sel}>${y}</option>`;
       }
@@ -1980,6 +1992,129 @@
       `);
       printWindow.document.close();
     }
+
+    function activateWaliDemoSimulation(type = 'tahfidz') {
+      isWaliDemoMode = true;
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      currentYear = y;
+      currentMonth = m;
+      const ym = `${y}-${String(m).padStart(2, '0')}`;
+      const d = (day) => `${ym}-${String(Math.min(day, 28)).padStart(2, '0')}`;
+
+      const demoSantriList = [
+        {
+          id: 'DEMO-THF-01',
+          nis: '20270001',
+          nama: 'Ahmad Fauzan Al-Ghifari (Contoh)',
+          jenisKelamin: 'L',
+          kelasSekolah: '8 MTsN 4 Denanyar',
+          program: 'Tahfidz',
+          halaqah: 'Halaqah Ust. Misbah',
+          asrama: 'Asrama Sunan Bonang Putra / Kamar 04',
+          namaWali: 'Bpk. H. Abdullah Shodiq',
+          noWaWali: '081234567890',
+          tanggalMasuk: '2025-07-14',
+          binnadzorProgress: {
+            statusWisuda: 'Sudah Wisuda',
+            tanggalWisuda: '2026-03-15',
+            noIjazah: 'SYH-BNZ-2026-014'
+          },
+          tahfidzProgress: {
+            totalJuzHafal: 11,
+            juzMutqinList: [1, 2, 3, 4, 5, 6, 7, 29, 30],
+            juzZiyadahList: [1, 2, 3, 4, 5, 6, 7, 8, 9, 29, 30],
+            terakhirSetor: 'Juz 9, QS. Al-Anfal ayat 1-15',
+            targetJuz: 30
+          }
+        },
+        {
+          id: 'DEMO-BNZ-02',
+          nis: '20270002',
+          nama: 'Siti Aisyah Rahmawati (Contoh)',
+          jenisKelamin: 'P',
+          kelasSekolah: '7 MTs MM Denanyar',
+          program: 'Binnadzor',
+          halaqah: 'Kelas Putri Binnadzor A1 (Ustdzh. Maryam)',
+          asrama: 'Asrama Sunan Bonang Putri / Kamar 02',
+          namaWali: 'Ibu Hj. Siti Aminah',
+          noWaWali: '081298765432',
+          tanggalMasuk: '2026-07-15',
+          binnadzorProgress: {
+            terakhirBacaan: 'Juz 24 (QS. Az-Zumar)',
+            hafalanJuz30: 100,
+            hafalanJuz29: 95,
+            hafalanJuz28: 80,
+            hafalanSuratPilihan: { yasin: 100, arRahman: 100, alWaqiah: 90, alMulk: 100 },
+            statusTesMaqbul: 'Layak Tes Maqbul',
+            statusWisuda: 'Pra-Wisuda'
+          }
+        }
+      ];
+
+      portalSantri = demoSantriList;
+      portalSetoran = [
+        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 15, halaman: 177, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halaman: 128, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
+        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halaman: 176, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut Juz 9.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halaman: 462, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
+        { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halaman: 545, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
+      ];
+      portalAbsensi = [
+        { id: 'DABS-1', tanggal: d(2), sesi: 'Shubuh', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Telah setor QS. Al-Anfal' },
+        { id: 'DABS-2', tanggal: d(1), sesi: 'Ashar', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Murajaah Juz 7 [Badal: Ust. Ahmad]' },
+        { id: 'DABS-3', tanggal: d(1), sesi: 'Shubuh', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Khatam Juz 8' },
+        { id: 'DABS-4', tanggal: d(2), sesi: 'Shubuh', santriId: 'DEMO-BNZ-02', status: 'Hadir (Setor)', keterangan: 'Binnadzor QS. Az-Zumar' },
+        { id: 'DABS-5', tanggal: d(1), sesi: 'Ashar', santriId: 'DEMO-BNZ-02', status: 'Hadir (Setor)', keterangan: 'Setoran Juz 28' }
+      ];
+      portalPelanggaran = [];
+      portalPerizinan = [
+        { id: 'DIZ-1', santriId: 'DEMO-THF-01', noSurat: 'IZN-2027-001', jenisIzin: 'Izin Pulang (Acara Keluarga)', tanggalKeluar: d(1), jamKeluar: '08:00', rencanaKembali: d(1), jamRencanaKembali: '17:00', alasan: 'Menghadiri walimatul ursy kakak kandung', status: 'Kembali Tepat Waktu' }
+      ];
+      portalJamaah = [
+        { santriId: 'DEMO-THF-01', tanggal: d(1), status: 'Hadir Jamaah' },
+        { santriId: 'DEMO-THF-01', tanggal: d(2), status: 'Hadir Jamaah' },
+        { santriId: 'DEMO-BNZ-02', tanggal: d(1), status: 'Hadir Jamaah' },
+        { santriId: 'DEMO-BNZ-02', tanggal: d(2), status: 'Hadir Jamaah' }
+      ];
+      portalEkskul = [
+        { santriId: 'DEMO-THF-01', namaKegiatan: 'Program Diniyah (Kajian Kitab Kuning)', kategori: 'Kajian Kitab', jadwal: "Ba'da Isya' (20.00 WIB)", keaktifan: 'Sangat Aktif' },
+        { santriId: 'DEMO-THF-01', namaKegiatan: 'Kaligrafi & Khath Arab', kategori: 'Ekstrakurikuler', jadwal: 'Ahad Pagi', keaktifan: 'Aktif' },
+        { santriId: 'DEMO-BNZ-02', namaKegiatan: 'Program Diniyah (Kajian Kitab Kuning)', kategori: 'Kajian Kitab', jadwal: "Ba'da Isya' (20.00 WIB)", keaktifan: 'Sangat Aktif' },
+        { santriId: 'DEMO-BNZ-02', namaKegiatan: 'Qiroah & Banjari', kategori: 'Ekstrakurikuler', jadwal: 'Jumat Sore', keaktifan: 'Aktif' }
+      ];
+
+      // Pasang banner simulasi di bagian atas
+      let banner = document.getElementById('waliDemoSimBanner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'waliDemoSimBanner';
+        banner.style.cssText = 'background:#fef08a; color:#422006; border-bottom:1.5px solid #eab308; padding:10px 14px; font-size:12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; position:sticky; top:0; z-index:9999; text-align:center;';
+        banner.innerHTML = `
+          <span><strong>MODE SIMULASI SEMENTARA</strong> (Data contoh — tidak tersimpan di database):</span>
+          <button type="button" id="btnDemoThf" onclick="activateWaliDemoSimulation('tahfidz')" style="border:none; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Contoh Tahfidz (Putra)</button>
+          <button type="button" id="btnDemoBnz" onclick="activateWaliDemoSimulation('binnadzor')" style="border:none; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Contoh Binnadzor (Putri)</button>
+          <a href="portal-wali.html" style="background:#ffffff; color:#0a3629; border:1px solid #0a3629; text-decoration:none; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700;">Keluar Simulasi →</a>
+        `;
+        document.body.insertBefore(banner, document.body.firstChild);
+      }
+
+      const bThf = document.getElementById('btnDemoThf');
+      const bBnz = document.getElementById('btnDemoBnz');
+      if (bThf) {
+        bThf.style.background = type === 'tahfidz' ? '#0a3629' : '#ffffff';
+        bThf.style.color = type === 'tahfidz' ? '#ffffff' : '#0a3629';
+      }
+      if (bBnz) {
+        bBnz.style.background = type === 'binnadzor' ? '#0a3629' : '#ffffff';
+        bBnz.style.color = type === 'binnadzor' ? '#ffffff' : '#0a3629';
+      }
+
+      const selected = type === 'binnadzor' ? demoSantriList[1] : demoSantriList[0];
+      showSantriData(selected);
+    }
+    window.activateWaliDemoSimulation = activateWaliDemoSimulation;
 
     function kembaliKeCariWali() {
       const loginCard = document.getElementById('loginWaliCard');

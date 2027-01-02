@@ -4427,20 +4427,70 @@ function initScrollReveal() {
 // ================= REAL-TIME HERO STATS (SANTRI & ALUMNI) =================
 function getRealSantriCount() {
   try {
-    const raw = localStorage.getItem('sitahfidz_santri');
-    if (raw) {
-      const list = JSON.parse(raw);
-      if (Array.isArray(list) && list.length > 0) {
-        const deleted = (typeof getDeletedSantriIds === 'function') ? getDeletedSantriIds() : [];
-        const valid = list.filter(s => s && s.id && !deleted.includes(s.id));
-        if (valid.length > 0) return valid.length;
-      }
+    const list = (typeof safeLocalParse === 'function')
+      ? safeLocalParse('sitahfidz_santri', null)
+      : JSON.parse(localStorage.getItem('sitahfidz_santri') || 'null');
+    if (Array.isArray(list) && list.length > 0) {
+      const deleted = (typeof getDeletedSantriIds === 'function') ? getDeletedSantriIds() : [];
+      const valid = list.filter(s => s && s.id && !deleted.includes(s.id));
+      if (valid.length > 0) return valid.length;
     }
   } catch (e) {}
   if (typeof SAMPLE_SANTRI !== 'undefined' && Array.isArray(SAMPLE_SANTRI) && SAMPLE_SANTRI.length > 0) {
     return SAMPLE_SANTRI.length;
   }
   return 200; // Baseline total santri riil di pondok
+}
+
+function getRealUstadzCount() {
+  const canonicalKey = (raw) => {
+    const cleaned = String(raw || '')
+      .toLowerCase()
+      .replace(/kelas\s+[a-e][0-9]*/gi, ' ')
+      .replace(/\b(halaqah|pasca|tahfidz|binnadzor|putra|putri|ust\.?|ustadz|ustadzah|ustdzh\.?|kh\.?|h\.?|hj\.?|m\.?|lc\.?|m\.ag\.?|m\.pd\.?|m\.si\.?|al-?hafidz)\b/gi, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) return '';
+    const tokens = cleaned.split(' ').filter(w => w.length >= 2);
+    // Ambil maks 2 kata pertama yang bermakna agar "Fatih Bagus" & "Fatih Bagus Aslamuddin" terhitung 1 orang
+    return tokens.slice(0, 2).join(' ');
+  };
+
+  try {
+    const ustList = (typeof safeLocalParse === 'function')
+      ? safeLocalParse('sitahfidz_ustadz', [])
+      : JSON.parse(localStorage.getItem('sitahfidz_ustadz') || '[]');
+    if (Array.isArray(ustList) && ustList.length > 0) {
+      const uniquePeople = new Set();
+      ustList.forEach(u => {
+        if (!u) return;
+        const k = canonicalKey(u.nama || u.halaqah || '');
+        if (k) uniquePeople.add(k);
+      });
+      if (uniquePeople.size > 0) return uniquePeople.size;
+    }
+
+    const st = (WebState && WebState.settings)
+      || (typeof safeLocalParse === 'function' ? safeLocalParse('sitahfidz_settings', {}) : {});
+    const allHalaqah = [
+      ...(st.daftarKelasBinnadzor || []),
+      ...(st.daftarHalaqahTahfidz || []),
+      ...(st.daftarHalaqahPascaTahfidz || []),
+      ...(st.daftarKelasBinnadzorPutri || []),
+      ...(st.daftarHalaqahTahfidzPutri || []),
+      ...(st.daftarHalaqahPascaTahfidzPutri || [])
+    ];
+    if (allHalaqah.length > 0) {
+      const uniquePeople = new Set();
+      allHalaqah.forEach(h => {
+        const k = canonicalKey(h);
+        if (k) uniquePeople.add(k);
+      });
+      if (uniquePeople.size > 0) return uniquePeople.size;
+    }
+  } catch (e) {}
+  return 29;
 }
 
 function getRealAlumniCount() {
@@ -4462,6 +4512,7 @@ function getRealAlumniCount() {
 
 function updateHeroStats() {
   const santriCount = getRealSantriCount();
+  const ustadzCount = getRealUstadzCount();
   const alumniCount = getRealAlumniCount();
 
   const elSantri = document.getElementById('heroStatSantri');
@@ -4469,6 +4520,13 @@ function updateHeroStats() {
     elSantri.textContent = `${santriCount}+`;
     elSantri.setAttribute('data-target', santriCount);
     elSantri.setAttribute('data-suffix', '+');
+  }
+
+  const elUstadz = document.getElementById('heroStatUstadz');
+  if (elUstadz) {
+    elUstadz.textContent = `${ustadzCount}+`;
+    elUstadz.setAttribute('data-target', ustadzCount);
+    elUstadz.setAttribute('data-suffix', '+');
   }
 
   const itemAlumni = document.getElementById('heroStatItemAlumni');

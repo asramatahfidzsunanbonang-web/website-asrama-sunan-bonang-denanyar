@@ -612,8 +612,12 @@ function schedulePageUIRefresh() {
   clearTimeout(uiRefreshTimer);
   uiRefreshTimer = setTimeout(() => {
     try {
-      const isUserTyping = document.activeElement &&
-        (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
+      const activeEl = document.activeElement;
+      const isUserTyping = Boolean(
+        activeEl &&
+        activeEl.offsetParent !== null &&
+        (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT')
+      );
       const hasOpenModal = Array.from(document.querySelectorAll('.modal-overlay.active')).some(el => el.id !== 'pinLockOverlay');
       const hasPendingDraft = (typeof window.hasPendingAbsensiDraft === 'function') && window.hasPendingAbsensiDraft();
       const prevScrollY = window.scrollY;
@@ -1093,7 +1097,7 @@ function startV2Listeners() {
     );
   }
 
-  if (isSignedInNow || pageMode === 'wali') {
+  if (isSignedInNow) {
     v2Unsubs.push(
       cloudDb.collection(V2_COLS.CONFIG).doc('ustadz').onSnapshot((doc) => {
         if (isSyncingToCloud || !doc.exists) return;
@@ -1219,27 +1223,24 @@ function startV2Listeners() {
     );
   }
 
-  // 4. Data Santri & Operasional (terkunci untuk user login; halaman publik ambil agregat dari /api/public-stats)
-  if (isSignedInNow || pageMode === 'wali') {
+  // 4. Data Santri & Operasional (khusus user login; Beranda pakai /api/public-stats, Portal Wali pakai /api/wali-login)
+  if (isSignedInNow) {
     watchShardedArray(V2_COLS.SANTRI, 'sitahfidz_santri', 'santri', (list) => {
       const deleted = getDeletedSantriIds();
       return list.filter(s => s && s.id && !deleted.includes(s.id));
     });
   }
 
-  // 5. Data Operasional Tahfidz & Presensi — TIDAK perlu diunduh halaman publik index.html!
-  if ((isSignedInNow && (pageMode === 'admin' || pageMode === 'ustadz')) || pageMode === 'wali') {
+  // 5. Data Operasional Tahfidz & Presensi — khusus Pengurus & Asatidz yang sudah login
+  if (isSignedInNow && (pageMode === 'admin' || pageMode === 'ustadz')) {
     watchShardedArray(V2_COLS.SETORAN, 'sitahfidz_setoran', 'setoran');
     watchShardedArray(V2_COLS.ABSENSI, 'sitahfidz_absensi', 'absensi');
-  }
-
-  if (isSignedInNow && (pageMode === 'admin' || pageMode === 'ustadz')) {
     watchShardedArray(V2_COLS.ABSENSI_USTADZ, 'sitahfidz_absensi_ustadz', 'absensiUstadz', (list) => {
       return list.filter(r => r && r.id && !isDummyAbsUstadzRecord(r));
     });
   }
 
-  if ((isSignedInNow && pageMode === 'admin') || pageMode === 'wali') {
+  if (isSignedInNow && pageMode === 'admin') {
     watchShardedArray(V2_COLS.UJIAN, 'sitahfidz_ujian_semester', 'ujian');
     watchShardedArray(V2_COLS.PELANGGARAN, 'sitahfidz_pelanggaran', 'pelanggaran');
     watchShardedArray(V2_COLS.PERIZINAN, 'sitahfidz_perizinan', 'perizinan');

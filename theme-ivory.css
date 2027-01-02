@@ -1191,6 +1191,12 @@ section#psb .psb-step-item {
   max-width: 100% !important;
   -webkit-overflow-scrolling: touch;
 }
+@media (max-width: 768px) {
+  .pengaturan-profile-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+}
 .nav-tab-btn .badge,
 .nav-tab-btn .nav-pill-count,
 .nav-badge {

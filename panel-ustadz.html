@@ -403,6 +403,12 @@
           </div>
         </div>
 
+        <!-- Bar Pindah Cepat Multi-Halaqah (Aktif Otomatis jika 1 Akun Ustadz Membimbing Putra & Putri / >1 Halaqah) -->
+        <div id="ustadzMultiHalaqahBar" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.16); align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:11px; font-weight:700; color:#d8ece2; letter-spacing:0.2px;">Halaqah Binaan Anda:</span>
+          <div id="ustadzMultiHalaqahBtns" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"></div>
+        </div>
+
         <!-- Banner Peringatan Saat Sedang di Mode Badal -->
         <div id="ustadzBadalActiveBanner" style="display:none; margin-top:10px; padding:9px 12px; background:#fffbeb; color:#78350f; border:1px solid #fcd34d; border-radius:10px; font-size:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
           <div id="ustadzBadalActiveText" style="font-weight:700;">Mode Badal Aktif</div>
@@ -994,6 +1000,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20270102-fixundef"></script>
-  <script src="ustadz.js?v=20270102-fixsantri"></script>
+  <script src="ustadz.js?v=20270102-multihalaqah"></script>
 </body>
 </html>

@@ -299,12 +299,39 @@ function normalizeHalaqah(raw, listHalaqah) {
   return s;
 }
 
+function getExplicitHalaqahGenderAdmin(name) {
+  if (!name || typeof name !== 'string') return '';
+  const low = name.trim().toLowerCase();
+  if (!low) return '';
+  const st = (typeof AppState !== 'undefined' && AppState.settings) ? AppState.settings : (typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {});
+  const putriAll = [
+    ...(st.daftarKelasBinnadzorPutri || []),
+    ...(st.daftarHalaqahTahfidzPutri || []),
+    ...(st.daftarHalaqahPascaTahfidzPutri || [])
+  ];
+  if (putriAll.some(h => h && h.trim().toLowerCase() === low)) return 'P';
+  const putraAll = [
+    ...(st.daftarKelasBinnadzor || []),
+    ...(st.daftarHalaqahTahfidz || []),
+    ...(st.daftarHalaqahPascaTahfidz || [])
+  ];
+  if (putraAll.some(h => h && h.trim().toLowerCase() === low)) return 'L';
+  return '';
+}
+
 function isSameHalaqah(h1, h2, listHalaqah) {
   if (!h1 || !h2) return false;
   if (h1 === h2) return true;
   if (h1.trim().toLowerCase() === h2.trim().toLowerCase()) return true;
+  // Pengaman Putra vs Putri: halaqah resmi Putra & Putri tidak pernah dianggap sama meski nama ustadznya sama
+  const g1 = getExplicitHalaqahGenderAdmin(h1);
+  const g2 = getExplicitHalaqahGenderAdmin(h2);
+  if (g1 && g2 && g1 !== g2) return false;
   const n1 = normalizeHalaqah(h1, listHalaqah);
   const n2 = normalizeHalaqah(h2, listHalaqah);
+  const ng1 = getExplicitHalaqahGenderAdmin(n1);
+  const ng2 = getExplicitHalaqahGenderAdmin(n2);
+  if (ng1 && ng2 && ng1 !== ng2) return false;
   return n1.toLowerCase() === n2.toLowerCase();
 }
 
@@ -10464,9 +10491,25 @@ function salinPesanWaUstadzTerakhir() {
 }
 window.salinPesanWaUstadzTerakhir = salinPesanWaUstadzTerakhir;
 
-function populateSelectAkunUstadzHalaqah() {
-  const sel = document.getElementById('selectAkunUstadzHalaqah');
-  if (!sel) return;
+function getUstadzAccountHalaqahList(acc) {
+  if (!acc) return [];
+  const raw = [];
+  if (Array.isArray(acc.halaqahList)) {
+    acc.halaqahList.forEach(h => { if (h && String(h).trim()) raw.push(String(h).trim()); });
+  }
+  if (acc.halaqah && String(acc.halaqah).trim()) {
+    raw.unshift(String(acc.halaqah).trim());
+  }
+  const seen = new Set();
+  return raw.filter(h => {
+    const k = h.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function getAkunUstadzHalaqahOptionGroupsHtml(placeholderText = '-- Pilih Halaqah / Kelas --') {
   const groups = [
     { label: 'Binnadzor Putra', list: AppState.settings.daftarKelasBinnadzor || [] },
     { label: 'Tahfidz Putra', list: AppState.settings.daftarHalaqahTahfidz || [] },
@@ -10475,17 +10518,83 @@ function populateSelectAkunUstadzHalaqah() {
     { label: 'Tahfidz Putri', list: AppState.settings.daftarHalaqahTahfidzPutri || [] },
     { label: 'Pasca Tahfidz Putri', list: AppState.settings.daftarHalaqahPascaTahfidzPutri || [] }
   ];
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">-- Pilih Halaqah / Kelas --</option>' + groups.map(g => {
+  return `<option value="">${escapeHtml(placeholderText)}</option>` + groups.map(g => {
     if (!Array.isArray(g.list) || g.list.length === 0) return '';
     return `<optgroup label="${escapeHtml(g.label)}">${g.list.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('')}</optgroup>`;
   }).join('');
-  if (prev) sel.value = prev;
 }
+
+function populateSelectAkunUstadzHalaqah() {
+  const sel = document.getElementById('selectAkunUstadzHalaqah');
+  if (sel) {
+    const prev = sel.value;
+    sel.innerHTML = getAkunUstadzHalaqahOptionGroupsHtml('-- Pilih Halaqah / Kelas --');
+    if (prev) sel.value = prev;
+  }
+  const sel2 = document.getElementById('selectAkunUstadzHalaqah2');
+  if (sel2) {
+    const prev2 = sel2.value;
+    sel2.innerHTML = getAkunUstadzHalaqahOptionGroupsHtml('-- Tidak ada (1 halaqah saja) --');
+    if (prev2) sel2.value = prev2;
+  }
+  const selEdit = document.getElementById('selectEditAkunUstadzTambahHalaqah');
+  if (selEdit) {
+    const prevE = selEdit.value;
+    selEdit.innerHTML = getAkunUstadzHalaqahOptionGroupsHtml('-- Pilih Halaqah / Kelas untuk Ditambahkan --');
+    if (prevE) selEdit.value = prevE;
+  }
+}
+
+function findPartnerGenderHalaqah(selectedHalaqah) {
+  if (!selectedHalaqah) return null;
+  const gSel = getExplicitHalaqahGenderAdmin(selectedHalaqah) || (typeof getHalaqahGender === 'function' ? getHalaqahGender(selectedHalaqah) : 'L');
+  const oppList = gSel === 'P'
+    ? [...(AppState.settings.daftarKelasBinnadzor || []), ...(AppState.settings.daftarHalaqahTahfidz || []), ...(AppState.settings.daftarHalaqahPascaTahfidz || [])]
+    : [...(AppState.settings.daftarKelasBinnadzorPutri || []), ...(AppState.settings.daftarHalaqahTahfidzPutri || []), ...(AppState.settings.daftarHalaqahPascaTahfidzPutri || [])];
+
+  const extractTokens = (str) => String(str || '')
+    .toLowerCase()
+    .replace(/\b(halaqah|kelas|ust\.?|ustadz|ustadzah|ustdzh\.?|binnadzor|tahfidz|pasca|putra|putri|al-?hafidz|ning|agus|kh\.?|h\.?|hj\.?)\b/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length >= 4);
+
+  const srcTokens = extractTokens(selectedHalaqah);
+  if (srcTokens.length === 0) return null;
+
+  let best = null;
+  let bestScore = 0;
+  oppList.forEach(cand => {
+    const cTokens = extractTokens(cand);
+    const matches = srcTokens.filter(t => cTokens.some(ct => ct === t || ct.startsWith(t) || t.startsWith(ct)));
+    // Hindari tertukar "Fatih Prayogi" dengan "Fatih Bagus" — butuh >=2 token cocok atau token unik panjang
+    const isAmbiguousFirstOnly = matches.length === 1 && ['fatih', 'ahmad', 'muhammad', 'imam', 'rizqi', 'jauhar'].includes(matches[0]);
+    if (matches.length > bestScore && !isAmbiguousFirstOnly) {
+      bestScore = matches.length;
+      best = cand;
+    }
+  });
+  return best ? { halaqah: best, gender: gSel === 'P' ? 'L' : 'P' } : null;
+}
+
+function pilihPartnerHalaqahAkun(halaqahName) {
+  const sel2 = document.getElementById('selectAkunUstadzHalaqah2');
+  const hint = document.getElementById('hintPartnerHalaqahAkun');
+  if (sel2 && halaqahName) {
+    sel2.value = halaqahName;
+    if (hint) hint.style.display = 'none';
+    showToast(`Halaqah ke-2 "${halaqahName}" berhasil dipilih untuk digabung dalam 1 akun.`, 'success');
+  }
+}
+window.pilihPartnerHalaqahAkun = pilihPartnerHalaqahAkun;
 
 function onSelectAkunUstadzHalaqah() {
   const h = document.getElementById('selectAkunUstadzHalaqah')?.value || '';
-  if (!h) return;
+  const hint = document.getElementById('hintPartnerHalaqahAkun');
+  if (!h) {
+    if (hint) hint.style.display = 'none';
+    return;
+  }
   const namaEl = document.getElementById('inputAkunUstadzNama');
   const kodeEl = document.getElementById('inputAkunUstadzKode');
   const pinEl = document.getElementById('inputAkunUstadzPin');
@@ -10494,8 +10603,117 @@ function onSelectAkunUstadzHalaqah() {
   if (namaEl) namaEl.value = cleanName;
   if (kodeEl) kodeEl.value = suggestKodeFromUstadzName(cleanName);
   if (pinEl && !pinEl.value) pinEl.value = generateSecure6DigitPin();
+
+  // Deteksi cerdas jika ustadz yang sama juga mengajar di wilayah Putra/Putri satunya
+  const partner = findPartnerGenderHalaqah(h);
+  const sel2 = document.getElementById('selectAkunUstadzHalaqah2');
+  if (hint) {
+    if (partner && (!sel2 || sel2.value !== partner.halaqah)) {
+      const labelWil = partner.gender === 'P' ? 'Putri' : 'Putra';
+      hint.style.display = 'flex';
+      hint.innerHTML = `
+        <span>Terdeteksi ustadz ini juga membimbing <strong>${labelWil}: ${escapeHtml(partner.halaqah)}</strong>. Gabungkan dalam 1 akun yang sama?</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="pilihPartnerHalaqahAkun('${escapeHtml(partner.halaqah).replace(/'/g, "\\'")}')" style="font-size:11px; padding:4px 10px; font-weight:700;">+ Gabungkan ${labelWil}</button>
+      `;
+    } else {
+      hint.style.display = 'none';
+    }
+  }
 }
 window.onSelectAkunUstadzHalaqah = onSelectAkunUstadzHalaqah;
+
+let _editingAkunUstadzId = '';
+let _editingAkunUstadzHalaqahDraft = [];
+
+function renderEditHalaqahAkunChips() {
+  const wrap = document.getElementById('listChipEditHalaqahAkunUstadz');
+  if (!wrap) return;
+  if (_editingAkunUstadzHalaqahDraft.length === 0) {
+    wrap.innerHTML = '<span style="font-size:11.5px; color:#b91c1c;">Minimal pilih 1 halaqah binaan.</span>';
+    return;
+  }
+  wrap.innerHTML = _editingAkunUstadzHalaqahDraft.map((h, idx) => {
+    const g = getExplicitHalaqahGenderAdmin(h) || (typeof getHalaqahGender === 'function' ? getHalaqahGender(h) : 'L');
+    const badgeCls = g === 'P' ? 'badge-putri' : 'badge-putra';
+    const badgeTxt = g === 'P' ? 'Putri' : 'Putra';
+    return `
+      <span style="display:inline-flex; align-items:center; gap:6px; background:#f8f6f0; border:1px solid #d6ccb8; border-radius:999px; padding:4px 10px; font-size:12px; color:#181c1a;">
+        <span class="${badgeCls}" style="font-size:10px; padding:1px 6px;">${badgeTxt}</span>
+        <strong>${escapeHtml(h)}</strong>
+        ${_editingAkunUstadzHalaqahDraft.length > 1 ? `<button type="button" onclick="hapusHalaqahEditAkunUstadz(${idx})" title="Hapus halaqah ini" style="border:none; background:none; color:#991b1b; font-weight:800; cursor:pointer; padding:0 2px; font-size:13px; line-height:1;">×</button>` : ''}
+      </span>
+    `;
+  }).join('');
+}
+
+function bukaEditHalaqahAkunUstadz(id) {
+  const list = Array.isArray(AppState.settings.ustadzAccounts) ? AppState.settings.ustadzAccounts : [];
+  const item = list.find(a => a && a.id === id);
+  if (!item) return;
+  _editingAkunUstadzId = id;
+  _editingAkunUstadzHalaqahDraft = getUstadzAccountHalaqahList(item);
+  populateSelectAkunUstadzHalaqah();
+  const box = document.getElementById('boxEditHalaqahAkunUstadz');
+  const title = document.getElementById('titleEditHalaqahAkunUstadz');
+  if (title) title.textContent = `Atur Halaqah Binaan: ${item.name} (${item.username})`;
+  renderEditHalaqahAkunChips();
+  if (box) {
+    box.style.display = 'block';
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+window.bukaEditHalaqahAkunUstadz = bukaEditHalaqahAkunUstadz;
+
+function tambahHalaqahEditAkunUstadz() {
+  const sel = document.getElementById('selectEditAkunUstadzTambahHalaqah');
+  const val = (sel?.value || '').trim();
+  if (!val) { showToast('Pilih halaqah yang ingin ditambahkan.', 'warning'); return; }
+  if (_editingAkunUstadzHalaqahDraft.some(h => h.toLowerCase() === val.toLowerCase())) {
+    showToast('Halaqah tersebut sudah ada pada akun ini.', 'info');
+    return;
+  }
+  _editingAkunUstadzHalaqahDraft.push(val);
+  if (sel) sel.value = '';
+  renderEditHalaqahAkunChips();
+}
+window.tambahHalaqahEditAkunUstadz = tambahHalaqahEditAkunUstadz;
+
+function hapusHalaqahEditAkunUstadz(idx) {
+  if (_editingAkunUstadzHalaqahDraft.length <= 1) {
+    showToast('Akun ustadz minimal harus memiliki 1 halaqah binaan.', 'warning');
+    return;
+  }
+  _editingAkunUstadzHalaqahDraft.splice(idx, 1);
+  renderEditHalaqahAkunChips();
+}
+window.hapusHalaqahEditAkunUstadz = hapusHalaqahEditAkunUstadz;
+
+function simpanEditHalaqahAkunUstadz() {
+  if (!_editingAkunUstadzId) return;
+  if (_editingAkunUstadzHalaqahDraft.length === 0) {
+    showToast('Minimal pilih 1 halaqah binaan.', 'error');
+    return;
+  }
+  const list = Array.isArray(AppState.settings.ustadzAccounts) ? AppState.settings.ustadzAccounts : [];
+  const item = list.find(a => a && a.id === _editingAkunUstadzId);
+  if (!item) return;
+  item.halaqah = _editingAkunUstadzHalaqahDraft[0];
+  item.halaqahList = [..._editingAkunUstadzHalaqahDraft];
+  saveToStorage();
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  tutupEditHalaqahAkunUstadz();
+  renderAkunUstadzTable();
+  showToast(`Daftar halaqah ${item.name} (${item.halaqahList.length} halaqah) berhasil disimpan & disinkronkan!`, 'success');
+}
+window.simpanEditHalaqahAkunUstadz = simpanEditHalaqahAkunUstadz;
+
+function tutupEditHalaqahAkunUstadz() {
+  _editingAkunUstadzId = '';
+  _editingAkunUstadzHalaqahDraft = [];
+  const box = document.getElementById('boxEditHalaqahAkunUstadz');
+  if (box) box.style.display = 'none';
+}
+window.tutupEditHalaqahAkunUstadz = tutupEditHalaqahAkunUstadz;
 
 function renderAkunUstadzTable() {
   populateSelectAkunUstadzHalaqah();
@@ -10506,35 +10724,48 @@ function renderAkunUstadzTable() {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#64748b;">Belum ada akun pribadi ustadz. Pilih Halaqah di atas lalu klik <strong>+ Aktifkan Akun Ustadz</strong>.</td></tr>`;
     return;
   }
-  tbody.innerHTML = list.map(acc => `
+  tbody.innerHTML = list.map(acc => {
+    const hList = getUstadzAccountHalaqahList(acc);
+    const halaqahHtml = hList.length > 0
+      ? `<div style="display:flex; flex-direction:column; gap:4px;">${hList.map(h => {
+          const g = getExplicitHalaqahGenderAdmin(h) || (typeof getHalaqahGender === 'function' ? getHalaqahGender(h) : 'L');
+          const bCls = g === 'P' ? 'badge-putri' : 'badge-putra';
+          const bTxt = g === 'P' ? 'Putri' : 'Putra';
+          return `<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;"><span class="${bCls}" style="font-size:10px; padding:1px 6px;">${bTxt}</span><span>${escapeHtml(h)}</span></div>`;
+        }).join('')}</div>`
+      : '-';
+    return `
     <tr>
       <td><strong>${escapeHtml(acc.name || '-')}</strong></td>
-      <td style="font-size:12px; color:#334155;">${escapeHtml(acc.halaqah || '-')}</td>
+      <td style="font-size:12px; color:#334155;">${halaqahHtml}</td>
       <td><code style="background:#edf5f0; color:#0a3629; padding:2px 8px; border-radius:6px; font-weight:700;">${escapeHtml(acc.username || '-')}</code></td>
       <td>
         ${acc.active !== false
-          ? `<span class="badge" style="background:#dcfce7; color:#166534; font-weight:700;">Aktif</span>`
-          : `<span class="badge" style="background:#fee2e2; color:#991b1b; font-weight:700;">Nonaktif</span>`}
+          ? `<span class="badge badge-success">Aktif</span>`
+          : `<span class="badge badge-danger">Nonaktif</span>`}
       </td>
       <td style="text-align:center;">
         <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="bukaEditHalaqahAkunUstadz('${escapeHtml(acc.id)}')" style="font-size:11px; padding:4px 8px;">Atur Halaqah</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="gantiPinPribadiUstadzAdmin('${escapeHtml(acc.username)}')" style="font-size:11px; padding:4px 8px;">Ganti PIN</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAktifAkunUstadzAdmin('${escapeHtml(acc.id)}')" style="font-size:11px; padding:4px 8px;">${acc.active !== false ? 'Nonaktifkan' : 'Aktifkan'}</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="hapusAkunUstadzAdmin('${escapeHtml(acc.id)}')" style="font-size:11px; padding:4px 8px; color:#dc2626; border-color:#fca5a5;">Hapus</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="hapusAkunUstadzAdmin('${escapeHtml(acc.id)}')" style="font-size:11px; padding:4px 8px; color:#991b1b; border-color:#e5c3c3;">Hapus</button>
         </div>
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function handleTambahAkunUstadzAdmin() {
   const halaqah = (document.getElementById('selectAkunUstadzHalaqah')?.value || '').trim();
+  const halaqah2 = (document.getElementById('selectAkunUstadzHalaqah2')?.value || '').trim();
   const name = (document.getElementById('inputAkunUstadzNama')?.value || '').trim();
   const username = (document.getElementById('inputAkunUstadzKode')?.value || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
   const pin = (document.getElementById('inputAkunUstadzPin')?.value || '').trim();
   const btn = document.getElementById('btnTambahAkunUstadz');
 
-  if (!halaqah) { showToast('Pilih Halaqah / Kelas Ustadz terlebih dahulu.', 'error'); return; }
+  if (!halaqah) { showToast('Pilih Halaqah / Kelas Utama Ustadz terlebih dahulu.', 'error'); return; }
   if (!name) { showToast('Nama Ustadz wajib diisi.', 'error'); return; }
   if (!username || username.length < 3) { showToast('Kode Login minimal 3 karakter (huruf/angka tanpa spasi).', 'error'); return; }
   if (isWeakUstadzPin(pin)) { showToast('PIN terlalu lemah! Gunakan 6 digit acak (klik tombol Acak).', 'error'); return; }
@@ -10544,6 +10775,11 @@ async function handleTambahAkunUstadzAdmin() {
   if (list.some(a => a && a.username === username)) {
     showToast(`Kode login "${username}" sudah dipakai ustadz lain. Gunakan kode lain.`, 'error');
     return;
+  }
+
+  const halaqahList = [halaqah];
+  if (halaqah2 && halaqah2.toLowerCase() !== halaqah.toLowerCase()) {
+    halaqahList.push(halaqah2);
   }
 
   const prevTxt = btn ? btn.textContent : '';
@@ -10559,6 +10795,7 @@ async function handleTambahAkunUstadzAdmin() {
       username,
       name,
       halaqah,
+      halaqahList,
       email: res.email || (username + '@ustadz.sunanbonang.pondok.id'),
       active: true,
       createdAt: new Date().toISOString()
@@ -10566,14 +10803,18 @@ async function handleTambahAkunUstadzAdmin() {
     list.push(newEntry);
     AppState.settings.ustadzAccounts = list;
     saveToStorage();
+    if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
     renderAkunUstadzTable();
 
     const appUrl = window.location.origin + '/panel-ustadz';
-    lastCreatedUstadzWaMsg = `Assalamu'alaikum ${name}.\n\nBerikut akses Aplikasi Panel Ustadz Asrama Tahfidz Sunan Bonang:\n• Link Aplikasi: ${appUrl}\n• Kode Login: ${username}\n• PIN Pribadi: ${pin}\n\nTips: Setelah dibuka di HP, klik tombol "Install Aplikasi ke Layar HP" agar muncul ikon di layar utama HP tanpa perlu buka browser lagi. Mohon jaga kerahasiaan PIN pribadi.`;
+    const multiNote = halaqahList.length > 1
+      ? `\n• Halaqah Binaan: ${halaqahList.join(' & ')} (bisa pindah Putra/Putri langsung di bagian atas aplikasi)`
+      : '';
+    lastCreatedUstadzWaMsg = `Assalamu'alaikum ${name}.\n\nBerikut akses Aplikasi Panel Ustadz Asrama Tahfidz Sunan Bonang:\n• Link Aplikasi: ${appUrl}\n• Kode Login: ${username}\n• PIN Pribadi: ${pin}${multiNote}\n\nTips: Setelah dibuka di HP, klik tombol "Install HP" agar muncul ikon di layar utama HP tanpa perlu buka browser lagi. Mohon jaga kerahasiaan PIN pribadi.`;
     const infoBox = document.getElementById('boxInfoWaUstadzBaru');
     const infoText = document.getElementById('textInfoWaUstadzBaru');
     if (infoText) {
-      infoText.innerHTML = `<strong>Akun ${escapeHtml(name)} aktif!</strong> Kode: <code>${escapeHtml(username)}</code> • PIN: <code>${escapeHtml(pin)}</code> (PIN hanya ditampilkan sekali ini, segera salin &amp; kirim via WA).`;
+      infoText.innerHTML = `<strong>Akun ${escapeHtml(name)} aktif!</strong> Kode: <code>${escapeHtml(username)}</code> • PIN: <code>${escapeHtml(pin)}</code>${halaqahList.length > 1 ? ` • <strong>${halaqahList.length} Halaqah digabung</strong>` : ''} (PIN hanya ditampilkan sekali ini, segera salin &amp; kirim via WA).`;
     }
     if (infoBox) infoBox.style.display = 'block';
 
@@ -10581,10 +10822,14 @@ async function handleTambahAkunUstadzAdmin() {
     const pinEl = document.getElementById('inputAkunUstadzPin');
     const namaEl = document.getElementById('inputAkunUstadzNama');
     const selEl = document.getElementById('selectAkunUstadzHalaqah');
+    const selEl2 = document.getElementById('selectAkunUstadzHalaqah2');
+    const hintEl = document.getElementById('hintPartnerHalaqahAkun');
     if (kodeEl) kodeEl.value = '';
     if (pinEl) pinEl.value = '';
     if (namaEl) namaEl.value = '';
     if (selEl) selEl.value = '';
+    if (selEl2) selEl2.value = '';
+    if (hintEl) hintEl.style.display = 'none';
     showToast(`Akun pribadi ${name} (${username}) berhasil diaktifkan di Google Firebase!`, 'success');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = prevTxt || '+ Aktifkan Akun Ustadz'; }

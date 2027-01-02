@@ -89,12 +89,39 @@ function normalizeHalaqah(raw, listHalaqah) {
   return s;
 }
 
+function getExplicitUstadzHalaqahGender(name) {
+  if (!name || typeof name !== 'string') return '';
+  const low = name.trim().toLowerCase();
+  if (!low) return '';
+  const st = (typeof UstadzState !== 'undefined' && UstadzState.settings) ? UstadzState.settings : (typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {});
+  const putriAll = [
+    ...(st.daftarKelasBinnadzorPutri || []),
+    ...(st.daftarHalaqahTahfidzPutri || []),
+    ...(st.daftarHalaqahPascaTahfidzPutri || [])
+  ];
+  if (putriAll.some(h => h && h.trim().toLowerCase() === low)) return 'P';
+  const putraAll = [
+    ...(st.daftarKelasBinnadzor || []),
+    ...(st.daftarHalaqahTahfidz || []),
+    ...(st.daftarHalaqahPascaTahfidz || [])
+  ];
+  if (putraAll.some(h => h && h.trim().toLowerCase() === low)) return 'L';
+  return '';
+}
+
 function isSameHalaqah(h1, h2, listHalaqah) {
   if (!h1 || !h2) return false;
   if (h1 === h2) return true;
   if (h1.trim().toLowerCase() === h2.trim().toLowerCase()) return true;
+  // Pengaman Putra vs Putri: halaqah resmi Putra & Putri tidak pernah dianggap sama meski nama ustadznya sama
+  const g1 = getExplicitUstadzHalaqahGender(h1);
+  const g2 = getExplicitUstadzHalaqahGender(h2);
+  if (g1 && g2 && g1 !== g2) return false;
   const n1 = normalizeHalaqah(h1, listHalaqah);
   const n2 = normalizeHalaqah(h2, listHalaqah);
+  const ng1 = getExplicitUstadzHalaqahGender(n1);
+  const ng2 = getExplicitUstadzHalaqahGender(n2);
+  if (ng1 && ng2 && ng1 !== ng2) return false;
   return n1.toLowerCase() === n2.toLowerCase();
 }
 
@@ -508,18 +535,44 @@ function resolvePersonalUstadzProfile(fbUser) {
   return { username, name: username, halaqah: '', active: true, _pendingLookup: true };
 }
 
+function getUstadzAccountHalaqahList(acc) {
+  if (!acc) return [];
+  const raw = [];
+  if (Array.isArray(acc.halaqahList)) {
+    acc.halaqahList.forEach(h => { if (h && String(h).trim()) raw.push(String(h).trim()); });
+  }
+  if (acc.halaqah && String(acc.halaqah).trim()) {
+    raw.unshift(String(acc.halaqah).trim());
+  }
+  const seen = new Set();
+  return raw.filter(h => {
+    const k = h.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function isOwnHalaqahForUstadz(halaqahName, acc = UstadzState.loggedInUstadz) {
+  if (!halaqahName || !acc) return false;
+  const mine = getUstadzAccountHalaqahList(acc);
+  return mine.some(h => isSameHalaqah(h, halaqahName));
+}
+
 function isInBadalMode() {
   const me = UstadzState.loggedInUstadz;
-  if (!me || !me.halaqah) return false;
+  const mine = getUstadzAccountHalaqahList(me);
+  if (mine.length === 0) return false;
   if (!UstadzState.selectedUstadz) return false;
-  return !isSameHalaqah(UstadzState.selectedUstadz, me.halaqah);
+  return !isOwnHalaqahForUstadz(UstadzState.selectedUstadz, me);
 }
 
 function getEffectivePenyimakLabel(santriObj = null) {
   const me = UstadzState.loggedInUstadz;
   if (me && me.name) {
-    const isSantriLain = santriObj && santriObj.halaqah && me.halaqah
-      ? !isSameHalaqah(santriObj.halaqah, me.halaqah)
+    const mine = getUstadzAccountHalaqahList(me);
+    const isSantriLain = santriObj && santriObj.halaqah && mine.length > 0
+      ? !isOwnHalaqahForUstadz(santriObj.halaqah, me)
       : isInBadalMode();
     return isSantriLain ? `${me.name} (Badal)` : me.name;
   }
@@ -529,21 +582,37 @@ function getEffectivePenyimakLabel(santriObj = null) {
 function populateBadalHalaqahSelect() {
   const sel = document.getElementById('selectBadalHalaqah');
   if (!sel) return;
-  const meHalaqah = UstadzState.loggedInUstadz?.halaqah || '';
+  const me = UstadzState.loggedInUstadz;
+  const mine = getUstadzAccountHalaqahList(me);
   const all = getDaftarUstadzHalaqah('');
   const prev = sel.value;
   sel.innerHTML = '<option value="">-- Pilih Halaqah / Kelas Guru Lain --</option>' + all
-    .filter(item => !meHalaqah || !isSameHalaqah(item.name, meHalaqah))
-    .map(item => `<option value="${escapeHtml(item.name)}">${escapeHtml(item.name)} (${item.count} santri)</option>`)
+    .filter(item => mine.length === 0 || !isOwnHalaqahForUstadz(item.name, me))
+    .map(item => `<option value="${escapeHtml(item.name)}">${item.jenisKelamin === 'P' ? '[Putri] ' : '[Putra] '}${escapeHtml(item.name)} (${item.count} santri)</option>`)
     .join('');
   if (prev) sel.value = prev;
 }
+
+function pilihHalaqahSaya(halaqahName) {
+  if (!halaqahName) return;
+  toggleBadalPickerBar(false);
+  // Pastikan filter gender tidak menyembunyikan halaqah binaan sendiri (Putra/Putri)
+  const elAbs = document.getElementById('absensiFilterGender');
+  const elSet = document.getElementById('setoranFilterGender');
+  if (elAbs && elAbs.value) elAbs.value = '';
+  if (elSet && elSet.value) elSet.value = '';
+  UstadzState._lastOwnHalaqah = halaqahName;
+  pilihMyUstadz(halaqahName);
+  updateUstadzPersonalBarUI();
+}
+window.pilihHalaqahSaya = pilihHalaqahSaya;
 
 function updateUstadzPersonalBarUI() {
   const bar = document.getElementById('ustadzPersonalBar');
   if (!bar) return;
   const me = UstadzState.loggedInUstadz;
-  if (!me || !me.halaqah) {
+  const mine = getUstadzAccountHalaqahList(me);
+  if (!me || mine.length === 0) {
     bar.style.display = 'none';
     return;
   }
@@ -554,11 +623,20 @@ function updateUstadzPersonalBarUI() {
   const badalText = document.getElementById('ustadzBadalActiveText');
   const btnSaya = document.getElementById('btnModeSantriSaya');
   const btnBadal = document.getElementById('btnModeBadalGuru');
+  const multiBar = document.getElementById('ustadzMultiHalaqahBar');
+  const multiBtns = document.getElementById('ustadzMultiHalaqahBtns');
   const badalNow = isInBadalMode();
 
-  if (nameEl) nameEl.textContent = me.name || me.halaqah;
+  if (nameEl) nameEl.textContent = me.name || mine[0];
   if (badgeEl) {
-    badgeEl.textContent = badalNow ? 'Mode Badal Aktif' : 'Halaqah Saya';
+    if (badalNow) {
+      badgeEl.textContent = 'Mode Badal Aktif';
+    } else if (mine.length > 1) {
+      const activeG = getUstadzHalaqahGender(UstadzState.selectedUstadz || mine[0]);
+      badgeEl.textContent = activeG === 'P' ? 'Halaqah Putri' : 'Halaqah Putra';
+    } else {
+      badgeEl.textContent = 'Halaqah Saya';
+    }
     badgeEl.style.background = badalNow ? '#fef08a' : 'rgba(255,255,255,0.16)';
     badgeEl.style.color = badalNow ? '#78350f' : '#ffffff';
   }
@@ -569,6 +647,30 @@ function updateUstadzPersonalBarUI() {
   if (btnBadal) {
     btnBadal.style.background = badalNow ? '#fef08a' : 'rgba(254,240,138,0.18)';
     btnBadal.style.color = badalNow ? '#78350f' : '#fef08a';
+  }
+  if (multiBar && multiBtns) {
+    if (mine.length > 1) {
+      const allHalaqah = getDaftarUstadzHalaqah('');
+      const genders = mine.map(h => getUstadzHalaqahGender(h));
+      const allDistinctGenders = new Set(genders).size === mine.length;
+      multiBar.style.display = 'flex';
+      multiBtns.innerHTML = mine.map((h, idx) => {
+        const isActive = !badalNow && isSameHalaqah(UstadzState.selectedUstadz, h);
+        const match = allHalaqah.find(x => isSameHalaqah(x.name, h));
+        const cnt = match ? match.count : (UstadzState.santri || []).filter(s => isSameHalaqah(s.halaqah, h)).length;
+        const gLabel = genders[idx] === 'P' ? 'Putri' : 'Putra';
+        const btnLabel = allDistinctGenders
+          ? `${gLabel} (${cnt} Santri)`
+          : `${gLabel} • ${h} (${cnt})`;
+        const activeStyle = isActive
+          ? 'background:#ffffff; color:#0a3629; border:1px solid #ffffff; font-weight:800;'
+          : 'background:rgba(255,255,255,0.14); color:#ffffff; border:1px solid rgba(255,255,255,0.32); font-weight:600;';
+        return `<button type="button" onclick="pilihHalaqahSaya('${escapeHtml(h).replace(/'/g, "\\'")}')" title="${escapeHtml(h)}" style="padding:5px 12px; border-radius:999px; font-size:11.5px; cursor:pointer; transition:all .15s; ${activeStyle}">${escapeHtml(btnLabel)}</button>`;
+      }).join('');
+    } else {
+      multiBar.style.display = 'none';
+      multiBtns.innerHTML = '';
+    }
   }
   if (badalBanner) {
     badalBanner.style.display = badalNow ? 'flex' : 'none';
@@ -591,6 +693,10 @@ function toggleBadalPickerBar(forceState) {
 function pilihHalaqahBadal(halaqahName) {
   if (!halaqahName) return;
   toggleBadalPickerBar(false);
+  const elAbs = document.getElementById('absensiFilterGender');
+  const elSet = document.getElementById('setoranFilterGender');
+  if (elAbs && elAbs.value) elAbs.value = '';
+  if (elSet && elSet.value) elSet.value = '';
   pilihMyUstadz(halaqahName);
   updateUstadzPersonalBarUI();
   showToast(`Mode Badal aktif untuk "${halaqahName}". Absen & setoran tercatat atas nama Anda.`, 'info');
@@ -598,10 +704,13 @@ function pilihHalaqahBadal(halaqahName) {
 
 function kembaliKeHalaqahSaya() {
   const me = UstadzState.loggedInUstadz;
+  const mine = getUstadzAccountHalaqahList(me);
   toggleBadalPickerBar(false);
-  if (me && me.halaqah) {
-    pilihMyUstadz(me.halaqah);
-    updateUstadzPersonalBarUI();
+  if (mine.length > 0) {
+    const target = (UstadzState._lastOwnHalaqah && isOwnHalaqahForUstadz(UstadzState._lastOwnHalaqah, me))
+      ? UstadzState._lastOwnHalaqah
+      : mine[0];
+    pilihHalaqahSaya(target);
   }
 }
 window.toggleBadalPickerBar = toggleBadalPickerBar;
@@ -625,9 +734,11 @@ function applyLoggedInPersonalUstadzMode() {
     return;
   }
   UstadzState.loggedInUstadz = profile;
-  if (profile.halaqah && (UstadzState._personalAutoSelectedFor !== profile.username || !UstadzState.selectedUstadz)) {
+  const mine = getUstadzAccountHalaqahList(profile);
+  if (mine.length > 0 && (UstadzState._personalAutoSelectedFor !== profile.username || !UstadzState.selectedUstadz)) {
     UstadzState._personalAutoSelectedFor = profile.username;
-    pilihMyUstadz(profile.halaqah);
+    UstadzState._lastOwnHalaqah = mine[0];
+    pilihMyUstadz(mine[0]);
   }
   updateUstadzPersonalBarUI();
   syncUstadzWorkspaceVisibility();
@@ -1188,7 +1299,7 @@ function syncUstadzWorkspaceVisibility() {
   const btnReset = document.getElementById('btnResetPilihanUstadz');
   const btnBack = document.getElementById('btnBackToPilihUstadz');
   const mePersonal = UstadzState.loggedInUstadz;
-  const isPersonalLocked = Boolean(mePersonal && mePersonal.halaqah);
+  const isPersonalLocked = getUstadzAccountHalaqahList(mePersonal).length > 0;
 
   document.body.classList.toggle('ustadz-subpage', hasSelected);
 
@@ -1222,15 +1333,15 @@ function syncUstadzWorkspaceVisibility() {
     const match = list.find(l => l.name === current);
     const count = match ? match.count : getFilteredAbsensiSantri().length;
     const isPutri = match ? match.jenisKelamin === 'P' : (getUstadzHalaqahGender(current) === 'P');
-    const icon = isPutri ? '🧕' : '👳‍♂️';
+    const wilayahLabel = isPutri ? 'Putri' : 'Putra';
 
-    if (titleEl) titleEl.textContent = `${icon} ${current}`;
+    if (titleEl) titleEl.textContent = `${current}`;
     if (subEl) {
       const modeTag = isKelasE(current) ? ' • Mode Jilid 1–6' : '';
-      subEl.textContent = `${count} Santri Binaan${modeTag} • Presensi & Setoran Harian`;
+      subEl.textContent = `${wilayahLabel} • ${count} Santri Binaan${modeTag} • Presensi & Setoran Harian`;
     }
     if (riwayatSubEl) {
-      riwayatSubEl.textContent = `${icon} ${current}`;
+      riwayatSubEl.textContent = `${wilayahLabel} • ${current}`;
     }
   }
 }
@@ -1281,8 +1392,11 @@ window.addEventListener('popstate', (event) => {
   const statePage = st.page || (stateView ? 'santri' : 'select');
   const mePersonal = UstadzState.loggedInUstadz;
   if (!stateView && UstadzState.selectedUstadz) {
-    if (mePersonal && mePersonal.halaqah) {
-      pilihMyUstadz(mePersonal.halaqah, { fromPopState: true, targetPage: 'santri' });
+    if (getUstadzAccountHalaqahList(mePersonal).length > 0) {
+      const targetOwn = (UstadzState._lastOwnHalaqah && isOwnHalaqahForUstadz(UstadzState._lastOwnHalaqah, mePersonal))
+        ? UstadzState._lastOwnHalaqah
+        : getUstadzAccountHalaqahList(mePersonal)[0];
+      pilihMyUstadz(targetOwn, { fromPopState: true, targetPage: 'santri' });
       updateUstadzPersonalBarUI();
     } else {
       pilihMyUstadz('', { fromPopState: true });
@@ -1812,7 +1926,8 @@ function simpanSingleAbsensi(santriId) {
   const mKet = document.getElementById(`mobileKetAbsen_${santriId}`);
   let ketVal = ((mKet && mKet.offsetParent !== null ? mKet.value : (dKet ? dKet.value : eff.keterangan)) || '').trim();
   const mePersonal = UstadzState.loggedInUstadz;
-  const badalAbs = Boolean(mePersonal && mePersonal.halaqah && santri.halaqah && !isSameHalaqah(santri.halaqah, mePersonal.halaqah));
+  const hasOwnList = getUstadzAccountHalaqahList(mePersonal).length > 0;
+  const badalAbs = Boolean(hasOwnList && santri.halaqah && !isOwnHalaqahForUstadz(santri.halaqah, mePersonal));
   if (badalAbs && !ketVal.toLowerCase().includes('badal')) {
     ketVal = ketVal ? `${ketVal} [Badal: ${mePersonal.name}]` : `[Badal: ${mePersonal.name}]`;
   }
@@ -2003,7 +2118,8 @@ function simpanPresensiHarian() {
       return;
     }
     const mePersonal = UstadzState.loggedInUstadz;
-    const badalAbs = Boolean(mePersonal && mePersonal.halaqah && santri.halaqah && !isSameHalaqah(santri.halaqah, mePersonal.halaqah));
+    const hasOwnList = getUstadzAccountHalaqahList(mePersonal).length > 0;
+    const badalAbs = Boolean(hasOwnList && santri.halaqah && !isOwnHalaqahForUstadz(santri.halaqah, mePersonal));
     let ketFinal = (item.keterangan || '').trim();
     if (badalAbs && !ketFinal.toLowerCase().includes('badal')) {
       ketFinal = ketFinal ? `${ketFinal} [Badal: ${mePersonal.name}]` : `[Badal: ${mePersonal.name}]`;
@@ -2559,7 +2675,11 @@ function renderModalSetoranSantriList() {
   let html = '';
   shown.forEach(s => {
     const isPicked = s.id === selectedSantriId;
-    const isBadal = Boolean(UstadzState.selectedUstadz && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
+    const meModalAcc = UstadzState.loggedInUstadz;
+    const hasOwnModalList = getUstadzAccountHalaqahList(meModalAcc).length > 0;
+    const isBadal = hasOwnModalList
+      ? Boolean(s.halaqah && !isOwnHalaqahForUstadz(s.halaqah, meModalAcc))
+      : Boolean(UstadzState.selectedUstadz && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
     const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(s));
     html += `
       <button type="button"
@@ -2610,8 +2730,11 @@ function selectSetoranSantri(santriId, preserveNotes = false) {
   }
 
   if (hiddenInput) hiddenInput.value = s.id;
-  const myOwnHalaqah = (UstadzState.loggedInUstadz && UstadzState.loggedInUstadz.halaqah) || UstadzState.selectedUstadz || '';
-  const isBadal = Boolean(myOwnHalaqah && s.halaqah && !isSameHalaqah(s.halaqah, myOwnHalaqah));
+  const meAcc = UstadzState.loggedInUstadz;
+  const hasOwnList = getUstadzAccountHalaqahList(meAcc).length > 0;
+  const isBadal = hasOwnList
+    ? Boolean(s.halaqah && !isOwnHalaqahForUstadz(s.halaqah, meAcc))
+    : Boolean(UstadzState.selectedUstadz && s.halaqah && !isSameHalaqah(s.halaqah, UstadzState.selectedUstadz));
   const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(s));
 
   if (info) {
@@ -2831,7 +2954,8 @@ function simpanSetoran(e) {
   const isJilidMode = jenisSetoran === 'Bacaan Jilid (Kelas E)' || (document.getElementById('formSetoranJilidFields')?.style.display === 'block');
 
   const meBadalCheck = UstadzState.loggedInUstadz;
-  const isBadalSetoran = Boolean(meBadalCheck && meBadalCheck.halaqah && santri.halaqah && !isSameHalaqah(santri.halaqah, meBadalCheck.halaqah));
+  const hasOwnSetoranList = getUstadzAccountHalaqahList(meBadalCheck).length > 0;
+  const isBadalSetoran = Boolean(hasOwnSetoranList && santri.halaqah && !isOwnHalaqahForUstadz(santri.halaqah, meBadalCheck));
   let finalCatatanSetoran = document.getElementById('formSetoranCatatan').value.trim();
   if (isBadalSetoran && !finalCatatanSetoran.toLowerCase().includes('badal')) {
     finalCatatanSetoran = finalCatatanSetoran
@@ -3341,8 +3465,8 @@ function activateUstadzDemoSimulation(profileKey = 'putra') {
 
   const isPutri = profileKey === 'putri';
   UstadzState.loggedInUstadz = isPutri
-    ? { username: 'maryam', name: 'Ustdzh. Maryam', halaqah: hPutri1, active: true }
-    : { username: 'misbah', name: 'Ust. Misbahul Mujtahidin', halaqah: hPutra1, active: true };
+    ? { username: 'maryam', name: 'Ustdzh. Maryam', halaqah: hPutri1, halaqahList: [hPutri1], active: true }
+    : { username: 'misbah', name: 'Ust. Misbahul Mujtahidin', halaqah: hPutra1, halaqahList: [hPutra1, hPutri2], active: true };
 
   initUstadzHeader();
   initUstadzDropdowns();

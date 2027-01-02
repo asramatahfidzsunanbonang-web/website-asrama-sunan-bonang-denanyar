@@ -100,10 +100,15 @@ service cloud.firestore {
     }
 
     // 6. Pendaftaran PSB online — pengunjung umum hanya boleh kirim pendaftaran baru (create)
-    //    Hanya Pengurus/Admin yang boleh melihat, mengubah status, atau menghapus berkas pendaftar
+    //    dengan validasi panjang field dasar anti-spam; hanya Pengurus/Admin yang boleh baca/ubah/hapus
     match /psb_submissions/{regNo} {
       allow create: if request.resource.data.noRegistrasi is string
-                    && request.resource.data.nama is string;
+                    && request.resource.data.noRegistrasi.size() >= 4
+                    && request.resource.data.noRegistrasi.size() <= 40
+                    && request.resource.data.nama is string
+                    && request.resource.data.nama.size() >= 2
+                    && request.resource.data.nama.size() <= 120
+                    && request.resource.data.keys().size() <= 65;
       allow read, update, delete: if isPengurus();
     }
 

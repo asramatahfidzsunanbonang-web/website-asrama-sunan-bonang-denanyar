@@ -1,5 +1,5 @@
 // Service Worker PWA - Panel Ustadz Asrama Tahfidz Sunan Bonang
-const CACHE_NAME = 'panel-ustadz-sb-v1';
+const CACHE_NAME = 'panel-ustadz-sb-v2';
 const APP_SHELL = [
   '/panel-ustadz',
   '/panel-ustadz.html',

@@ -5,8 +5,13 @@
 firestore.rules
 wrangler.jsonc
 wrangler.toml
+netlify.toml
 Kode-Google-Spreadsheet-Drive.gs
+Kode-Google-Spreadsheet-Drive-Putri.gs
 PANDUAN_GOOGLE_SHEETS_DAN_DRIVE.md
+Template_Import_*.csv
+Template_Import_*.xlsx
+*.command
 *.md
 *.gs
 *.rules

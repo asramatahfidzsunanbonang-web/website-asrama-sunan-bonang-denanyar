@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-toastfix">
-  <link rel="stylesheet" href="theme-ivory.css?v=20270102-serene">
+  <link rel="stylesheet" href="theme-ivory.css?v=20270102-audit2">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -265,7 +265,7 @@
             <span class="nav-tab-pill" id="pillTotalSetoran">0</span>
           </button>
           <button class="nav-tab-btn" data-category="pendidikan" onclick="switchTab('absensi-ustadz')">
-            <span class="nav-tab-icon">👳‍♂️</span>
+            <span class="nav-tab-icon"></span>
             <span>Absen Kehadiran Ustadz</span>
             <span class="nav-tab-pill" id="pillAbsensiUstadzHariIni" style="background:#ecfdf5; color:#047857;">0</span>
           </button>
@@ -413,7 +413,7 @@
           <div class="stat-card card-tahfidz">
             <div class="stat-card-header">
               <span class="stat-card-title">Program Tahfidz</span>
-              <div class="stat-icon-wrap" style="color:var(--tahfidz-color)">🕌</div>
+              <div class="stat-icon-wrap" style="color:var(--tahfidz-color)"></div>
             </div>
             <div class="stat-card-value" id="dashTotalTahfidz">0</div>
             <div class="stat-card-desc">Halaqah Ustadz (30 Juz)</div>
@@ -509,7 +509,7 @@
           <!-- Halaqah & Program Breakdown -->
           <div class="panel-box" style="margin-bottom:0;">
             <div class="panel-header">
-              <h3 class="panel-title"><span>🕌</span> Distribusi Program</h3>
+              <h3 class="panel-title"><span></span> Distribusi Program</h3>
             </div>
             <div class="panel-body">
               <div style="margin-bottom:16px;">
@@ -589,7 +589,7 @@
             <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:14px 14px; margin-bottom:18px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
                 <div style="font-size:13.5px; font-weight:700; color:#0f172a; display:flex; align-items:center; gap:8px;">
-                  <span style="font-size:20px;">👳‍♂️</span> <strong>Pilih Kelompok &amp; Nama Asatidz Pembimbing:</strong>
+                  <span style="font-size:20px;"></span> <strong>Pilih Kelompok &amp; Nama Asatidz Pembimbing:</strong>
                 </div>
                 <div id="absensiActiveUstadzNotice" style="display:none; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; font-size:12px; font-weight:700; padding:4px 12px; border-radius:999px; max-width:100%; flex-wrap:wrap; word-break:break-word;">
                   <!-- Dynamic notice -->
@@ -624,7 +624,7 @@
                 <div id="cardGroupTahfidzAdmin" class="card-group-asatidz" style="background:#fff; border:1.5px solid #bbf7d0; border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,0.04); transition:all 0.2s ease;">
                   <div onclick="toggleGroupUstadzAdmin('tahfidz')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGroupUstadzAdmin('tahfidz');}" role="button" tabindex="0" class="card-group-header" style="background:#f0fdf4;" onmouseover="this.style.background='#dcfce7'" onmouseout="this.style.background='#f0fdf4'">
                     <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto;">
-                      <span style="font-size:20px; flex-shrink:0;">🕌</span>
+                      <span style="font-size:20px; flex-shrink:0;"></span>
                       <strong style="color:#166534; font-size:13px; word-break:break-word;">
                         Kelompok Asatidz Tahfidz
                       </strong>
@@ -673,8 +673,8 @@
                 <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
                 <select id="absensiFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzChips(); renderPresensiTable();">
                   <option value="">👥 Semua (Putra &amp; Putri)</option>
-                  <option value="L">👳 Santri Putra (L)</option>
-                  <option value="P">🧕 Santri Putri (P)</option>
+                  <option value="L">Santri Putra (L)</option>
+                  <option value="P">Santri Putri (P)</option>
                 </select>
               </div>
               <div class="form-group" style="margin-bottom:0; min-width:150px;">
@@ -775,7 +775,7 @@
             <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:12px 16px; margin-bottom:16px;">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                 <span style="font-size:12.5px; font-weight:700; color:#0f172a;">
-                  👳‍♂️ Filter Hasil Setoran Berdasarkan Ustadz / Kelas:
+                  Filter Hasil Setoran Berdasarkan Ustadz / Kelas:
                 </span>
                 <span id="setoranActiveUstadzNotice" style="display:none; font-size:11.5px; color:#047857; font-weight:600;"></span>
               </div>
@@ -790,8 +790,8 @@
               
               <select id="setoranFilterGender" class="gender-filter-select" onchange="renderSetoranUstadzChips(); renderSetoranTable();">
                 <option value="">👥 Semua (Putra &amp; Putri)</option>
-                <option value="L">👳 Santri Putra (L)</option>
-                <option value="P">🧕 Santri Putri (P)</option>
+                <option value="L">Santri Putra (L)</option>
+                <option value="P">Santri Putri (P)</option>
               </select>
 
               <select id="setoranFilterProgram" onchange="renderSetoranTable()">
@@ -858,7 +858,7 @@
         <div class="panel-box">
           <div class="panel-header">
             <div style="min-width:0;">
-              <h3 class="panel-title"><span>👳‍♂️</span> Absensi Asatidz</h3>
+              <h3 class="panel-title"><span></span> Absensi Asatidz</h3>
               <button type="button" onclick="toggleFilterAbsensiUstadz()" style="margin-top:3px; background:none; border:none; padding:0; color:#047857; font-size:11.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;" title="Klik untuk ubah tanggal, sesi, atau cari Ustadz">
                 <span>📅</span> <span id="absensiUstadzFilterSummary">Jadwal Aktif</span> <span>▾</span>
               </button>
@@ -872,7 +872,7 @@
                 <div id="menuMoreAbsensiUstadz" class="admin-more-menu-panel">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); toggleFilterAbsensiUstadz()">🎛️ Filter / Cari / Tanggal</button>
                   <button type="button" class="btn btn-secondary btn-sm" id="btnSetSemuaUstadzHadir" onclick="toggleAdminMoreMenu(); setSemuaUstadzAbsen('Hadir')" style="color:#b45309; font-weight:700;">✓ Set Semua Hadir</button>
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); bukaModalKelolaUstadz()" style="color:#047857; font-weight:700;">👳‍♂️ Kelola Data Asatidz</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); bukaModalKelolaUstadz()" style="color:#047857; font-weight:700;">Kelola Data Asatidz</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); eksporAbsensiUstadzExcel()">📥 Ekspor Excel (.xlsx)</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); triggerImportAbsensiUstadzExcel()">📤 Impor Excel</button>
                   <button type="button" class="btn btn-secondary btn-sm" onclick="toggleAdminMoreMenu(); unduhTemplateAbsensiUstadzExcel()">📄 Template Excel</button>
@@ -989,7 +989,7 @@
                   <span style="color:#047857; font-size:16px;">→</span>
                 </button>
                 <button type="button" class="btn btn-secondary" onclick="bukaModalKelolaUstadz()" style="width:100%; height:44px; font-weight:800; justify-content:space-between; padding:0 16px; border-radius:12px; background:#ecfdf5; border:1.5px solid #a7f3d0; color:#065f46;">
-                  <span>👳‍♂️ Kelola Data Asatidz</span>
+                  <span>Kelola Data Asatidz</span>
                   <span style="font-size:16px;">→</span>
                 </button>
               </div>
@@ -1013,7 +1013,7 @@
                     📅 Per Tanggal
                   </button>
                   <button type="button" id="btnGroupRiwayatNama" class="btn btn-sm btn-secondary" onclick="setModeRiwayatUstadz('nama')" style="border-radius:8px; font-weight:700; height:34px; border:none; background:transparent; color:#475569;">
-                    👳‍♂️ Per Nama Asatidz
+                    Per Nama Asatidz
                   </button>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex:1 1 220px; max-width:420px;">
@@ -1182,8 +1182,8 @@
               
               <select id="santriFilterGender" class="gender-filter-select" onchange="initFormDropdowns(); renderSantriTable();">
                 <option value="">👥 Semua (Putra &amp; Putri)</option>
-                <option value="L">👳 Santri Putra (L)</option>
-                <option value="P">🧕 Santri Putri (P)</option>
+                <option value="L">Santri Putra (L)</option>
+                <option value="P">Santri Putri (P)</option>
               </select>
 
               <select id="santriFilterProgram" onchange="renderSantriTable()">
@@ -1270,7 +1270,7 @@
                 📗 Ujian Tasmi' Tahfidz
               </button>
               <button type="button" id="subTabBtnUjianGolonganPutri" class="btn btn-sm btn-secondary" onclick="switchSubTabUjian('golongan-putri')" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
-                <span>🧕 Tasmi' Golongan Putri (1 &amp; 5 Juz)</span>
+                <span>Tasmi' Golongan Putri (1 &amp; 5 Juz)</span>
                 <span id="badgeTasmiGolonganPending" style="background:rgba(190,24,93,0.12); color:#be185d; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:800;">0</span>
               </button>
             </div>
@@ -1282,8 +1282,8 @@
                 <input type="text" id="ujianBinnadzorSearch" class="search-input" placeholder="🔍 Cari nama santri, NIS, kelas..." oninput="renderUjianBinnadzorTable()">
                 <select id="ujianBinnadzorFilterGender" class="gender-filter-select" onchange="renderUjianBinnadzorTable()">
                   <option value="">👥 Semua</option>
-                  <option value="L">👳 Putra</option>
-                  <option value="P">🧕 Putri</option>
+                  <option value="L">Putra</option>
+                  <option value="P">Putri</option>
                 </select>
                 <select id="ujianBinnadzorFilterSemester" onchange="renderUjianBinnadzorTable()">
                   <option value="Semester Ganjil">Semester Ganjil</option>
@@ -1338,8 +1338,8 @@
                 <input type="text" id="ujianTahfidzSearch" class="search-input" placeholder="Cari santri tahfidz, NIS, halaqah..." oninput="renderUjianTahfidzTable()">
                 <select id="ujianTahfidzFilterGender" class="gender-filter-select" onchange="renderUjianTahfidzTable()">
                   <option value="">👥 Semua (Putra &amp; Putri)</option>
-                  <option value="L">👳 Santri Putra (L)</option>
-                  <option value="P">🧕 Santri Putri (P)</option>
+                  <option value="L">Santri Putra (L)</option>
+                  <option value="P">Santri Putri (P)</option>
                 </select>
                 <select id="ujianTahfidzFilterSemester" onchange="renderUjianTahfidzTable()">
                   <option value="Semester Ganjil">Semester Ganjil</option>
@@ -1390,7 +1390,7 @@
             <div id="viewUjianTasmiGolonganPutri" style="display:none;">
               <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div style="font-size:12.5px; color:#831843; line-height:1.5;">
-                  <strong>🧕 Ketentuan Tasmi' Golongan Khusus Santri Putri Tahfidz:</strong><br>
+                  <strong>Ketentuan Tasmi' Golongan Khusus Santri Putri Tahfidz:</strong><br>
                   Setiap naik juz baru wajib lulus <strong>Golongan 1 Juz</strong> terlebih dahulu, dan setiap mencapai kelipatan <strong>5 Juz (5, 10, 15, 20, 25, 30 Juz)</strong> wajib lulus <strong>Golongan 5 Juz</strong> sebelum boleh lanjut ke juz berikutnya.
                 </div>
                 <button type="button" class="btn btn-primary btn-sm" onclick="openModalTasmiGolonganPutri()" style="background:#be185d; border-color:#be185d; font-weight:700; white-space:nowrap;">
@@ -1401,7 +1401,7 @@
               <!-- Toggle Tampilan: Status Santri Putri vs Riwayat Ujian -->
               <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
                 <button type="button" id="btnModeGolonganStatus" class="btn btn-sm btn-primary" onclick="switchModeTasmiGolonganPutri('status')" style="font-weight:700;">
-                  🧕 Status Naik Juz Santri Putri
+                  Status Naik Juz Santri Putri
                 </button>
                 <button type="button" id="btnModeGolonganRiwayat" class="btn btn-sm btn-secondary" onclick="switchModeTasmiGolonganPutri('riwayat')" style="font-weight:700;">
                   📜 Riwayat Ujian Golongan
@@ -1495,8 +1495,8 @@
             <div class="panel-actions" style="width:auto;">
               <select id="wisudaFilterGender" class="form-control gender-filter-select" style="width:auto; min-width:120px; padding:5px 10px; font-size:12px;" onchange="renderWisudaTables()">
                 <option value="">👥 Semua</option>
-                <option value="L">👳 Putra</option>
-                <option value="P">🧕 Putri</option>
+                <option value="L">Putra</option>
+                <option value="P">Putri</option>
               </select>
             </div>
           </div>
@@ -1510,7 +1510,7 @@
                 <span>🌟 Maqbul</span> <span id="badgeWisudaMaqbul" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
               </button>
               <button type="button" id="tabBtnWisudaTahfidz" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('tahfidz')" style="font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px;">
-                <span>🕌 Tahfidz</span> <span id="badgeWisudaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
+                <span>Tahfidz</span> <span id="badgeWisudaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
               </button>
               <button type="button" id="tabBtnWisudaPascaTahfidz" class="btn btn-sm btn-secondary" onclick="switchWisudaPanel('pasca-tahfidz')" style="font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px; height:38px;">
                 <span>⭐ Pasca</span> <span id="badgeWisudaPascaTahfidz" class="chip-count" style="background:rgba(0,0,0,0.08); padding:1px 7px; border-radius:99px; font-size:11px;">0</span>
@@ -1705,8 +1705,8 @@
                 <label class="form-label">Putra / Putri</label>
                 <select id="mutabaahFilterGender" class="form-control gender-filter-select" onchange="renderMutabaahTab()">
                   <option value="">👥 Semua</option>
-                  <option value="L">👳 Putra</option>
-                  <option value="P">🧕 Putri</option>
+                  <option value="L">Putra</option>
+                  <option value="P">Putri</option>
                 </select>
               </div>
               <div class="form-group" style="flex:1; min-width:200px; margin-bottom:0;">
@@ -1841,8 +1841,8 @@
                 <label class="form-label" style="margin-bottom:2px;">Wilayah</label>
                 <select id="rekapFilterGender" class="form-control gender-filter-select" onchange="renderRekapBulanan()">
                   <option value="">👥 Semua</option>
-                  <option value="L">👳 Putra</option>
-                  <option value="P">🧕 Putri</option>
+                  <option value="L">Putra</option>
+                  <option value="P">Putri</option>
                 </select>
               </div>
 
@@ -2187,8 +2187,8 @@
             <div class="panel-actions">
               <select id="rekapKeamananFilterGender" class="form-control gender-filter-select" style="width:auto; padding:4px 10px; font-size:12px;" onchange="renderRekapKeamanan()">
                 <option value="">👥 Semua (Putra &amp; Putri)</option>
-                <option value="L">👳 Santri Putra (L)</option>
-                <option value="P">🧕 Santri Putri (P)</option>
+                <option value="L">Santri Putra (L)</option>
+                <option value="P">Santri Putri (P)</option>
               </select>
               <button class="btn btn-secondary btn-sm" onclick="eksporRekapKeamananExcel()">
                 📥 Ekspor Rekap (.xlsx)
@@ -2403,8 +2403,8 @@
             <div class="panel-actions">
               <select id="rekapUbudiyahFilterGender" class="form-control gender-filter-select" style="width:auto; padding:4px 10px; font-size:12px;" onchange="renderRekapUbudiyah()">
                 <option value="">👥 Semua (Putra &amp; Putri)</option>
-                <option value="L">👳 Santri Putra (L)</option>
-                <option value="P">🧕 Santri Putri (P)</option>
+                <option value="L">Santri Putra (L)</option>
+                <option value="P">Santri Putri (P)</option>
               </select>
               <button class="btn btn-secondary btn-sm" onclick="eksporRekapUbudiyahExcel()">
                 📥 Ekspor Rekap (.xlsx)
@@ -2509,7 +2509,7 @@
                 <label class="form-label">Logo Pondok Pesantren</label>
                 <div style="text-align:center; padding:18px; border:2px dashed var(--light-300); border-radius:var(--radius-lg); background:var(--light-50); margin-bottom:20px;">
                   <div class="pondok-logo-wrap" style="width:90px; height:90px; margin:0 auto 12px auto;" id="settingLogoPreview">
-                    <span class="pondok-logo-placeholder" style="font-size:45px;">🕌</span>
+                    <span class="pondok-logo-placeholder" style="font-size:24px; font-weight:800; color:#0a3629;">SB</span>
                   </div>
                   <input type="file" id="settingLogoInput" accept="image/*" style="display:none;" onchange="previewLogoUpload(event)">
                   <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('settingLogoInput').click()">
@@ -2618,7 +2618,7 @@
                   </label>
                   <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:12px;">
                     <button type="button" class="btn btn-sm" id="btnPresetMosque" onclick="selectBackgroundPreset('preset_mosque')" style="font-size:11px; padding:6px 6px; justify-content:flex-start;">
-                      🕌 Kubah Masjid
+                      Kubah Masjid
                     </button>
                     <button type="button" class="btn btn-sm" id="btnPresetGeometry" onclick="selectBackgroundPreset('preset_geometry')" style="font-size:11px; padding:6px 6px; justify-content:flex-start;">
                       ✨ Pola Arabesque
@@ -2712,7 +2712,7 @@
                     <!-- Preview Foto Besar -->
                     <div style="width:100%; height:200px; border-radius:10px; border:2px dashed #059669; margin-bottom:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#ecfdf5; position:relative;" id="settingFotoPengasuhPreview">
                       <div style="text-align:center; color:#059669;">
-                        <div style="font-size:48px; line-height:1; margin-bottom:6px;">👳‍♂️ 🧕</div>
+                        <div style="font-size:48px; line-height:1; margin-bottom:6px;"></div>
                         <div style="font-size:12.5px; font-weight:700;">Belum ada foto pengasuh</div>
                         <div style="font-size:11px; color:#64748b; margin-top:2px;">Klik tombol di bawah untuk memilih foto dari galeri/folder</div>
                       </div>
@@ -2734,7 +2734,7 @@
                     <!-- Nama Suami / Kyai -->
                     <div class="form-group" style="margin-bottom:0; background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #e2e8f0;">
                       <label class="form-label" style="font-size:12px; font-weight:800; color:#065f46; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-                        <span>👳‍♂️</span> Nama Lengkap &amp; Gelar Kyai (Suami)
+                        <span></span> Nama Lengkap &amp; Gelar Kyai (Suami)
                       </label>
                       <input type="text" id="settingPengasuh" class="form-control" placeholder="Contoh: H. M. Jauharul Afif, Lc., M.Ag., M.Pd." style="font-size:13px; padding:8px 12px;">
 
@@ -2750,7 +2750,7 @@
                     <!-- Nama Istri / Nyai -->
                     <div class="form-group" style="margin-bottom:0; background:#fff; padding:12px 14px; border-radius:10px; border:1px solid #fde68a;">
                       <label class="form-label" style="font-size:12px; font-weight:800; color:#b45309; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-                        <span>🧕</span> Nama Lengkap &amp; Gelar Nyai / Umi (Istri)
+                        <span></span> Nama Lengkap &amp; Gelar Nyai / Umi (Istri)
                       </label>
                       <input type="text" id="settingPengasuhIstri" class="form-control" placeholder="Contoh: Hj. Mazidatul Faizah, M.Si." style="font-size:13px; padding:8px 12px;">
 
@@ -2776,7 +2776,7 @@
                     Foto kampus/gedung, judul kartu, dan narasi sejarah pesantren dapat diedit di tab <strong>Web Pondok</strong>.
                   </div>
                   <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('website'); if (typeof focusSectionProfil === 'function') focusSectionProfil();" style="font-weight:700; font-size:12px; white-space:nowrap; background:#059669; border-color:#047857;">
-                    🕌 Edit Foto &amp; Profil Pesantren ↗
+                    Edit Foto &amp; Profil Pesantren ↗
                   </button>
                 </div>
 
@@ -2794,7 +2794,7 @@
                 <div class="form-row">
                   <div class="form-col form-group">
                     <label class="form-label" style="font-weight:700; color:#065f46;">
-                      👳 No. WhatsApp CP Pendaftaran Putra &amp; Sekretariat Umum
+                      No. WhatsApp CP Pendaftaran Putra &amp; Sekretariat Umum
                     </label>
                     <input type="text" id="settingKontak" class="form-control" placeholder="Contoh: 0812-3456-7890">
                     <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
@@ -2803,7 +2803,7 @@
                   </div>
                   <div class="form-col form-group">
                     <label class="form-label" style="font-weight:700; color:#be185d;">
-                      🧕 No. WhatsApp CP Pendaftaran Putri (Ustadzah / Konsultasi Wali)
+                      No. WhatsApp CP Pendaftaran Putri (Ustadzah / Konsultasi Wali)
                     </label>
                     <input type="text" id="settingKontakPutri" class="form-control" placeholder="Contoh: 0813-9876-5432">
                     <small style="display:block; font-size:11px; color:#be185d; margin-top:4px;">
@@ -2815,7 +2815,7 @@
                 <!-- DAFTAR KELAS BINNADZOR & HALAQAH TAHFIDZ (DIPISAH PUTRA & PUTRI) -->
                 <div style="background:#f8fafc; border:1px solid #bfdbfe; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
                   <div style="font-size:13px; font-weight:800; color:#1e40af; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-                    <span>👳‍♂️</span> Kelas &amp; Halaqah Santri Putra (Putra)
+                    <span></span> Kelas &amp; Halaqah Santri Putra (Putra)
                   </div>
                   <div class="form-row">
                     <div class="form-col form-group">
@@ -2844,7 +2844,7 @@
 
                 <div style="background:#fdf2f8; border:1px solid #fbcfe8; border-radius:12px; padding:14px 16px; margin-bottom:14px;">
                   <div style="font-size:13px; font-weight:800; color:#be185d; margin-bottom:10px; display:flex; align-items:center; gap:6px;">
-                    <span>🧕</span> Kelas &amp; Halaqah Santri Putri (Putri)
+                    <span></span> Kelas &amp; Halaqah Santri Putri (Putri)
                   </div>
                   <div class="form-row">
                     <div class="form-col form-group">
@@ -3123,7 +3123,7 @@
                   <!-- Pengaturan PIN Bersama Asatidz (Cadangan Lama — Opsional) -->
                   <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px;">
                     <label class="form-label" style="color:#047857; font-weight:700; display:block; margin-bottom:8px;">
-                      👳‍♂️ Ganti PIN Khusus Asatidz Halaqah (<code>panel-ustadz.html</code>)
+                      Ganti PIN Khusus Asatidz Halaqah (<code>panel-ustadz.html</code>)
                     </label>
                     <div class="form-row" style="margin-bottom:8px; align-items:flex-end;">
                       <div class="form-col form-group" style="margin-bottom:0;">
@@ -3344,7 +3344,7 @@
 
             <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:0 2px 8px rgba(6,78,59,0.05);">
               <div style="display:flex; align-items:center; gap:12px;">
-                <span style="font-size:28px;">🕌</span>
+                <span style="font-size:28px;"></span>
                 <div>
                   <strong style="color:#065f46; font-size:13.5px; display:block;">Pusat Pengeditan Profil Lengkap Pesantren:</strong>
                   <span style="font-size:12px; color:#475569;">
@@ -3370,7 +3370,7 @@
 
               <!-- Baris 1: Nama Utama Asrama (Huruf Emas Besar) -->
               <div class="form-group" style="grid-column: 1 / -1;">
-                <label class="form-label">🕌 Baris 1: Nama Utama Lembaga (Huruf Emas Besar)</label>
+                <label class="form-label">Baris 1: Nama Utama Lembaga (Huruf Emas Besar)</label>
                 <input type="text" id="editWebHeroTitleName" class="form-control" placeholder="Contoh: ASRAMA TAHFIDZ SUNAN BONANG">
                 <small style="display:block; font-size:11px; color:#64748b; margin-top:3px;">
                   ℹ️ Teks nama utama lembaga berukuran paling besar dengan aksen warna kuning emas di banner beranda.
@@ -3418,7 +3418,7 @@
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; flex-wrap:wrap; gap:12px; border-bottom:1px solid #d1fae5; padding-bottom:14px;">
                   <div>
                     <span style="background:#059669; color:#fff; font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:0.5px; display:inline-block; margin-bottom:6px;">
-                      🕌 MENU PROFIL (SEBELAH KIRI)
+                      MENU PROFIL (SEBELAH KIRI)
                     </span>
                     <h3 style="font-size:17px; font-weight:800; color:#064e3b; margin:0 0 4px 0;">
                       Edit Kartu Profil &amp; Foto Kampus Pesantren
@@ -3568,7 +3568,7 @@
                   <!-- 3. Tahfidz -->
                   <div style="background:#fff; border:1.5px solid #a7f3d0; border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                      <strong style="font-size:13px; color:#065f46;">🕌 3. Program Tahfidz 30 Juz</strong>
+                      <strong style="font-size:13px; color:#065f46;">3. Program Tahfidz 30 Juz</strong>
                       <span id="badgeFotoProgram_tahfidz" style="font-size:11px; color:#64748b;">Foto Standar</span>
                     </div>
                     <div style="aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid #cbd5e1; background:#0f172a;">
@@ -4341,13 +4341,15 @@
               <label class="form-label" style="margin:0; color:#0a3629; font-weight:700;">
                 Password Khusus Portal Wali <span style="font-size:11px; font-weight:600; color:#87601f;">(Opsional • Khusus Admin Utama)</span>
               </label>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('formSantriPasswordWali').value='';" style="padding:3px 9px; font-size:11px;">
-                Reset ke NIS
-              </button>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:#3a403c; font-weight:600; cursor:pointer; margin:0;">
+                <input type="checkbox" id="chkResetPasswordWaliNis" onchange="if(this.checked){var el=document.getElementById('formSantriPasswordWali'); if(el) el.value='';}">
+                Reset ke NIS Ananda
+              </label>
             </div>
-            <input type="text" id="formSantriPasswordWali" class="form-control" placeholder="Kosongkan untuk memakai NIS Ananda sebagai password" autocomplete="off">
+            <div id="statusPasswordWaliBadge" style="display:none; font-size:11px; font-weight:700; color:#0f4c3a; margin-bottom:6px;"></div>
+            <input type="text" id="formSantriPasswordWali" class="form-control" placeholder="Kosongkan untuk memakai NIS Ananda sebagai password" autocomplete="off" oninput="if(this.value.trim()){var c=document.getElementById('chkResetPasswordWaliNis'); if(c) c.checked=false;}">
             <small style="display:block; font-size:11px; color:#636a65; margin-top:5px; line-height:1.45;">
-              Jika diisi, wali santri login menggunakan <strong>No. WA Wali + password ini</strong> (NIS tidak lagi dipakai). Hanya <strong>Admin Utama</strong> yang dapat melihat dan mengubah kolom ini.
+              Password khusus disimpan <strong>terenkripsi (SHA-256)</strong> sehingga tidak terbaca mentah di database. Hanya <strong>Admin Utama</strong> yang dapat mengubah kolom ini.
             </small>
           </div>
 
@@ -4666,7 +4668,7 @@
               <!-- OPSI 2: CARI PER KELAS ATAU USTADZ -->
               <div class="form-col form-group" style="margin-bottom:0;">
                 <label style="font-size:11.5px; font-weight:600; color:#059669; display:flex; align-items:center; gap:4px; margin-bottom:4px;">
-                  <span>👳‍♂️ Opsi 2:</span> Filter Per Kelas / Ustadz
+                  <span>Opsi 2:</span> Filter Per Kelas / Ustadz
                 </label>
                 <select id="formUjianFilterHalaqah" class="form-control" onchange="onFilterSantriUjianChange()" style="font-size:12.5px;">
                   <!-- Dynamic populated -->
@@ -4800,7 +4802,7 @@
   <div class="modal-overlay" id="modalTasmiGolonganPutri">
     <div class="modal-box" style="max-width: 600px;">
       <div class="modal-header" style="background:linear-gradient(135deg, #be185d, #9d174d); color:#fff;">
-        <h3 class="modal-title" id="modalTasmiGolonganTitle" style="color:#fff;">🧕 Catat Ujian Tasmi' Golongan Putri</h3>
+        <h3 class="modal-title" id="modalTasmiGolonganTitle" style="color:#fff;">Catat Ujian Tasmi' Golongan Putri</h3>
         <button class="modal-close" onclick="closeModalTasmiGolonganPutri()" style="color:#fff;">&times;</button>
       </div>
       <div class="modal-body">
@@ -5383,7 +5385,7 @@
             <label class="form-label">Pilih Kategori Artikel <span style="color:red;">*</span></label>
             <div id="adminArticleCategoryPills" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(135px, 1fr)); gap:8px;">
               <button type="button" class="art-cat-pill active" data-cat="Berita Pondok" onclick="selectAdminArticleCategory('Berita Pondok')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #7c3aed; background:#f5f3ff; color:#6d28d9; font-size:12.5px; font-weight:700; cursor:pointer; text-align:center;">📰 Berita Pondok</button>
-              <button type="button" class="art-cat-pill" data-cat="Tausiyah & Hikmah" onclick="selectAdminArticleCategory('Tausiyah & Hikmah')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">🕌 Tausiyah &amp; Hikmah</button>
+              <button type="button" class="art-cat-pill" data-cat="Tausiyah & Hikmah" onclick="selectAdminArticleCategory('Tausiyah & Hikmah')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">Tausiyah &amp; Hikmah</button>
               <button type="button" class="art-cat-pill" data-cat="Pengumuman" onclick="selectAdminArticleCategory('Pengumuman')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">📢 Pengumuman</button>
               <button type="button" class="art-cat-pill" data-cat="Kegiatan Tahfidz" onclick="selectAdminArticleCategory('Kegiatan Tahfidz')" style="padding:9px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#ffffff; color:#334155; font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;">📖 Kegiatan Tahfidz</button>
             </div>
@@ -5507,7 +5509,7 @@
             <div id="adminGalleryCategoryPills" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(125px, 1fr)); gap:8px;">
               <button type="button" class="gal-cat-pill" data-cat="Halaqah Setoran" onclick="selectAdminGalleryCategory('Halaqah Setoran')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">📖 Halaqah Setoran</button>
               <button type="button" class="gal-cat-pill" data-cat="Wisuda & Tasmi'" onclick="selectAdminGalleryCategory(&quot;Wisuda & Tasmi'&quot;)" style="padding:8px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">🎓 Wisuda &amp; Tasmi'</button>
-              <button type="button" class="gal-cat-pill active" data-cat="Kegiatan Santri" onclick="selectAdminGalleryCategory('Kegiatan Santri')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #059669; background:#ecfdf5; color:#065f46; font-size:12px; font-weight:700; cursor:pointer;">🕌 Kegiatan Santri</button>
+              <button type="button" class="gal-cat-pill active" data-cat="Kegiatan Santri" onclick="selectAdminGalleryCategory('Kegiatan Santri')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #059669; background:#ecfdf5; color:#065f46; font-size:12px; font-weight:700; cursor:pointer;">Kegiatan Santri</button>
               <button type="button" class="gal-cat-pill" data-cat="Fasilitas" onclick="selectAdminGalleryCategory('Fasilitas')" style="padding:8px 10px; border-radius:9px; border:1.5px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">🏢 Fasilitas</button>
             </div>
           </div>
@@ -5599,7 +5601,7 @@
         <!-- KOTAK KHUSUS USTADZ PIN SHORTCUT -->
         <div style="background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:12px; padding:10px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div style="font-size:12px; color:#065f46; font-weight:600;">
-            👳‍♂️ <strong>Anda Ustadz Pembimbing?</strong>
+            <strong>Anda Ustadz Pembimbing?</strong>
           </div>
           <a href="panel-ustadz.html" class="btn btn-gold btn-sm" style="font-size:11.5px; font-weight:800; padding:5px 12px; text-decoration:none;">
             Buka Panel Asatidz →
@@ -5657,9 +5659,9 @@
               <option value="ADMIN">👑 Administrator Utama (Maks. 2 Akun)</option>
               <option value="PENDIDIKAN">📚 Divisi Pendidikan &amp; Tahfidz (Maks. 4 Akun)</option>
               <option value="KEAMANAN">🛡️ Divisi Keamanan &amp; Ketertiban (Maks. 4 Akun)</option>
-              <option value="UBUDIYAH">🕌 Divisi Ubudiyah &amp; Ibadah (Maks. 4 Akun)</option>
+              <option value="UBUDIYAH">Divisi Ubudiyah &amp; Ibadah (Maks. 4 Akun)</option>
               <option value="PENULIS">✍️ Penulis Artikel &amp; Media (Maks. 6 Akun)</option>
-              <option value="USTADZ">👳‍♂️ Asatidz Pembimbing / Panel Ustadz (Maks. 30 Akun)</option>
+              <option value="USTADZ">Asatidz Pembimbing / Panel Ustadz (Maks. 30 Akun)</option>
             </select>
             <small id="formPengurusQuotaHint" style="color:#0369a1; font-size:11px; display:block; margin-top:4px;"></small>
           </div>
@@ -5724,14 +5726,14 @@
 
   <!-- SCRIPTS -->
   <script src="quran-data.js"></script>
-  <script src="sample-data.js?v=20261231-psbart"></script>
+  <script src="sample-data.js?v=20270102-audit2"></script>
   <!-- Firebase SDK (Compat v10.12.0) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20270102-fixundef"></script>
+  <script src="firebase-sync.js?v=20270102-audit2"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20270102-multihalaqah"></script>
+  <script src="app.js?v=20270102-audit2"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>
@@ -5823,7 +5825,7 @@
       <div class="modal-header" style="border-bottom:1px solid #e2e8f0; padding:16px 22px; background:linear-gradient(135deg, #065f46 0%, #047857 100%); color:#fff; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <h3 class="modal-title" style="display:flex; align-items:center; gap:8px; margin:0; font-size:16px; font-weight:800; color:#fff;">
-            <span>👳‍♂️</span> Kelola Data Dewan Asatidz Pondok
+            <span></span> Kelola Data Dewan Asatidz Pondok
           </h3>
           <p style="font-size:11.5px; color:#a7f3d0; margin:3px 0 0 0;">
             Tambah baru, perbarui nama &amp; WhatsApp, ubah tugas halaqah/kelas, atau aktifkan/nonaktifkan ustadz sewaktu-waktu.
@@ -5846,8 +5848,8 @@
           <div style="display:flex; gap:8px; flex:1; justify-content:flex-end; flex-wrap:wrap;">
             <select id="filterUstadzKelolaGender" class="form-control" style="max-width:170px; font-size:12.5px; padding:6px 10px;" onchange="renderTabelKelolaUstadz()">
               <option value="">Semua (Putra &amp; Putri)</option>
-              <option value="L">👳‍♂️ Ustadz Putra</option>
-              <option value="P">🧕 Ustadzah Putri</option>
+              <option value="L">Ustadz Putra</option>
+              <option value="P">Ustadzah Putri</option>
             </select>
             <input type="text" id="cariUstadzKelolaInput" class="form-control" placeholder="Cari nama ustadz / halaqah..." style="font-size:12.5px; padding:6px 12px; max-width:260px;" oninput="renderTabelKelolaUstadz()">
           </div>
@@ -5867,8 +5869,8 @@
             <div class="form-group" style="margin-bottom:0;">
               <label class="form-label" style="font-size:12px; font-weight:700;">Bagian / Wilayah <span style="color:red;">*</span></label>
               <select id="formUstadzGender" class="form-control">
-                <option value="L">👳‍♂️ Ustadz Putra (Santri Putra)</option>
-                <option value="P">🧕 Ustadzah Putri (Santri Putri)</option>
+                <option value="L">Ustadz Putra (Santri Putra)</option>
+                <option value="P">Ustadzah Putri (Santri Putri)</option>
               </select>
             </div>
             <div class="form-group" style="margin-bottom:0;">

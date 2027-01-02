@@ -308,6 +308,44 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function escapeJsAttr(str) {
+  if (str === null || str === undefined) return '';
+  return escapeHtml(
+    String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\r?\n/g, ' ')
+  );
+}
+
+async function hashWaliPasswordSha256(santriId, rawPassword) {
+  const cleanPass = String(rawPassword || '').trim();
+  if (!cleanPass) return '';
+  const salted = `sb-wali-v1:${String(santriId || '').trim()}:${cleanPass}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+    const buf = new TextEncoder().encode(salted);
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    return 'sha256:' + hex;
+  }
+  // Fallback deterministik jika dijalankan di context non-HTTPS lokal
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < salted.length; i++) {
+    const ch = salted.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 'fnv:' + (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+}
+
+if (typeof window !== 'undefined') {
+  window.escapeHtml = escapeHtml;
+  window.escapeJsAttr = escapeJsAttr;
+  window.hashWaliPasswordSha256 = hashWaliPasswordSha256;
+}
+
 const FALLBACK_PHOTO_SVG = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="%23064e3b"/><stop offset="50%" stop-color="%23047857"/><stop offset="100%" stop-color="%23065f46"/></linearGradient></defs><rect width="100%" height="100%" fill="url(%23g)"/><circle cx="400" cy="200" r="110" fill="none" stroke="%23f59e0b" stroke-width="2" opacity="0.3"/><circle cx="400" cy="200" r="85" fill="none" stroke="%23f59e0b" stroke-width="1.5" opacity="0.4"/><text x="400" y="195" font-family="sans-serif" font-size="52" fill="%23ffffff" text-anchor="middle" font-weight="bold">🕌</text><text x="400" y="240" font-family="sans-serif" font-size="20" fill="%23f59e0b" text-anchor="middle" font-weight="bold">DOKUMENTASI PESANTREN</text><text x="400" y="268" font-family="sans-serif" font-size="14" fill="%23a7f3d0" text-anchor="middle">Asrama Tahfidz Sunan Bonang</text></svg>`;
 if (typeof window !== 'undefined') window.FALLBACK_PHOTO_SVG = FALLBACK_PHOTO_SVG;
 

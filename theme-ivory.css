@@ -1169,12 +1169,18 @@ section#psb .psb-step-item {
 /* Prevent toast right-edge clipping and overlap with floating WA button */
 .toast-container {
   right: 16px !important;
+  left: auto !important;
   bottom: 84px !important;
-  max-width: calc(100vw - 32px) !important;
+  max-width: min(400px, calc(100vw - 32px)) !important;
+  width: auto !important;
+  align-items: flex-end !important;
+  box-sizing: border-box !important;
   z-index: 100060 !important;
 }
 .toast {
+  min-width: 0 !important;
   max-width: 100% !important;
+  box-sizing: border-box !important;
   white-space: normal !important;
   word-break: break-word !important;
   line-height: 1.4 !important;
@@ -1862,8 +1868,9 @@ section#psb .psb-step-item {
     margin: 9px auto 0 auto !important;
     padding: 7px 0 0 0 !important;
     border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-    gap: 6px 10px !important;
-    flex-wrap: nowrap !important;
+    gap: 6px 12px !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
   }
   body.portal-mode-simple.view-beranda .site-footer .footer-social-left {
     flex-shrink: 0 !important;
@@ -1875,10 +1882,10 @@ section#psb .psb-step-item {
   body.portal-mode-simple.view-beranda .site-footer .footer-social-links {
     flex: 1 1 auto !important;
     min-width: 0 !important;
-    justify-content: flex-end !important;
-    flex-wrap: nowrap !important;
-    gap: 5px !important;
-    overflow-x: auto !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    overflow-x: visible !important;
     scrollbar-width: none !important;
   }
   body.portal-mode-simple.view-beranda .site-footer .footer-social-links::-webkit-scrollbar {

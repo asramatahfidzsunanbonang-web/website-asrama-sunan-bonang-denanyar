@@ -909,7 +909,7 @@ function initUstadzHeader() {
     if (UstadzState.settings.logoPondok) {
       logoWrap.innerHTML = `<img src="${UstadzState.settings.logoPondok}" alt="Logo" class="pondok-logo-img" style="width:48px; height:48px; max-width:48px; max-height:48px; object-fit:contain; background:transparent; display:block;">`;
     } else {
-      logoWrap.innerHTML = `<span class="pondok-logo-placeholder" style="font-size:26px;">🕌</span>`;
+      logoWrap.innerHTML = `<span class="pondok-logo-placeholder" style="font-size:17px; font-weight:800; letter-spacing:0.5px;">SB</span>`;
     }
   }
 }
@@ -1262,7 +1262,7 @@ function renderAbsensiUstadzChips() {
       html += `
         <button type="button" 
           class="ustadz-chip ${isActive ? 'active' : ''}" 
-          onclick="pilihMyUstadz('${escapeHtml(item.name)}')"
+          onclick="pilihMyUstadz('${escapeJsAttr(item.name)}')"
           title="Klik untuk langsung mengabsen santri murid ${escapeHtml(item.name)}">
           <strong>${escapeHtml(item.name)}</strong> <span class="chip-count">${item.count}</span>
         </button>
@@ -1572,11 +1572,9 @@ function renderPresensiTable() {
 
   if (filteredSantri.length === 0) {
     const emptyMsg = !UstadzState.selectedUstadz
-      ? `<div style="font-size:26px; margin-bottom:8px;">👳‍♂️</div>
-         <div style="font-weight:700; color:#334155;">Silakan pilih nama Ustadz / Ustadzah terlebih dahulu.</div>
+      ? `<div style="font-weight:700; color:#334155;">Silakan pilih nama Ustadz / Ustadzah terlebih dahulu.</div>
          <div style="font-size:12px; color:#64748b; margin-top:4px;">Daftar santri akan langsung muncul setelah Anda mengklik nama Ustadz pembimbing di atas.</div>`
-      : `<div style="font-size:26px; margin-bottom:8px;">🔍</div>
-         <div style="font-weight:700; color:#334155;">Tidak ada santri yang sesuai filter.</div>
+      : `<div style="font-weight:700; color:#334155;">Tidak ada santri yang sesuai filter.</div>
          <div style="font-size:12px; color:#64748b; margin-top:4px;">Kosongkan kolom pencarian atau pilih nama Ustadz lain di atas.</div>`;
     tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="padding:28px 16px; text-align:center;">${emptyMsg}</td></tr>`;
     if (mobileList) {
@@ -2355,14 +2353,12 @@ function renderSetoranUstadzChips() {
   const activeChips = list;
   activeChips.forEach(item => {
     const isActive = item.name === current;
-    const isPutri = item.jenisKelamin === 'P';
-    const icon = isPutri ? '🧕' : '👳‍♂️';
     chipsHtml += `
       <button type="button" 
         class="ustadz-chip ${isActive ? 'active' : ''}" 
-        onclick="pilihSetoranUstadz('${escapeHtml(item.name)}')"
+        onclick="pilihSetoranUstadz('${escapeJsAttr(item.name)}')"
         title="Filter setoran santri ${escapeHtml(item.name)}">
-        ${icon} <strong>${escapeHtml(item.name)}</strong>
+        <strong>${escapeHtml(item.name)}</strong>
       </button>
     `;
   });
@@ -2391,7 +2387,6 @@ function renderSetoranTable() {
 
   if (!selectedUstadz) {
     tbody.innerHTML = `<tr><td colspan="10" class="empty-state" style="padding:28px 16px; text-align:center;">
-      <div style="font-size:26px; margin-bottom:8px;">👳‍♂️</div>
       <div style="font-weight:700; color:#334155;">Pilih nama Ustadz / Ustadzah di atas untuk melihat riwayat setoran santri binaan.</div>
     </td></tr>`;
     updateSelectedSetoranUI();
@@ -2683,7 +2678,7 @@ function renderModalSetoranSantriList() {
     const jkBadge = getUstadzGenderBadgeHtml(getUstadzSantriGender(s));
     html += `
       <button type="button"
-        onclick="selectSetoranSantri('${escapeHtml(s.id)}')"
+        onclick="selectSetoranSantri('${escapeJsAttr(s.id)}')"
         style="width:100%; text-align:left; padding:8px 10px; border:none; border-bottom:1px solid #f1f5f9; background:${isPicked ? '#ecfdf5' : '#fff'}; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;"
         onmouseover="this.style.background='#f0fdf4'"
         onmouseout="this.style.background='${isPicked ? '#ecfdf5' : '#fff'}'">
@@ -2862,6 +2857,7 @@ function openModalSetoran(preselectedSantriId = null, isKelasLain = false) {
 
   populateSurahDropdown();
   populateJuzDropdown();
+  onSuratChange();
 
   if (preselectedSantriId) {
     const sPre = (UstadzState.santri || []).find(x => x.id === preselectedSantriId);

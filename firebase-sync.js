@@ -632,9 +632,13 @@ function schedulePageUIRefresh() {
         window.scrollTo(0, prevScrollY);
       }
 
-      if (typeof initPortalSettings === 'function' && typeof cariDataSantriWali === 'function' && !isUserTyping) {
+      if (typeof initPortalSettings === 'function' && !isUserTyping) {
         initPortalSettings();
-        cariDataSantriWali();
+        if (typeof refreshActivePortalWaliView === 'function') {
+          refreshActivePortalWaliView();
+        } else if (typeof cariDataSantriWali === 'function') {
+          cariDataSantriWali();
+        }
       }
 
       if (typeof WebState !== 'undefined') {

@@ -1517,13 +1517,13 @@ function openModalEkstrakurikuler(index) {
   let contentHtml = `
     <!-- Foto Kegiatan 16:9 -->
     <div style="background:#0f172a; border-radius:14px; overflow:hidden; margin-bottom:18px; border:1px solid #cbd5e1; box-shadow:0 8px 24px rgba(0,0,0,0.12); position:relative;">
-      <img src="${photoSrc}" alt="${escapeHtml(item.name)}" style="width:100%; max-height:360px; aspect-ratio:16/9; object-fit:cover; display:block; cursor:${hasPhoto ? 'zoom-in' : 'default'};" ${hasPhoto ? `onclick="zoomBrosurSekolah('${item.image}', 'Foto Kegiatan ${escapeHtml(item.name)}');"` : ''}>
+      <img src="${photoSrc}" alt="${escapeHtml(item.name)}" style="width:100%; max-height:360px; aspect-ratio:16/9; object-fit:cover; display:block; cursor:${hasPhoto ? 'zoom-in' : 'default'};" ${hasPhoto ? `onclick="zoomBrosurSekolah('${escapeJsAttr(item.image)}', 'Foto Kegiatan ${escapeJsAttr(item.name)}');"` : ''}>
       <div style="padding:10px 16px; background:linear-gradient(to top, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.65) 100%); color:#fff; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
         <span style="font-size:12.5px; font-weight:700; display:flex; align-items:center; gap:6px;">
           <span>📸</span> Dokumentasi Kegiatan ${escapeHtml(item.name)}
         </span>
         ${hasPhoto ? `
-          <button type="button" class="btn btn-secondary btn-sm" onclick="zoomBrosurSekolah('${item.image}', 'Foto Kegiatan ${escapeHtml(item.name)}')" style="font-size:11px; padding:4px 12px; color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.15);">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="zoomBrosurSekolah('${escapeJsAttr(item.image)}', 'Foto Kegiatan ${escapeJsAttr(item.name)}')" style="font-size:11px; padding:4px 12px; color:#fff; border-color:rgba(255,255,255,0.4); background:rgba(255,255,255,0.15);">
             <span>🔍</span> Perbesar Foto
           </button>
         ` : `
@@ -2310,7 +2310,7 @@ function renderHeroPinnedArticles() {
     const shortExcerpt = cleanExcerpt.length > 78 ? cleanExcerpt.slice(0, 75).trim() + '...' : cleanExcerpt;
     return `
       <div class="hero-pinned-slide">
-        <button type="button" class="hero-pinned-item" onclick="bacaArtikelDetail('${escapeHtml(item.id)}')">
+        <button type="button" class="hero-pinned-item" onclick="bacaArtikelDetail('${escapeJsAttr(item.id)}')">
           ${item.image ? `<img src="${item.image}" alt="${escapeHtml(item.title)}" class="hero-pinned-thumb" loading="lazy">` : ''}
           <div class="hero-pinned-info">
             <div class="hero-pinned-meta">
@@ -2410,10 +2410,10 @@ function renderArticles() {
         <h3 class="article-title">${escapeHtml(item.title)}</h3>
         <p class="article-snippet">${escapeHtml(item.snippet || '')}</p>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:auto; width:100%; flex-wrap:wrap;">
-          <button type="button" class="btn btn-outline-primary btn-sm" onclick="bacaArtikelDetail('${escapeHtml(item.id)}')">
+          <button type="button" class="btn btn-outline-primary btn-sm" onclick="bacaArtikelDetail('${escapeJsAttr(item.id)}')">
             Baca Selengkapnya →
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); shareArticleQuick('${escapeHtml(item.id)}')" style="font-size:11.5px; padding:6px 10px; font-weight:700;" title="Bagikan link berita ini ke WhatsApp atau Medsos">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); shareArticleQuick('${escapeJsAttr(item.id)}')" style="font-size:11.5px; padding:6px 10px; font-weight:700;" title="Bagikan link berita ini ke WhatsApp atau Medsos">
             Bagikan
           </button>
         </div>
@@ -2588,6 +2588,14 @@ function copyCurrentArticleLink(articleId) {
   if (!item) return;
   const url = getArticleShareUrl(item.id);
   const done = () => {
+    const btn = document.getElementById('btnCopyArticleLink');
+    if (btn) {
+      const oldTxt = btn.dataset.origLabel || btn.textContent.trim() || 'Salin Link';
+      btn.dataset.origLabel = oldTxt;
+      btn.textContent = 'Tersalin ✓';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => { btn.textContent = oldTxt; }, 2200);
+    }
     if (typeof showToast === 'function') {
       showToast("Link berita berhasil disalin! Siap ditempel ke WhatsApp atau Medsos.", "success");
     }

@@ -676,7 +676,7 @@ function renderHeaderLogo() {
   if (AppState.settings.logoPondok) {
     wrap.innerHTML = `<img src="${AppState.settings.logoPondok}" alt="Logo" class="pondok-logo-img" style="object-fit:contain; background:transparent;">`;
   } else {
-    wrap.innerHTML = `<span class="pondok-logo-placeholder">🕌</span>`;
+    wrap.innerHTML = `<span class="pondok-logo-placeholder" style="font-size:17px; font-weight:800; letter-spacing:0.5px;">SB</span>`;
   }
 }
 
@@ -1477,7 +1477,7 @@ function renderAbsensiUstadzChips() {
       html += `
         <button type="button" 
           class="ustadz-chip ${isActive ? 'active' : ''}" 
-          onclick="pilihAbsensiUstadz('${escapeHtml(item.name)}')"
+          onclick="pilihAbsensiUstadz('${escapeJsAttr(item.name)}')"
           title="Klik untuk langsung mengabsen santri murid ${escapeHtml(item.name)}">
           <strong>${escapeHtml(item.name)}</strong> <span class="chip-count">${item.count}</span>
         </button>
@@ -3647,14 +3647,12 @@ function renderSetoranUstadzChips() {
   const activeChipsList = list;
   activeChipsList.forEach(item => {
     const isActive = item.name === current;
-    const isPutri = item.jenisKelamin === 'P';
-    const icon = isPutri ? '🧕' : '👳‍♂️';
     chipsHtml += `
       <button type="button" 
         class="ustadz-chip ${isActive ? 'active' : ''}" 
-        onclick="pilihSetoranUstadz('${escapeHtml(item.name)}')"
+        onclick="pilihSetoranUstadz('${escapeJsAttr(item.name)}')"
         title="Filter setoran santri ${escapeHtml(item.name)}">
-        ${icon} <strong>${escapeHtml(item.name)}</strong>
+        <strong>${escapeHtml(item.name)}</strong>
       </button>
     `;
   });
@@ -4671,8 +4669,15 @@ function openModalSantri(santriId = null) {
   const isAdminUtamaRole = activeRoleNow === 'ADMIN';
   const wrapPassWali = document.getElementById('wrapFormSantriPasswordWali');
   const inpPassWali = document.getElementById('formSantriPasswordWali');
+  const chkResetPass = document.getElementById('chkResetPasswordWaliNis');
+  const statusPassBadge = document.getElementById('statusPasswordWaliBadge');
   if (wrapPassWali) wrapPassWali.style.display = isAdminUtamaRole ? 'block' : 'none';
-  if (inpPassWali) inpPassWali.value = '';
+  if (inpPassWali) {
+    inpPassWali.value = '';
+    inpPassWali.placeholder = 'Kosongkan untuk memakai NIS Ananda sebagai password';
+  }
+  if (chkResetPass) chkResetPass.checked = false;
+  if (statusPassBadge) { statusPassBadge.style.display = 'none'; statusPassBadge.textContent = ''; }
 
   if (santriId) {
     const s = AppState.santri.find(item => item.id === santriId);
@@ -4697,7 +4702,17 @@ function openModalSantri(santriId = null) {
     document.getElementById('formSantriTanggalMasuk').value = s.tanggalMasuk || '';
     document.getElementById('formSantriNamaWali').value = s.namaWali || '';
     document.getElementById('formSantriNoHpWali').value = s.noHpWali || '';
-    if (isAdminUtamaRole && inpPassWali) inpPassWali.value = s.passwordWali || '';
+    if (isAdminUtamaRole && inpPassWali) {
+      const hasCustomPass = Boolean(s.passwordWaliHash || s.passwordWali);
+      inpPassWali.value = '';
+      if (hasCustomPass) {
+        inpPassWali.placeholder = 'Ketik password baru untuk mengganti (kosongkan jika tetap)';
+        if (statusPassBadge) {
+          statusPassBadge.style.display = 'block';
+          statusPassBadge.textContent = 'Status: Password khusus terenkripsi aktif (centang "Reset ke NIS Ananda" jika ingin mengembalikan ke NIS).';
+        }
+      }
+    }
 
     if (s.program === 'Tahfidz') {
       document.getElementById('sectionWisudaFields').style.display = 'block';
@@ -4802,7 +4817,7 @@ function toggleFormSantriWisudaFields() {
   onProgramSantriFormChange();
 }
 
-function simpanFormSantri(e) {
+async function simpanFormSantri(e) {
   e.preventDefault();
   const id = document.getElementById('formSantriId').value;
   const nis = document.getElementById('formSantriNis').value.trim();
@@ -4818,6 +4833,7 @@ function simpanFormSantri(e) {
   const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || (window.isAdminDemoMode ? 'ADMIN' : '');
   const isAdminUtamaRole = activeRoleNow === 'ADMIN';
   const passwordWaliInput = isAdminUtamaRole ? (document.getElementById('formSantriPasswordWali')?.value.trim() || '') : null;
+  const shouldResetPassWali = isAdminUtamaRole && Boolean(document.getElementById('chkResetPasswordWaliNis')?.checked);
 
   let targetSantri = id ? AppState.santri.find(s => s.id === id) : null;
 
@@ -4833,7 +4849,17 @@ function simpanFormSantri(e) {
     targetSantri.namaWali = namaWali;
     targetSantri.noHpWali = noHpWali;
     if (isAdminUtamaRole) {
-      targetSantri.passwordWali = passwordWaliInput;
+      if (shouldResetPassWali) {
+        delete targetSantri.passwordWali;
+        delete targetSantri.passwordWaliHash;
+      } else if (passwordWaliInput) {
+        if (typeof hashWaliPasswordSha256 === 'function') {
+          targetSantri.passwordWaliHash = await hashWaliPasswordSha256(targetSantri.id || nis, passwordWaliInput);
+          delete targetSantri.passwordWali;
+        } else {
+          targetSantri.passwordWali = passwordWaliInput;
+        }
+      }
     }
 
     if (program === 'Tahfidz') {
@@ -4876,6 +4902,9 @@ function simpanFormSantri(e) {
   } else {
     // New Santri (pakai prefix STR-USR- agar tidak pernah tertukar dengan ID contoh bawaan)
     const newId = 'STR-USR-' + Date.now();
+    const newPassHash = (isAdminUtamaRole && passwordWaliInput && typeof hashWaliPasswordSha256 === 'function')
+      ? await hashWaliPasswordSha256(newId, passwordWaliInput)
+      : '';
     const newSantri = {
       id: newId,
       nis: nis,
@@ -4887,7 +4916,7 @@ function simpanFormSantri(e) {
       asrama: asrama,
       namaWali: namaWali,
       noHpWali: noHpWali,
-      passwordWali: isAdminUtamaRole ? (passwordWaliInput || '') : '',
+      ...(newPassHash ? { passwordWaliHash: newPassHash } : {}),
       tanggalMasuk: tglMasuk,
       statusSantri: "Aktif",
       binnadzorProgress: {
@@ -10899,21 +10928,21 @@ function renderPengurusAccountsTable() {
   const quotaEl = document.getElementById('pengurusQuotaSummary');
   if (quotaEl) {
     const quotaDefs = [
-      { role: 'ADMIN', icon: '👑', label: 'Admin Utama', bg: '#fffbeb', border: '#fde68a', color: '#92400e' },
-      { role: 'PENDIDIKAN', icon: '📚', label: 'Pendidikan', bg: '#ecfdf5', border: '#a7f3d0', color: '#065f46' },
-      { role: 'KEAMANAN', icon: '🛡️', label: 'Keamanan', bg: '#fef2f2', border: '#fecaca', color: '#991b1b' },
-      { role: 'UBUDIYAH', icon: '🕌', label: 'Ubudiyah', bg: '#f0f9ff', border: '#bae6fd', color: '#075985' },
-      { role: 'PENULIS', icon: '✍️', label: 'Penulis Artikel', bg: '#f5f3ff', border: '#ddd6fe', color: '#6d28d9' },
-      { role: 'USTADZ', icon: '👳‍♂️', label: 'Asatidz', bg: '#f0fdf4', border: '#bbf7d0', color: '#166534' }
+      { role: 'ADMIN', label: 'Admin Utama', bg: '#f9f3e5', border: '#dfcca4', color: '#87601f' },
+      { role: 'PENDIDIKAN', label: 'Pendidikan', bg: '#edf5f0', border: '#c5ddd0', color: '#0f4c3a' },
+      { role: 'KEAMANAN', label: 'Keamanan', bg: '#fdf2f2', border: '#e5c3c3', color: '#991b1b' },
+      { role: 'UBUDIYAH', label: 'Ubudiyah', bg: '#edf5f0', border: '#c5ddd0', color: '#0f4c3a' },
+      { role: 'PENULIS', label: 'Penulis Artikel', bg: '#f5f2ea', border: '#d6ccb8', color: '#3a403c' },
+      { role: 'USTADZ', label: 'Asatidz', bg: '#edf5f0', border: '#c5ddd0', color: '#0f4c3a' }
     ];
     quotaEl.innerHTML = quotaDefs.map(q => {
       const count = list.filter(a => a.role === q.role).length;
       const max = ROLE_MAX_ACCOUNTS[q.role] || 2;
       const sisa = Math.max(0, max - count);
-      const statusTxt = sisa > 0 ? `Sisa ${sisa} slot` : 'Lengkap ✓';
+      const statusTxt = sisa > 0 ? `Sisa ${sisa} slot` : 'Lengkap';
       return `
         <div style="background:${q.bg}; border:1px solid ${q.border}; border-radius:10px; padding:8px 12px; display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:12px; font-weight:800; color:${q.color};">${q.icon} ${q.label}</span>
+          <span style="font-size:12px; font-weight:800; color:${q.color};">${q.label}</span>
           <span style="font-size:11px; font-weight:700; color:${q.color};">${count}/${max} (${statusTxt})</span>
         </div>
       `;
@@ -14021,7 +14050,7 @@ function renderPengaturanLogoPreview() {
   if (AppState.settings.logoPondok) {
     preview.innerHTML = `<img src="${AppState.settings.logoPondok}" alt="Logo" class="pondok-logo-img" style="object-fit:contain; background:transparent;">`;
   } else {
-    preview.innerHTML = `<span class="pondok-logo-placeholder" style="font-size:45px;">🕌</span>`;
+    preview.innerHTML = `<span class="pondok-logo-placeholder" style="font-size:24px; font-weight:800; color:#0a3629;">SB</span>`;
   }
 }
 
@@ -19280,23 +19309,23 @@ function filterPsbTable() {
     const hasAkta = Boolean(p.fotoAkta);
 
     const btnFoto = hasFoto
-      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoSantri', 'Pas Foto 3x4 - ${escapeHtml(p.nama)}')" title="Lihat Pas Foto">Foto</button>`
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoSantri', 'Pas Foto 3x4 - ${escapeJsAttr(p.nama)}')" title="Lihat Pas Foto">Foto</button>`
       : `<span class="psb-doc-btn is-empty">- Foto</span>`;
 
     const btnKk = hasKk
-      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKK', 'Kartu Keluarga (KK) - ${escapeHtml(p.nama)}')" title="Lihat Kartu Keluarga">KK</button>`
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKK', 'Kartu Keluarga (KK) - ${escapeJsAttr(p.nama)}')" title="Lihat Kartu Keluarga">KK</button>`
       : `<span class="psb-doc-btn is-empty">- KK</span>`;
 
     const btnKtp = hasKtp
-      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Ayah - ${escapeHtml(p.nama)}')" title="Lihat KTP Ayah">KTP A</button>`
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Ayah - ${escapeJsAttr(p.nama)}')" title="Lihat KTP Ayah">KTP A</button>`
       : `<span class="psb-doc-btn is-empty">- KTP A</span>`;
 
     const btnKtpIbu = hasKtpIbu
-      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKtpIbu', 'KTP Ibu - ${escapeHtml(p.nama)}')" title="Lihat KTP Ibu">KTP I</button>`
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKtpIbu', 'KTP Ibu - ${escapeJsAttr(p.nama)}')" title="Lihat KTP Ibu">KTP I</button>`
       : `<span class="psb-doc-btn is-empty">- KTP I</span>`;
 
     const btnAkta = hasAkta
-      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoAkta', 'Akta Kelahiran - ${escapeHtml(p.nama)}')" title="Lihat Akta Kelahiran">Akta</button>`
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoAkta', 'Akta Kelahiran - ${escapeJsAttr(p.nama)}')" title="Lihat Akta Kelahiran">Akta</button>`
       : `<span class="psb-doc-btn is-empty">- Akta</span>`;
 
     const isFromGForm = p.sumber === 'Google Form' || String(p.sumberDaftar || '').includes('Google Form') || String(p.noRegistrasi || '').startsWith('GF-');
@@ -19440,11 +19469,11 @@ function openModalDetailPsb(idx) {
             <div style="font-size:12px; font-weight:800; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
               <span>${d.icon}</span> <span>${d.title}</span>
             </div>
-            <div style="height:120px; background:#020617; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:10px; border:1px solid #cbd5e1;" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')">
+            <div style="height:120px; background:#020617; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; cursor:pointer; margin-bottom:10px; border:1px solid #cbd5e1;" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${escapeJsAttr(d.title)} - ${escapeJsAttr(p.nama)}')">
               ${previewBody}
             </div>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-primary btn-sm" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${d.title} - ${escapeHtml(p.nama)}')" style="flex:1; font-size:11px; padding:5px 8px; font-weight:700;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="bukaDokumenPsb(${idx}, '${d.key}', '${escapeJsAttr(d.title)} - ${escapeJsAttr(p.nama)}')" style="flex:1; font-size:11px; padding:5px 8px; font-weight:700;">
                 👁️ Buka Penuh
               </button>
               ${isBase64 ? `<button type="button" class="btn btn-secondary btn-sm" onclick="unduhBase64Direct('${src}', '${d.filename}')" style="font-size:11px; padding:5px 8px;" title="Unduh File">⬇️</button>` : ''}

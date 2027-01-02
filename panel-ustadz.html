@@ -888,9 +888,19 @@
                 <label class="form-label">Ayat Akhir</label>
                 <input type="number" id="formSetoranAyatAkhir" class="form-control" min="1" value="10">
               </div>
+            </div>
+            <div class="form-row">
+              <div class="form-col form-group">
+                <label class="form-label">Halaman Awal (Mushaf)</label>
+                <input type="number" id="formSetoranHalamanAwal" class="form-control" min="1" max="604" placeholder="Misal: 300" oninput="syncUstadzSetoranHalamanCount()">
+              </div>
+              <div class="form-col form-group">
+                <label class="form-label">Halaman Akhir (Mushaf)</label>
+                <input type="number" id="formSetoranHalamanAkhir" class="form-control" min="1" max="604" placeholder="Misal: 304" oninput="syncUstadzSetoranHalamanCount()">
+              </div>
               <div class="form-col form-group">
                 <label class="form-label">Jumlah Halaman Disetor</label>
-                <input type="number" id="formSetoranHalaman" class="form-control" min="1" max="604" value="1" placeholder="Misal: 1 atau 2">
+                <input type="number" id="formSetoranHalaman" class="form-control" min="1" max="604" value="1" placeholder="Otomatis / isi manual">
               </div>
             </div>
           </div>
@@ -1001,6 +1011,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
-  <script src="ustadz.js?v=20261231-pinlbl"></script>
+  <script src="ustadz.js?v=20270102-hlmrange"></script>
 </body>
 </html>

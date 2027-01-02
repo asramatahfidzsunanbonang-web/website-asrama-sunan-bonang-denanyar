@@ -4236,9 +4236,20 @@
               <label class="form-label">Ayat Akhir</label>
               <input type="number" id="formSetoranAyatAkhir" class="form-control" min="1" value="10">
             </div>
+          </div>
+
+          <div class="form-row" id="formSetoranHalamanRow">
+            <div class="form-col form-group" style="flex:1;">
+              <label class="form-label">Halaman Awal (Mushaf)</label>
+              <input type="number" id="formSetoranHalamanAwal" class="form-control" min="1" max="604" placeholder="Misal: 300" oninput="syncAdminSetoranHalamanCount()">
+            </div>
+            <div class="form-col form-group" style="flex:1;">
+              <label class="form-label">Halaman Akhir (Mushaf)</label>
+              <input type="number" id="formSetoranHalamanAkhir" class="form-control" min="1" max="604" placeholder="Misal: 304" oninput="syncAdminSetoranHalamanCount()">
+            </div>
             <div class="form-col form-group" style="flex:1;">
               <label class="form-label">Jumlah Halaman Disetor</label>
-              <input type="number" id="formSetoranHalaman" class="form-control" min="1" max="604" placeholder="Misal: 1 atau 2">
+              <input type="number" id="formSetoranHalaman" class="form-control" min="1" max="604" placeholder="Otomatis / manual">
             </div>
           </div>
 
@@ -5726,7 +5737,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20261231-seclock"></script>
+  <script src="app.js?v=20270102-hlmrange"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

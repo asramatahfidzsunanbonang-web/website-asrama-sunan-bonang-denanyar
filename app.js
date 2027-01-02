@@ -3864,6 +3864,7 @@ function syncAdminSetoranMode(forceMode) {
   const jenisEl = document.getElementById('formSetoranJenis');
   const jilidWrap = document.getElementById('formSetoranJilidFields');
   const quranRow = document.getElementById('formSetoranQuranRow');
+  const hlmRow = document.getElementById('formSetoranHalamanRow');
   const juzCol = document.getElementById('formSetoranJuzCol');
   const juzEl = document.getElementById('formSetoranJuz');
   const suratEl = document.getElementById('formSetoranSurat');
@@ -3876,6 +3877,7 @@ function syncAdminSetoranMode(forceMode) {
 
   if (jilidWrap) jilidWrap.style.display = isJilid ? 'block' : 'none';
   if (quranRow) quranRow.style.display = isJilid ? 'none' : 'flex';
+  if (hlmRow) hlmRow.style.display = isJilid ? 'none' : 'flex';
   if (juzCol) juzCol.style.display = isJilid ? 'none' : 'block';
   if (juzEl) juzEl.required = !isJilid;
   if (suratEl) suratEl.required = !isJilid;
@@ -4033,6 +4035,19 @@ function onSuratChange() {
   }
 }
 
+function syncAdminSetoranHalamanCount() {
+  const aw = parseInt(document.getElementById('formSetoranHalamanAwal')?.value, 10);
+  const ak = parseInt(document.getElementById('formSetoranHalamanAkhir')?.value, 10);
+  const jmlEl = document.getElementById('formSetoranHalaman');
+  if (!jmlEl) return;
+  if (!isNaN(aw) && aw > 0 && !isNaN(ak) && ak >= aw) {
+    jmlEl.value = ak - aw + 1;
+  } else if (!isNaN(aw) && aw > 0 && !document.getElementById('formSetoranHalamanAkhir')?.value) {
+    jmlEl.value = 1;
+  }
+}
+window.syncAdminSetoranHalamanCount = syncAdminSetoranHalamanCount;
+
 function simpanFormSetoran(e) {
   e.preventDefault();
 
@@ -4095,7 +4110,13 @@ function simpanFormSetoran(e) {
     const suratNama = surah ? surah.latin : "";
     const ayatAwal = Number(document.getElementById('formSetoranAyatAwal').value) || 1;
     const ayatAkhir = Number(document.getElementById('formSetoranAyatAkhir').value) || 1;
-    const halaman = document.getElementById('formSetoranHalaman').value ? Number(document.getElementById('formSetoranHalaman').value) : null;
+    const hAwalVal = Number(document.getElementById('formSetoranHalamanAwal')?.value) || null;
+    const hAkhirRaw = Number(document.getElementById('formSetoranHalamanAkhir')?.value) || null;
+    const hAkhirVal = (hAwalVal && !hAkhirRaw) ? hAwalVal : hAkhirRaw;
+    const manualHlm = document.getElementById('formSetoranHalaman').value ? Number(document.getElementById('formSetoranHalaman').value) : null;
+    const halaman = (hAwalVal && hAkhirVal && hAkhirVal >= hAwalVal)
+      ? (hAkhirVal - hAwalVal + 1)
+      : manualHlm;
 
     setoranData = {
       id: id || ("SET-" + Date.now()),
@@ -4112,6 +4133,8 @@ function simpanFormSetoran(e) {
       suratNama: suratNama,
       ayatAwal: ayatAwal,
       ayatAkhir: ayatAkhir,
+      halamanAwal: hAwalVal,
+      halamanAkhir: hAkhirVal,
       halaman: halaman,
       nilai: nilai,
       catatan: catatan,
@@ -4307,6 +4330,10 @@ function editSetoran(id) {
     document.getElementById('formSetoranSurat').value = item.suratNo;
     document.getElementById('formSetoranAyatAwal').value = item.ayatAwal;
     document.getElementById('formSetoranAyatAkhir').value = item.ayatAkhir;
+    const hAwEl = document.getElementById('formSetoranHalamanAwal');
+    const hAkEl = document.getElementById('formSetoranHalamanAkhir');
+    if (hAwEl) hAwEl.value = item.halamanAwal || '';
+    if (hAkEl) hAkEl.value = item.halamanAkhir || '';
     document.getElementById('formSetoranHalaman').value = item.halaman || '';
   }
   document.getElementById('formSetoranNilai').value = item.nilai;

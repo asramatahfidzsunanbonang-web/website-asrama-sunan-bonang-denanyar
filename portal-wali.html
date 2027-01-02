@@ -1630,11 +1630,10 @@
       } else if (s.program === 'Pasca Tahfidz') {
         const setoranTasmi = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Tasmi') || set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Khotmil')));
         const hlmTasmi = setoranTasmi.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 20, true), 0);
-        const juzTasmiEst = (hlmTasmi / 20).toFixed(1);
 
         stat2Title = '👑 Setoran Tasmi\' Bil-Ghaib';
         stat2Val = `${hlmTasmi} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
-        stat2Sub = `Estimasi ~${juzTasmiEst} Juz tasmi' bil-ghaib`;
+        stat2Sub = `${setoranTasmi.length} kali setoran tasmi' bil-ghaib`;
 
         stat3Title = '🎯 Bimbingan Pasca Tahfidz';
         stat3Val = `<span style="font-size:16px; color:#92400e;">30 Juz Mutqin</span>`;
@@ -1643,18 +1642,16 @@
         // Tahfidz
         const setoranZiyadah = sSetoranMonth.filter(set => set.jenisSetoran && set.jenisSetoran.includes('Ziyadah'));
         const hlmZiyadah = setoranZiyadah.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 1, false), 0);
-        const juzZiyadahEst = (hlmZiyadah / 20).toFixed(1);
 
         const setoranMurajaah = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Tasmi')));
         const hlmMurajaah = setoranMurajaah.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 2, Boolean(set.jenisSetoran && set.jenisSetoran.includes('Tasmi'))), 0);
-        const juzMurajaahEst = (hlmMurajaah / 20).toFixed(1);
 
         stat2Title = '🌟 Ziyadah (Hafalan Baru)';
-        stat2Val = `${hlmZiyadah} <span style="font-size:14px; font-weight:600;">Hlm (~${juzZiyadahEst} Juz)</span>`;
+        stat2Val = `${hlmZiyadah} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
         stat2Sub = `${setoranZiyadah.length} kali penambahan hafalan baru`;
 
         stat3Title = '🔄 Pengulangan Muraja\'ah';
-        stat3Val = `${hlmMurajaah} <span style="font-size:14px; font-weight:600;">Hlm (~${juzMurajaahEst} Juz)</span>`;
+        stat3Val = `${hlmMurajaah} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
         stat3Sub = `${setoranMurajaah.length} kali pengulangan hafalan mutqin`;
       }
 
@@ -1764,7 +1761,11 @@
               <td>
                 ${(item.jilid || item.jenisSetoran === 'Bacaan Jilid (Kelas E)')
                   ? `<strong style="color:#1e40af;">📘 ${item.jilid || item.suratNama || 'Jilid 1'}</strong> • Halaman ${item.halaman || '-'}`
-                  : `<strong style="color:#0f172a;">Juz ${item.juz || '-'}</strong> • QS. ${item.suratNama || '-'} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}${item.halaman ? `<span style="font-size:11px; color:#64748b; margin-left:4px;">(${item.halaman} hlm)</span>` : ''}`}
+                  : `<strong style="color:#0f172a;">Juz ${item.juz || '-'}</strong> • QS. ${item.suratNama || '-'} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}${
+                    (item.halamanAwal && item.halamanAkhir)
+                      ? `<div style="font-size:11px; color:#0f4c3a; font-weight:600; margin-top:2px;">Hlm ${item.halamanAwal === item.halamanAkhir ? item.halamanAwal : `${item.halamanAwal}–${item.halamanAkhir}`} (${item.halaman || Math.max(1, Number(item.halamanAkhir) - Number(item.halamanAwal) + 1)} halaman)</div>`
+                      : (item.halaman ? `<span style="font-size:11px; color:#64748b; margin-left:4px;">(${item.halaman} hlm)</span>` : '')
+                  }`}
               </td>
               <td>
                 <span class="nilai-chip ${badgeNilai}">${item.nilai || 'Mumtaz (A)'}</span>
@@ -2083,11 +2084,11 @@
 
       portalSantri = demoSantriList;
       portalSetoran = [
-        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 15, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halaman: 5, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
-        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut Juz 9.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halaman: 4, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
-        { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halaman: 2, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
+        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 16, suratNo: 18, suratNama: 'Al-Kahfi', ayatAwal: 54, ayatAkhir: 110, halamanAwal: 300, halamanAkhir: 304, halaman: 5, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halamanAwal: 128, halamanAkhir: 132, halaman: 5, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
+        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halamanAwal: 175, halamanAkhir: 176, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut berikutnya.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halamanAwal: 462, halamanAkhir: 465, halaman: 4, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
+        { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halamanAwal: 545, halamanAkhir: 546, halaman: 2, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
       ];
       portalAbsensi = [
         { id: 'DABS-1', tanggal: d(2), sesi: 'Shubuh', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Telah setor QS. Al-Anfal' },

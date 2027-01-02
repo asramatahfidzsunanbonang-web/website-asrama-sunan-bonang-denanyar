@@ -2402,6 +2402,33 @@ function isJilidSetoran(item) {
   return Boolean(item.jilid) || item.jenisSetoran === 'Bacaan Jilid (Kelas E)';
 }
 
+function formatSetoranHalamanBadge(item) {
+  if (!item) return '';
+  const hAwal = Number(item.halamanAwal);
+  const hAkhir = Number(item.halamanAkhir);
+  const jml = Number(item.halaman);
+  if (hAwal > 0 && hAkhir > 0) {
+    const rangeTxt = hAwal === hAkhir ? `Hlm ${hAwal}` : `Hlm ${hAwal}–${hAkhir}`;
+    const cnt = jml > 0 ? jml : Math.max(1, hAkhir - hAwal + 1);
+    return ` • ${rangeTxt} (${cnt} hlm)`;
+  }
+  if (jml > 0) return ` (${jml} hlm)`;
+  return '';
+}
+
+function syncUstadzSetoranHalamanCount() {
+  const aw = parseInt(document.getElementById('formSetoranHalamanAwal')?.value, 10);
+  const ak = parseInt(document.getElementById('formSetoranHalamanAkhir')?.value, 10);
+  const jmlEl = document.getElementById('formSetoranHalaman');
+  if (!jmlEl) return;
+  if (!isNaN(aw) && aw > 0 && !isNaN(ak) && ak >= aw) {
+    jmlEl.value = ak - aw + 1;
+  } else if (!isNaN(aw) && aw > 0 && (isNaN(ak) || !document.getElementById('formSetoranHalamanAkhir')?.value)) {
+    jmlEl.value = 1;
+  }
+}
+window.syncUstadzSetoranHalamanCount = syncUstadzSetoranHalamanCount;
+
 function formatSetoranRingkasUstadz(item) {
   if (!item) return '-';
   if (isJilidSetoran(item)) {
@@ -2409,7 +2436,7 @@ function formatSetoranRingkasUstadz(item) {
     const hlmLabel = item.halaman ? ` • Halaman ${item.halaman}` : '';
     return `📘 ${escapeHtml(jilidLabel)}${hlmLabel}`;
   }
-  return `<strong>Juz ${item.juz || '-'}</strong> • QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}`;
+  return `<strong>Juz ${item.juz || '-'}</strong> • QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}<span style="font-size:11.5px; color:#64748b;">${formatSetoranHalamanBadge(item)}</span>`;
 }
 
 function syncModalSetoranMode(forceMode) {
@@ -2852,6 +2879,14 @@ function simpanSetoran(e) {
       if (sObj) suratNama = sObj.latin;
     }
 
+    const hAwalVal = parseInt(document.getElementById('formSetoranHalamanAwal')?.value, 10) || null;
+    const hAkhirRaw = parseInt(document.getElementById('formSetoranHalamanAkhir')?.value, 10) || null;
+    const hAkhirVal = (hAwalVal && !hAkhirRaw) ? hAwalVal : hAkhirRaw;
+    const manualJml = parseInt(document.getElementById('formSetoranHalaman')?.value, 10) || 1;
+    const computedHalaman = (hAwalVal && hAkhirVal && hAkhirVal >= hAwalVal)
+      ? (hAkhirVal - hAwalVal + 1)
+      : manualJml;
+
     setoranData = {
       id: id || ("STR-" + Date.now() + "-" + Math.floor(Math.random() * 1000)),
       santriId: santri.id,
@@ -2867,7 +2902,9 @@ function simpanSetoran(e) {
       suratNama: suratNama,
       ayatAwal: parseInt(document.getElementById('formSetoranAyatAwal').value, 10) || 1,
       ayatAkhir: parseInt(document.getElementById('formSetoranAyatAkhir').value, 10) || 1,
-      halaman: parseInt(document.getElementById('formSetoranHalaman').value, 10) || 1,
+      halamanAwal: hAwalVal,
+      halamanAkhir: hAkhirVal,
+      halaman: computedHalaman,
       nilai: document.getElementById('formSetoranNilai').value,
       catatan: finalCatatanSetoran,
       penyimak: finalPenyimak,
@@ -2973,6 +3010,10 @@ function editSetoran(id) {
     document.getElementById('formSetoranSurat').value = item.suratNo || 1;
     document.getElementById('formSetoranAyatAwal').value = item.ayatAwal || 1;
     document.getElementById('formSetoranAyatAkhir').value = item.ayatAkhir || 1;
+    const hAwEl = document.getElementById('formSetoranHalamanAwal');
+    const hAkEl = document.getElementById('formSetoranHalamanAkhir');
+    if (hAwEl) hAwEl.value = item.halamanAwal || '';
+    if (hAkEl) hAkEl.value = item.halamanAkhir || '';
     document.getElementById('formSetoranHalaman').value = item.halaman || 1;
   }
   document.getElementById('formSetoranNilai').value = item.nilai || 'Mumtaz (A)';

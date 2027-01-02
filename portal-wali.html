@@ -1605,12 +1605,20 @@
       let stat3Val = '';
       let stat3Sub = '';
 
+      const getEffectiveSetoranPages = (set, fallbackPages = 1, allowLarge = false) => {
+        const raw = Number(set && set.halaman);
+        if (!raw || isNaN(raw) || raw <= 0) return fallbackPages;
+        // Jika ustadz terlanjur mengisi nomor halaman mushaf (mis. 177, 462) pada setoran harian non-Tasmi', gunakan estimasi wajar
+        if (!allowLarge && raw > 20) return fallbackPages;
+        return raw;
+      };
+
       if (s.program === 'Binnadzor' || s.program === 'Program Maqbul') {
         const setoranBaca = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Bacaan') || set.jenisSetoran.includes('Binnadzor') || set.jenisSetoran.includes('Khotmil')));
-        const hlmBaca = setoranBaca.reduce((sum, set) => sum + (Number(set.halaman) || 2), 0);
+        const hlmBaca = setoranBaca.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 2, false), 0);
 
         const setoranHafal = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Hafalan') || set.jenisSetoran.includes('Ziyadah') || set.jenisSetoran.includes('Tasmi')));
-        const hlmHafal = setoranHafal.reduce((sum, set) => sum + (Number(set.halaman) || 1), 0);
+        const hlmHafal = setoranHafal.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 1, false), 0);
 
         stat2Title = '📖 Capaian Bacaan Binnadzor';
         stat2Val = `${hlmBaca} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
@@ -1621,7 +1629,7 @@
         stat3Sub = `${setoranHafal.length} kali setoran Juz 28-30 & Surat Pilihan`;
       } else if (s.program === 'Pasca Tahfidz') {
         const setoranTasmi = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Tasmi') || set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Khotmil')));
-        const hlmTasmi = setoranTasmi.reduce((sum, set) => sum + (Number(set.halaman) || 20), 0);
+        const hlmTasmi = setoranTasmi.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 20, true), 0);
         const juzTasmiEst = (hlmTasmi / 20).toFixed(1);
 
         stat2Title = '👑 Setoran Tasmi\' Bil-Ghaib';
@@ -1634,11 +1642,11 @@
       } else {
         // Tahfidz
         const setoranZiyadah = sSetoranMonth.filter(set => set.jenisSetoran && set.jenisSetoran.includes('Ziyadah'));
-        const hlmZiyadah = setoranZiyadah.reduce((sum, set) => sum + (Number(set.halaman) || 1), 0);
+        const hlmZiyadah = setoranZiyadah.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 1, false), 0);
         const juzZiyadahEst = (hlmZiyadah / 20).toFixed(1);
 
         const setoranMurajaah = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Tasmi')));
-        const hlmMurajaah = setoranMurajaah.reduce((sum, set) => sum + (Number(set.halaman) || 2), 0);
+        const hlmMurajaah = setoranMurajaah.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 2, Boolean(set.jenisSetoran && set.jenisSetoran.includes('Tasmi'))), 0);
         const juzMurajaahEst = (hlmMurajaah / 20).toFixed(1);
 
         stat2Title = '🌟 Ziyadah (Hafalan Baru)';
@@ -2075,11 +2083,11 @@
 
       portalSantri = demoSantriList;
       portalSetoran = [
-        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 15, halaman: 177, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halaman: 128, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
-        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halaman: 176, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut Juz 9.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halaman: 462, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
-        { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halaman: 545, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
+        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 15, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halaman: 5, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
+        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut Juz 9.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halaman: 4, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
+        { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halaman: 2, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
       ];
       portalAbsensi = [
         { id: 'DABS-1', tanggal: d(2), sesi: 'Shubuh', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Telah setor QS. Al-Anfal' },

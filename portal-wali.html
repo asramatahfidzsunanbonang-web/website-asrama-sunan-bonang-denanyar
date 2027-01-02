@@ -374,6 +374,22 @@
     let portalSettings, portalSantri, portalSetoran, portalAbsensi, portalPelanggaran, portalPerizinan, portalJamaah, portalEkskul, portalUstadz;
     let isWaliDemoMode = false;
 
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return '-';
+      const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const parts = String(dateStr).split('T')[0].split('-');
+      if (parts.length === 3) {
+        const yr = parseInt(parts[0], 10);
+        const mo = parseInt(parts[1], 10);
+        const dy = parseInt(parts[2], 10);
+        if (!isNaN(yr) && mo >= 1 && mo <= 12 && !isNaN(dy)) {
+          return `${dy} ${bulan[mo - 1]} ${yr}`;
+        }
+      }
+      return String(dateStr);
+    }
+    window.formatTanggalIndo = formatTanggalIndo;
+
     function initPortalSettings() {
       if (isWaliDemoMode) return;
       portalSettings = JSON.parse(localStorage.getItem('sitahfidz_settings') || 'null') || DEFAULT_SETTINGS;
@@ -1228,7 +1244,7 @@
         </div>
 
         <!-- WIDGET DOKUMENTASI & SUASANA KEHIDUPAN ANANDA DI PONDOK -->
-        <div class="photo-showcase-widget" style="margin-top:28px;">
+        <div id="waliPhotoShowcaseSection" class="photo-showcase-widget" style="margin-top:28px;">
           <div class="photo-showcase-header">
             <div class="photo-showcase-title-wrap">
               <span class="photo-showcase-badge"><span class="live-dot"></span> Dokumentasi Pondok</span>
@@ -1261,10 +1277,12 @@
 
       setTimeout(() => {
         const waliSliderWrap = document.getElementById('waliPhotoSliderContainer');
+        const waliSliderSec = document.getElementById('waliPhotoShowcaseSection');
         if (waliSliderWrap && (!waliSliderWrap.dataset.initialized || waliSliderWrap.innerHTML.trim() === '')) {
           waliSliderWrap.dataset.initialized = 'true';
           const photos = typeof getGalleryPhotos === 'function' ? getGalleryPhotos() : (typeof DEFAULT_GALLERY_PHOTOS !== 'undefined' ? DEFAULT_GALLERY_PHOTOS : []);
           if (typeof createInteractivePhotoSlider === 'function' && photos.length > 0) {
+            if (waliSliderSec) waliSliderSec.style.display = '';
             createInteractivePhotoSlider({
               containerId: 'waliPhotoSliderContainer',
               photos: photos,
@@ -1272,6 +1290,8 @@
               autoPlayDelay: 5000,
               height: 340
             });
+          } else if (waliSliderSec) {
+            waliSliderSec.style.display = 'none';
           }
         }
       }, 50);

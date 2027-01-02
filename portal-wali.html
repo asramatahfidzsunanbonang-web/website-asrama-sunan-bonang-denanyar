@@ -862,10 +862,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20270102-proxyv3b"></script>
+  <script src="firebase-sync.js?v=20270102-final"></script>
   <script>
     let portalSettings, portalSantri, portalSetoran, portalAbsensi, portalPelanggaran, portalPerizinan, portalJamaah, portalEkskul, portalUstadz;
-    let isWaliDemoMode = false;
 
     function formatTanggalIndo(dateStr) {
       if (!dateStr) return '-';
@@ -884,7 +883,6 @@
     window.formatTanggalIndo = formatTanggalIndo;
 
     function initPortalSettings() {
-      if (isWaliDemoMode) return;
       const readStore = (key, fallback) => {
         if (typeof safeLocalParse === 'function') return safeLocalParse(key, fallback);
         try {
@@ -924,7 +922,6 @@
     }
 
     function refreshActivePortalWaliView() {
-      if (isWaliDemoMode) return;
       const savedNis = sessionStorage.getItem('sitahfidz_wali_nis');
       if (!savedNis) return;
       const santri = (portalSantri || []).find(s => s && s.nis === savedNis);
@@ -1055,7 +1052,6 @@
     }
 
     function saveWaliLockoutState(st) {
-      if (isWaliDemoMode) return;
       try { localStorage.setItem(WALI_LOCKOUT_KEY, JSON.stringify(st)); } catch (e) {}
     }
 
@@ -1108,7 +1104,7 @@
           }
         }
       }
-      if (bundle.sessionToken && !isWaliDemoMode) {
+      if (bundle.sessionToken) {
         sessionStorage.setItem('sitahfidz_wali_token', bundle.sessionToken);
         sessionStorage.setItem('sitahfidz_wali_nis', bundle.santri.nis || '');
       }
@@ -1130,16 +1126,14 @@
       if (multipleCard) multipleCard.style.display = 'none';
 
       // Proteksi anti-tebak: kunci 15 menit setelah 5x salah
-      if (!isWaliDemoMode) {
-        const lockSt = getWaliLockoutState();
-        if (lockSt.lockedUntil && Date.now() < lockSt.lockedUntil) {
-          const minsLeft = Math.max(1, Math.ceil((lockSt.lockedUntil - Date.now()) / 60000));
-          showWaliLoginError(
-            'Akses Dikunci Sementara',
-            `Terlalu banyak percobaan salah. Silakan tunggu ${minsLeft} menit lagi atau hubungi Admin Utama Pondok.`
-          );
-          return;
-        }
+      const lockSt = getWaliLockoutState();
+      if (lockSt.lockedUntil && Date.now() < lockSt.lockedUntil) {
+        const minsLeft = Math.max(1, Math.ceil((lockSt.lockedUntil - Date.now()) / 60000));
+        showWaliLoginError(
+          'Akses Dikunci Sementara',
+          `Terlalu banyak percobaan salah. Silakan tunggu ${minsLeft} menit lagi atau hubungi Admin Utama Pondok.`
+        );
+        return;
       }
 
       if (!rawPass || !cleanWa || cleanWa.length < 8) {
@@ -1151,7 +1145,7 @@
       }
 
       // 1. PRIORITAS UTAMA (AMAN SERVER-SIDE): Verifikasi via Cloudflare Worker Proxy (/api/wali-login)
-      if (!isWaliDemoMode && window.location.protocol.startsWith('http')) {
+      if (window.location.protocol.startsWith('http')) {
         const submitBtn = document.querySelector('#loginWaliCard button[type="submit"]');
         const prevBtnTxt = submitBtn ? submitBtn.textContent : '';
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Memverifikasi...'; }
@@ -1198,12 +1192,12 @@
         }
       }
 
-      // 2. FALLBACK (saat Worker proxy belum diaktifkan atau mode demo/offline)
-      if (!isWaliDemoMode && (!Array.isArray(portalSantri) || portalSantri.length === 0)) {
+      // 2. FALLBACK (saat offline lokal)
+      if (!Array.isArray(portalSantri) || portalSantri.length === 0) {
         initPortalSettings();
       }
 
-      if (!isWaliDemoMode && (!Array.isArray(portalSantri) || portalSantri.length === 0)) {
+      if (!Array.isArray(portalSantri) || portalSantri.length === 0) {
         showWaliLoginError(
           'Sedang Memuat Data Pondok',
           'Data santri sedang disinkronkan dari server. Tunggu 2–3 detik lalu tekan tombol Buka Laporan kembali.'
@@ -1248,17 +1242,15 @@
         if (multipleCard) multipleCard.style.display = 'none';
 
         let errDesc = 'Kombinasi Nomor WhatsApp Wali dan Password tidak cocok. Pastikan menggunakan NIS ananda (atau password khusus dari Admin Utama jika sudah pernah diganti).';
-        if (!isWaliDemoMode) {
-          const cur = getWaliLockoutState();
-          const nextFails = (cur.fails || 0) + 1;
-          if (nextFails >= 5) {
-            saveWaliLockoutState({ fails: 0, lockedUntil: Date.now() + 15 * 60 * 1000 });
-            showWaliLoginError('Akses Dikunci 15 Menit', 'Terlalu banyak percobaan salah (5 kali). Demi privasi santri, akses dikunci sementara selama 15 menit.');
-            return;
-          }
-          saveWaliLockoutState({ fails: nextFails, lockedUntil: 0 });
-          errDesc += ` (Sisa percobaan: ${5 - nextFails})`;
+        const cur = getWaliLockoutState();
+        const nextFails = (cur.fails || 0) + 1;
+        if (nextFails >= 5) {
+          saveWaliLockoutState({ fails: 0, lockedUntil: Date.now() + 15 * 60 * 1000 });
+          showWaliLoginError('Akses Dikunci 15 Menit', 'Terlalu banyak percobaan salah (5 kali). Demi privasi santri, akses dikunci sementara selama 15 menit.');
+          return;
         }
+        saveWaliLockoutState({ fails: nextFails, lockedUntil: 0 });
+        errDesc += ` (Sisa percobaan: ${5 - nextFails})`;
         showWaliLoginError('Nomor WhatsApp atau Password Tidak Cocok', errDesc);
         return;
       }
@@ -1268,7 +1260,7 @@
 
       if (matches.length === 1) {
         if (multipleCard) multipleCard.style.display = 'none';
-        if (!isWaliDemoMode) sessionStorage.setItem('sitahfidz_wali_nis', matches[0].nis);
+        sessionStorage.setItem('sitahfidz_wali_nis', matches[0].nis);
         showSantriData(matches[0]);
         return;
       }
@@ -1394,15 +1386,6 @@
           logoWrap.innerHTML = `<img src="${portalSettings.logoPondok}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px; background:transparent;">`;
         }
       }
-
-      // Mode Simulasi Sementara (?demo=wali) — 100% di memori browser, tidak masuk Firebase/database
-      try {
-        const demoParam = new URLSearchParams(window.location.search).get('demo');
-        if (demoParam === 'wali') {
-          activateWaliDemoSimulation('tahfidz');
-          return;
-        }
-      } catch (e) {}
 
       // Check URL query parameters (hanya pra-isi No. WA bila ada; password/NIS tidak pernah otomatis terbuka lewat URL)
       try {
@@ -2664,141 +2647,6 @@
         : `Lihat Semua (${total} Setoran Bulan Ini • +${rows.length} lainnya) ▾`;
     }
     window.toggleAllWaliSetoranRows = toggleAllWaliSetoranRows;
-
-    function activateWaliDemoSimulation(type = 'tahfidz') {
-      isWaliDemoMode = true;
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = now.getMonth() + 1;
-      currentYear = y;
-      currentMonth = m;
-      const ym = `${y}-${String(m).padStart(2, '0')}`;
-      const d = (day) => `${ym}-${String(Math.min(day, 28)).padStart(2, '0')}`;
-
-      const demoSantriList = [
-        {
-          id: 'DEMO-THF-01',
-          nis: '20270001',
-          nama: 'Ahmad Fauzan Al-Ghifari (Contoh)',
-          jenisKelamin: 'L',
-          kelasSekolah: '8 MTsN 4 Denanyar',
-          program: 'Tahfidz',
-          halaqah: 'Halaqah Ust. Misbah',
-          asrama: 'Asrama Sunan Bonang Putra / Kamar 04',
-          namaWali: 'Bpk. H. Abdullah Shodiq',
-          noWaWali: '081234567890',
-          tanggalMasuk: '2025-07-14',
-          binnadzorProgress: {
-            statusWisuda: 'Sudah Wisuda',
-            tanggalWisuda: '2026-03-15',
-            noIjazah: 'SYH-BNZ-2026-014'
-          },
-          tahfidzProgress: {
-            totalJuzHafal: 11,
-            juzMutqinList: [1, 2, 3, 4, 5, 6, 7, 29, 30],
-            juzZiyadahList: [1, 2, 3, 4, 5, 6, 7, 8, 9, 29, 30],
-            terakhirSetor: 'Juz 9, QS. Al-Anfal ayat 1-40 (Hlm 177–181)',
-            targetJuz: 30
-          }
-        },
-        {
-          id: 'DEMO-BNZ-02',
-          nis: '20270002',
-          nama: 'Siti Aisyah Rahmawati (Contoh)',
-          jenisKelamin: 'P',
-          kelasSekolah: '7 MTs MM Denanyar',
-          program: 'Binnadzor',
-          halaqah: 'Kelas Putri Binnadzor A1 (Ustdzh. Maryam)',
-          asrama: 'Asrama Sunan Bonang Putri / Kamar 02',
-          namaWali: 'Ibu Hj. Siti Aminah',
-          noWaWali: '081298765432',
-          tanggalMasuk: '2026-07-15',
-          binnadzorProgress: {
-            terakhirBacaan: 'Juz 24 (QS. Az-Zumar)',
-            hafalanJuz30: 100,
-            hafalanJuz29: 95,
-            hafalanJuz28: 80,
-            hafalanSuratPilihan: { yasin: 100, arRahman: 100, alWaqiah: 90, alMulk: 100 },
-            statusTesMaqbul: 'Layak Tes Maqbul',
-            statusWisuda: 'Pra-Wisuda'
-          }
-        }
-      ];
-
-      portalSantri = demoSantriList;
-      portalSetoran = [
-        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(6), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 40, halamanAwal: 177, halamanAkhir: 181, halaman: 5, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(5), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halamanAwal: 128, halamanAkhir: 132, halaman: 5, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
-        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(5), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halamanAwal: 175, halamanAkhir: 176, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut Juz 9.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-6', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(4), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 164, ayatAkhir: 184, halamanAwal: 172, halamanAkhir: 174, halaman: 3, nilai: 'Mumtaz (A)', catatan: 'Lancar dan bertajwid.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-7', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(3), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 6, suratNo: 5, suratNama: "Al-Ma'idah", ayatAwal: 1, ayatAkhir: 31, halamanAwal: 106, halamanAkhir: 112, halaman: 7, nilai: 'Mumtaz (A)', catatan: 'Hafalan lama sangat kuat.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-8', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 144, ayatAkhir: 163, halamanAwal: 168, halamanAkhir: 171, halaman: 4, nilai: 'Jayyid Jiddan (B+)', catatan: 'Perhatikan panjang mad jaiz.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-9', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 5, suratNo: 4, suratNama: "An-Nisa'", ayatAwal: 24, ayatAkhir: 59, halamanAwal: 82, halamanAkhir: 87, halaman: 6, nilai: 'Mumtaz (A)', catatan: 'Sangat baik, pertahankan.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halamanAwal: 462, halamanAkhir: 465, halaman: 4, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
-        { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halamanAwal: 545, halamanAkhir: 546, halaman: 2, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
-      ];
-      portalAbsensi = [
-        { id: 'DABS-1', tanggal: d(2), sesi: 'Shubuh', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Telah setor QS. Al-Anfal' },
-        { id: 'DABS-2', tanggal: d(1), sesi: 'Ashar', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Murajaah Juz 7 [Badal: Ust. Ahmad]' },
-        { id: 'DABS-3', tanggal: d(1), sesi: 'Shubuh', santriId: 'DEMO-THF-01', status: 'Hadir (Setor)', keterangan: 'Khatam Juz 8' },
-        { id: 'DABS-4', tanggal: d(2), sesi: 'Shubuh', santriId: 'DEMO-BNZ-02', status: 'Hadir (Setor)', keterangan: 'Binnadzor QS. Az-Zumar' },
-        { id: 'DABS-5', tanggal: d(1), sesi: 'Ashar', santriId: 'DEMO-BNZ-02', status: 'Hadir (Setor)', keterangan: 'Setoran Juz 28' }
-      ];
-      portalPelanggaran = [
-        { id: 'DPLG-1', santriId: 'DEMO-THF-01', tanggal: d(1), jenisPelanggaran: 'Terlambat Shalat Berjamaah Shubuh di Masjid', poin: 5, takziran: 'Membaca Istighfar 100x & Murajaah 1/2 Juz di serambi masjid', statusTakziran: 'Selesai' },
-        { id: 'DPLG-2', santriId: 'DEMO-THF-01', tanggal: d(2), jenisPelanggaran: 'Tidak Mengikuti Piket Kebersihan Kamar', poin: 10, takziran: 'Membersihkan halaman asrama & menyetor hafalan tambahan 1 halaman', statusTakziran: 'Sedang Menjalani' }
-      ];
-      portalPerizinan = [
-        { id: 'DIZ-1', santriId: 'DEMO-THF-01', noSurat: 'IZN-2027-001', jenisIzin: 'Izin Pulang (Acara Keluarga)', tanggalKeluar: d(1), jamKeluar: '08:00', rencanaKembali: d(1), jamRencanaKembali: '17:00', alasan: 'Menghadiri walimatul ursy kakak kandung', status: 'Kembali Tepat Waktu' }
-      ];
-      portalJamaah = [
-        { santriId: 'DEMO-THF-01', tanggal: d(1), status: 'Hadir Jamaah' },
-        { santriId: 'DEMO-THF-01', tanggal: d(2), status: 'Hadir Jamaah' },
-        { santriId: 'DEMO-BNZ-02', tanggal: d(1), status: 'Hadir Jamaah' },
-        { santriId: 'DEMO-BNZ-02', tanggal: d(2), status: 'Hadir Jamaah' }
-      ];
-      portalEkskul = [
-        { santriId: 'DEMO-THF-01', namaKegiatan: 'Program Diniyah (Kajian Kitab Kuning)', kategori: 'Kajian Kitab', jadwal: "Ba'da Isya' (20.00 WIB)", keaktifan: 'Sangat Aktif' },
-        { santriId: 'DEMO-THF-01', namaKegiatan: 'Kaligrafi & Khath Arab', kategori: 'Ekstrakurikuler', jadwal: 'Ahad Pagi', keaktifan: 'Aktif' },
-        { santriId: 'DEMO-BNZ-02', namaKegiatan: 'Program Diniyah (Kajian Kitab Kuning)', kategori: 'Kajian Kitab', jadwal: "Ba'da Isya' (20.00 WIB)", keaktifan: 'Sangat Aktif' },
-        { santriId: 'DEMO-BNZ-02', namaKegiatan: 'Qiroah & Banjari', kategori: 'Ekstrakurikuler', jadwal: 'Jumat Sore', keaktifan: 'Aktif' }
-      ];
-
-      // Pasang banner simulasi di bagian atas
-      let banner = document.getElementById('waliDemoSimBanner');
-      if (!banner) {
-        banner = document.createElement('div');
-        banner.id = 'waliDemoSimBanner';
-        banner.style.cssText = 'background:#fef08a; color:#422006; border-bottom:1.5px solid #eab308; padding:10px 14px; font-size:12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; position:sticky; top:0; z-index:9999; text-align:center;';
-        banner.innerHTML = `
-          <span><strong>SIMULASI PORTAL WALI</strong> (Aman di memori):</span>
-          <button type="button" id="btnDemoThf" onclick="activateWaliDemoSimulation('tahfidz')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Putra (Tahfidz)</button>
-          <button type="button" id="btnDemoBnz" onclick="activateWaliDemoSimulation('binnadzor')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Putri (Binnadzor)</button>
-          <button type="button" id="btnDemoLoginWali" onclick="logoutWali()" style="background:#fff; color:#0a3629; border:1px solid #0a3629; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">3. Tes Layar Login</button>
-          <span style="opacity:0.4;">|</span>
-          <a href="index.html?demo=psb" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">PSB</a>
-          <a href="panel-ustadz.html?demo=ustadz" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Panel Ustadz</a>
-          <a href="admin-tahfidz.html?demo=pengurus" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keamanan &amp; Ubudiyah</a>
-          <a href="portal-wali.html" style="background:#422006; color:#fef08a; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keluar</a>
-        `;
-        document.body.insertBefore(banner, document.body.firstChild);
-      }
-
-      const bThf = document.getElementById('btnDemoThf');
-      const bBnz = document.getElementById('btnDemoBnz');
-      if (bThf) {
-        bThf.style.background = type === 'tahfidz' ? '#0a3629' : '#ffffff';
-        bThf.style.color = type === 'tahfidz' ? '#ffffff' : '#0a3629';
-      }
-      if (bBnz) {
-        bBnz.style.background = type === 'binnadzor' ? '#0a3629' : '#ffffff';
-        bBnz.style.color = type === 'binnadzor' ? '#ffffff' : '#0a3629';
-      }
-
-      const selected = type === 'binnadzor' ? demoSantriList[1] : demoSantriList[0];
-      showSantriData(selected);
-    }
-    window.activateWaliDemoSimulation = activateWaliDemoSimulation;
 
     function kembaliKeCariWali() {
       const loginCard = document.getElementById('loginWaliCard');

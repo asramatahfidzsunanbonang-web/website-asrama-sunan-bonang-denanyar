@@ -356,14 +356,6 @@ function hydrateUnlockedAdminUI() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('demo') === 'pengurus') {
-      activateAdminDemoSimulation(params.get('tab') || 'keamanan-pelanggaran');
-      return;
-    }
-  } catch (e) {}
-
   initStorage();
   checkPinProtection();
   if (!document.body.classList.contains('admin-locked')) {
@@ -614,7 +606,6 @@ function initStorage() {
 }
 
 function saveToStorage(skipCloudPush = false) {
-  if (window.isAdminDemoMode) return;
   const safeSet = (k, v) => {
     try {
       localStorage.setItem(k, JSON.stringify(v));
@@ -4665,7 +4656,7 @@ function openModalSantri(santriId = null) {
     halaqahSelect.appendChild(opt);
   });
 
-  const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || (window.isAdminDemoMode ? 'ADMIN' : '');
+  const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || '';
   const isAdminUtamaRole = activeRoleNow === 'ADMIN';
   const wrapPassWali = document.getElementById('wrapFormSantriPasswordWali');
   const inpPassWali = document.getElementById('formSantriPasswordWali');
@@ -4830,7 +4821,7 @@ async function simpanFormSantri(e) {
   const tglMasuk = document.getElementById('formSantriTanggalMasuk').value;
   const namaWali = document.getElementById('formSantriNamaWali').value.trim();
   const noHpWali = document.getElementById('formSantriNoHpWali').value.trim();
-  const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || (window.isAdminDemoMode ? 'ADMIN' : '');
+  const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || '';
   const isAdminUtamaRole = activeRoleNow === 'ADMIN';
   const passwordWaliInput = isAdminUtamaRole ? (document.getElementById('formSantriPasswordWali')?.value.trim() || '') : null;
   const shouldResetPassWali = isAdminUtamaRole && Boolean(document.getElementById('chkResetPasswordWaliNis')?.checked);
@@ -9723,7 +9714,7 @@ function prosesImportExcel(event) {
 
     if (typeof initFormDropdowns === 'function') initFormDropdowns();
     saveToStorage();
-    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+    if (typeof pushLocalToCloud === 'function') {
       pushLocalToCloud(true);
     }
     renderAll();
@@ -10106,7 +10097,6 @@ function getPersistentPengurusSession() {
 }
 
 function checkPinProtection() {
-  if (window.isAdminDemoMode) return;
   const isProtected = AppState.settings.isPinProtected !== false;
 
   if (!AppState.settings.pengurusAccounts || !Array.isArray(AppState.settings.pengurusAccounts)) {
@@ -12085,7 +12075,7 @@ function selesaikanTakziran(id) {
     p.statusTakziran = 'Selesai';
     p.tanggalSelesai = new Date().toISOString().split('T')[0];
     saveToStorage();
-    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+    if (typeof pushLocalToCloud === 'function') {
       pushLocalToCloud(true);
     }
     renderAll();
@@ -12100,7 +12090,7 @@ function hapusPelanggaran(id) {
   if (confirm(`Apakah Anda yakin ingin menghapus catatan pelanggaran ${p.santriNama}?`)) {
     AppState.pelanggaran = AppState.pelanggaran.filter(item => item.id !== id);
     saveToStorage();
-    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+    if (typeof pushLocalToCloud === 'function') {
       pushLocalToCloud(true);
     }
     renderAll();
@@ -12697,7 +12687,7 @@ function hapusPerizinan(id) {
   if (confirm(`Hapus surat izin untuk ${p.santriNama}?`)) {
     AppState.perizinan = AppState.perizinan.filter(item => item.id !== id);
     saveToStorage();
-    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+    if (typeof pushLocalToCloud === 'function') {
       pushLocalToCloud(true);
     }
     renderAll();
@@ -13445,7 +13435,7 @@ function simpanPresensiJamaah() {
   });
 
   saveToStorage();
-  if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
+  if (typeof pushLocalToCloud === 'function') pushLocalToCloud(true);
   updateJamaahSaveBarUI();
   renderRekapUbudiyah();
   showToast(
@@ -13656,7 +13646,7 @@ function hapusEkskul(id) {
   if (confirm(`Hapus kegiatan ${e.namaKegiatan} untuk ${e.santriNama}?`)) {
     AppState.ubudiyahEkskul = AppState.ubudiyahEkskul.filter(item => item.id !== id);
     saveToStorage();
-    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+    if (typeof pushLocalToCloud === 'function') {
       pushLocalToCloud(true);
     }
     renderAll();
@@ -19059,19 +19049,17 @@ function renderPsbTable() {
     return;
   }
 
-  // Muat ulang data terbaru dari LocalStorage (lewati saat Mode Simulasi agar data contoh tidak tertimpa)
-  if (!window.isAdminDemoMode) {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEYS.PSB);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          AppState.psbPendaftar = parsed;
-        }
+  // Muat ulang data terbaru dari LocalStorage
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.PSB);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        AppState.psbPendaftar = parsed;
       }
-    } catch (e) {
-      console.warn("Gagal memuat PSB dari storage:", e);
     }
+  } catch (e) {
+    console.warn("Gagal memuat PSB dari storage:", e);
   }
 
   const list = AppState.psbPendaftar || [];
@@ -19173,7 +19161,7 @@ function simpanGoogleSheetWebhookAdmin() {
   AppState.settings.googleSheetUrl = urlPutra;
   AppState.settings.googleSheetUrlPutri = urlPutri;
   saveToStorage(true);
-  if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+  if (typeof pushLocalToCloud === 'function') {
     pushLocalToCloud(true);
   }
   syncGoogleSheetUrlFieldAdmin();
@@ -20693,171 +20681,3 @@ function enhanceAdminTablesForMobile(root) {
     else document.addEventListener('DOMContentLoaded', startObs);
   }
 })();
-
-// ================= MODE SIMULASI SEMENTARA PENGURUS (?demo=pengurus) =================
-function makeAdminDemoDocCanvas(title, nama, bg) {
-  try {
-    const c = document.createElement('canvas');
-    c.width = 440;
-    c.height = 280;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#f7f5f0';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = bg || '#0f4c3a';
-    ctx.fillRect(0, 0, c.width, 54);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 18px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(title, c.width / 2, 34);
-    ctx.fillStyle = '#1f2522';
-    ctx.font = 'bold 17px Arial, sans-serif';
-    ctx.fillText(nama, c.width / 2, 140);
-    ctx.fillStyle = '#636a65';
-    ctx.font = '13px Arial, sans-serif';
-    ctx.fillText('BERKAS SIMULASI SEMENTARA', c.width / 2, 178);
-    return c.toDataURL('image/jpeg', 0.72);
-  } catch (e) {
-    return '';
-  }
-}
-
-function demoSwitchAdminTab(tabId) {
-  if (typeof switchTab === 'function') switchTab(tabId);
-  ['keamanan-pelanggaran', 'keamanan-perizinan', 'ubudiyah-jamaah', 'ubudiyah-ekskul', 'psb'].forEach(t => {
-    const btn = document.getElementById('btnDemoAdm_' + t);
-    if (btn) {
-      const isAct = t === tabId;
-      btn.style.background = isAct ? '#0a3629' : '#ffffff';
-      btn.style.color = isAct ? '#ffffff' : '#0a3629';
-    }
-  });
-}
-window.demoSwitchAdminTab = demoSwitchAdminTab;
-
-function activateAdminDemoSimulation(initialTab = 'keamanan-pelanggaran') {
-  window.isAdminDemoMode = true;
-  const todayStr = new Date().toISOString().split('T')[0];
-
-  AppState.settings = {
-    ...(typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {}),
-    namaPondok: 'Asrama Tahfidz Sunan Bonang',
-    kepalaTahfidz: 'Ust. Misbahul Mujtahidin',
-    isPinProtected: false
-  };
-
-  AppState.santri = [
-    { id: 'ADM-DM-1', nis: '20270001', nama: 'Ahmad Fauzan Al-Ghifari', jenisKelamin: 'L', program: 'Tahfidz', halaqah: 'Halaqah Ust. Misbahul Mujtahidin', kelasSekolah: '8 MTsN 4', asrama: 'Putra Kamar 04', namaWali: 'Bpk. H. Abdullah Shodiq', noHpWali: '081234567890', tahfidzProgress: { totalJuzHafal: 11, juzZiyadahList: [1,2,3,4,5,6,7,8,9,29,30], juzMutqinList: [1,2,3,4,5,6,7,29,30] } },
-    { id: 'ADM-DM-2', nis: '20270002', nama: 'Muhammad Rizqi Maulana', jenisKelamin: 'L', program: 'Tahfidz', halaqah: 'Halaqah Ust. Misbahul Mujtahidin', kelasSekolah: '9 MTs MM', asrama: 'Putra Kamar 04', namaWali: 'Bpk. Sutrisno', noHpWali: '081211223344', tahfidzProgress: { totalJuzHafal: 6, juzZiyadahList: [1,2,3,4,5,30], juzMutqinList: [1,2,3,30] } },
-    { id: 'ADM-DM-3', nis: '20270003', nama: 'Naufal Hakim Ramadhan', jenisKelamin: 'L', program: 'Binnadzor', halaqah: 'Kelas A (Ust. Fatih Prayogi)', kelasSekolah: '7 MTsN 4', asrama: 'Putra Kamar 02', namaWali: 'Bpk. Wahyu Hidayat', noHpWali: '081355667788', binnadzorProgress: { terakhirBacaan: 'Juz 18', hafalanJuz30: 100, hafalanJuz29: 70, hafalanJuz28: 40 } },
-    { id: 'ADM-DM-4', nis: '20270004', nama: 'Siti Aisyah Rahmawati', jenisKelamin: 'P', program: 'Binnadzor', halaqah: 'Kelas Putri Binnadzor A1', kelasSekolah: '7 MTs MM', asrama: 'Putri Kamar 02', namaWali: 'Ibu Hj. Siti Aminah', noHpWali: '081298765432', binnadzorProgress: { terakhirBacaan: 'Juz 24', hafalanJuz30: 100, hafalanJuz29: 95, hafalanJuz28: 80 } },
-    { id: 'ADM-DM-5', nis: '20270005', nama: 'Nayla Khairunnisa', jenisKelamin: 'P', program: 'Tahfidz', halaqah: 'Halaqah Tahfidz Putri 1', kelasSekolah: '10 MAN 4', asrama: 'Putri Kamar 05', namaWali: 'Bpk. H. Masykur', noHpWali: '085611229900', tahfidzProgress: { totalJuzHafal: 8, juzZiyadahList: [1,2,3,4,5,6,7,30], juzMutqinList: [1,2,3,4,30] } },
-    { id: 'ADM-DM-6', nis: '20270006', nama: 'Fatimah Az-Zahra', jenisKelamin: 'P', program: 'Tahfidz', halaqah: 'Halaqah Tahfidz Putri 1', kelasSekolah: '8 SMP MM', asrama: 'Putri Kamar 03', namaWali: 'Ibu Rohmah', noHpWali: '085744556677', tahfidzProgress: { totalJuzHafal: 5, juzZiyadahList: [1,2,3,4,30], juzMutqinList: [1,2,30] } }
-  ];
-
-  AppState.ustadz = [
-    { id: 'UST-DM-1', nama: 'Ust. Misbahul Mujtahidin', jenisKelamin: 'L', halaqah: 'Halaqah Ust. Misbahul Mujtahidin', peran: 'Pengampu Tahfidz Putra', noHp: '085668080888' },
-    { id: 'UST-DM-2', nama: 'Ustdzh. Maryam', jenisKelamin: 'P', halaqah: 'Kelas Putri Binnadzor A1', peran: 'Pengampu Binnadzor Putri', noHp: '081233355441' }
-  ];
-
-  AppState.pelanggaran = [
-    { id: 'DM-PLG-1', santriId: 'ADM-DM-1', santriNama: 'Ahmad Fauzan Al-Ghifari', nis: '20270001', tanggal: todayStr, kategori: 'Ringan', poin: 5, jenisPelanggaran: 'Terlambat Shalat Berjamaah Shubuh di Masjid', takziran: 'Istighfar 100x & Murajaah 1/2 Juz di serambi masjid', statusTakziran: 'Selesai', tanggalSelesai: todayStr, dicatatOleh: 'Ust. Zainal Abidin (Keamanan)' },
-    { id: 'DM-PLG-2', santriId: 'ADM-DM-2', santriNama: 'Muhammad Rizqi Maulana', nis: '20270002', tanggal: todayStr, kategori: 'Sedang', poin: 15, jenisPelanggaran: 'Tidak Mengikuti Piket Kebersihan Kamar', takziran: 'Membersihkan halaman asrama & setor tambahan 1 halaman', statusTakziran: 'Sedang Menjalani', tanggalSelesai: '', dicatatOleh: 'Ust. Zainal Abidin (Keamanan)' }
-  ];
-
-  AppState.perizinan = [
-    { id: 'DM-IZN-1', noSurat: 'IZN/PND/2027/101', santriId: 'ADM-DM-1', santriNama: 'Ahmad Fauzan Al-Ghifari', nis: '20270001', jenisIzin: 'Izin Pulang (Acara Keluarga)', tanggalKeluar: todayStr, jamKeluar: '08.00', rencanaKembali: todayStr, jamRencanaKembali: '17.00', realisasiKembali: todayStr + ' 16.45', alasan: 'Menghadiri walimatul ursy kakak kandung', penjemput: 'Bpk. H. Abdullah Shodiq', status: 'Kembali Tepat Waktu', petugasPemberiIzin: 'Ust. Zainal Abidin (Keamanan)' },
-    { id: 'DM-IZN-2', noSurat: 'IZN/PND/2027/102', santriId: 'ADM-DM-4', santriNama: 'Siti Aisyah Rahmawati', nis: '20270004', jenisIzin: 'Izin Berobat / Kesehatan', tanggalKeluar: todayStr, jamKeluar: '09.30', rencanaKembali: todayStr, jamRencanaKembali: '15.00', realisasiKembali: '', alasan: 'Kontrol kesehatan gigi bersama orang tua', penjemput: 'Ibu Hj. Siti Aminah', status: 'Sedang di Luar', petugasPemberiIzin: 'Pengurus Keamanan Putri' }
-  ];
-
-  AppState.ubudiyahJamaah = [
-    { id: 'DM-JAM-1', santriId: 'ADM-DM-1', santriNama: 'Ahmad Fauzan Al-Ghifari', tanggal: todayStr, waktuShalat: 'Shubuh', status: 'Hadir Jamaah', shaf: 'Shaf 1', keterangan: 'Tepat waktu' },
-    { id: 'DM-JAM-2', santriId: 'ADM-DM-2', santriNama: 'Muhammad Rizqi Maulana', tanggal: todayStr, waktuShalat: 'Shubuh', status: 'Masbuk', shaf: 'Shaf 2', keterangan: 'Terlambat 1 rakaat' },
-    { id: 'DM-JAM-3', santriId: 'ADM-DM-4', santriNama: 'Siti Aisyah Rahmawati', tanggal: todayStr, waktuShalat: 'Shubuh', status: 'Hadir Jamaah', shaf: 'Shaf 1', keterangan: 'Istiqomah' },
-    { id: 'DM-JAM-4', santriId: 'ADM-DM-5', santriNama: 'Nayla Khairunnisa', tanggal: todayStr, waktuShalat: 'Shubuh', status: "Udzur Syar'i", shaf: '-', keterangan: 'Udzur rutin' }
-  ];
-
-  AppState.ubudiyahEkskul = [
-    { id: 'DM-EKS-1', santriId: 'ADM-DM-1', santriNama: 'Ahmad Fauzan Al-Ghifari', namaKegiatan: 'Program Diniyah (Kajian Kitab Kuning) — Jenjang MTs', kategori: 'Kajian Kitab Kuning', jadwal: "Ba'da Isya' (20.00 WIB)", keaktifan: 'Sangat Aktif (100%)', pembimbing: 'Ust. Ahmad', prestasiCatatan: 'Aktif membaca kitab' },
-    { id: 'DM-EKS-2', santriId: 'ADM-DM-5', santriNama: 'Nayla Khairunnisa', namaKegiatan: 'Program Diniyah (Kajian Kitab Kuning) — Jenjang Aliyah', kategori: 'Kajian Kitab Kuning', jadwal: "Ba'da Isya' (20.00 WIB)", keaktifan: 'Sangat Aktif (100%)', pembimbing: 'Ust. Syafi', prestasiCatatan: 'Tuntas bab Thaharah' },
-    { id: 'DM-EKS-3', santriId: 'ADM-DM-4', santriNama: 'Siti Aisyah Rahmawati', namaKegiatan: 'Qiroah & Banjari', kategori: 'Seni Islami', jadwal: 'Jumat Sore', keaktifan: 'Aktif', pembimbing: 'Ustdzh. Maryam', prestasiCatatan: 'Tim vokal hadrah' }
-  ];
-
-  AppState.psbPendaftar = [
-    {
-      noRegistrasi: 'PSB-2027-4812', sumberDaftar: 'Website', tanggalDaftar: todayStr, status: 'Menunggu Seleksi',
-      nama: 'Muhammad Zaki Pratama (Simulasi)', namaPanggilan: 'Zaki', jenisKelamin: 'L',
-      noKk: '3517081405140003', nik: '3517081903140001', nisn: '0147654321',
-      tempatLahir: 'Jombang', tanggalLahir: '2014-03-19', anakKe: '1', jumlahSaudara: '2', riwayatPenyakit: 'Tidak ada',
-      alamat: 'Jl. KH. Wahid Hasyim No. 45, Dusun Denanyar Utara RT 002 RW 001, Denanyar, Jombang', kodePos: '61416',
-      asalSekolah: 'SDIT Al-Ummah Jombang', alamatSekolahAsal: 'Kec. Jombang, Kab. Jombang',
-      sekolahTujuan: 'MTsN 4 Denanyar', kelasTujuan: 'Kelas 7 MTs', statusDaftarSekolah: 'Sudah Mendaftar',
-      riwayatHafalan: 'Juz 30 (setengah juz)',
-      namaAyah: 'Bpk. Hendra Kusuma', noKtpAyah: '3517080408810004', noHpAyah: '081299887766', pekerjaanAyah: 'Wiraswasta', penghasilanAyah: 'Rp 2.000.000 - Rp 5.000.000',
-      namaIbu: 'Ibu Siti Fatimah', noKtpIbu: '3517084809840005', noHpIbu: '081299887755', pekerjaanIbu: 'Ibu Rumah Tangga', penghasilanIbu: 'Tidak Berpenghasilan',
-      namaWali: 'Bpk. Hendra Kusuma', noWaWali: '081299887766', adaBerkas: true,
-      fotoSantri: makeAdminDemoDocCanvas('PAS FOTO 3x4', 'Muhammad Zaki Pratama', '#0f4c3a'),
-      fotoKK: makeAdminDemoDocCanvas('KARTU KELUARGA', 'Muhammad Zaki Pratama', '#1d4ed8'),
-      fotoKTP: makeAdminDemoDocCanvas('KTP AYAH', 'Bpk. Hendra Kusuma', '#047857'),
-      fotoKtpIbu: makeAdminDemoDocCanvas('KTP IBU', 'Ibu Siti Fatimah', '#9d174d'),
-      fotoAkta: makeAdminDemoDocCanvas('AKTA KELAHIRAN', 'Muhammad Zaki Pratama', '#87601f')
-    },
-    {
-      noRegistrasi: 'PSB-2027-4813', sumberDaftar: 'Website', tanggalDaftar: todayStr, status: 'Diterima',
-      nama: 'Zahra Aulia Rahmah (Simulasi)', namaPanggilan: 'Zahra', jenisKelamin: 'P',
-      noKk: '3517092204150008', nik: '3517095506140002', nisn: '0148876543',
-      tempatLahir: 'Kediri', tanggalLahir: '2014-06-15', anakKe: '2', jumlahSaudara: '3', riwayatPenyakit: 'Tidak ada',
-      alamat: 'Jl. Merdeka No. 18, Dusun Krajan RT 003 RW 002, Pare, Kediri', kodePos: '64211',
-      asalSekolah: 'MI Al-Falah Pare', alamatSekolahAsal: 'Kec. Pare, Kab. Kediri',
-      sekolahTujuan: 'MTs MM Denanyar', kelasTujuan: 'Kelas 7 MTs', statusDaftarSekolah: 'Sudah Mendaftar',
-      riwayatHafalan: 'Juz 30 & QS. Al-Mulk',
-      namaAyah: 'H. Ahmad Sholihin', noKtpAyah: '3517091205800001', noHpAyah: '081233445566', pekerjaanAyah: 'Guru Madrasah', penghasilanAyah: 'Rp 2.000.000 - Rp 5.000.000',
-      namaIbu: 'Hj. Nurul Hidayah', noKtpIbu: '3517095108830002', noHpIbu: '081233445577', pekerjaanIbu: 'Ibu Rumah Tangga', penghasilanIbu: 'Tidak Berpenghasilan',
-      namaWali: 'H. Ahmad Sholihin', noWaWali: '081233445566', adaBerkas: true,
-      fotoSantri: makeAdminDemoDocCanvas('PAS FOTO 3x4', 'Zahra Aulia Rahmah', '#9d174d'),
-      fotoKK: makeAdminDemoDocCanvas('KARTU KELUARGA', 'Zahra Aulia Rahmah', '#1d4ed8'),
-      fotoKTP: makeAdminDemoDocCanvas('KTP AYAH', 'H. Ahmad Sholihin', '#047857'),
-      fotoKtpIbu: makeAdminDemoDocCanvas('KTP IBU', 'Hj. Nurul Hidayah', '#9d174d'),
-      fotoAkta: makeAdminDemoDocCanvas('AKTA KELAHIRAN', 'Zahra Aulia Rahmah', '#87601f')
-    }
-  ];
-
-  AppState.setoran = [];
-  AppState.absensi = [];
-  AppState.absensiUstadz = [];
-  AppState.ujianSemester = [];
-
-  const overlay = document.getElementById('pinLockOverlay');
-  if (overlay) {
-    overlay.style.display = 'none';
-    overlay.classList.remove('active');
-  }
-  if (document.body) document.body.classList.remove('admin-locked');
-
-  hydrateUnlockedAdminUI();
-
-  // Banner simulasi atas
-  let banner = document.getElementById('adminDemoSimBanner');
-  if (!banner) {
-    banner = document.createElement('div');
-    banner.id = 'adminDemoSimBanner';
-    banner.style.cssText = 'background:#fef08a; color:#422006; border-bottom:1.5px solid #eab308; padding:9px 12px; font-size:12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; position:sticky; top:0; z-index:100050; text-align:center;';
-    banner.innerHTML = `
-      <span><strong>SIMULASI PENGURUS</strong> (Aman di memori):</span>
-      <button type="button" id="btnDemoAdm_keamanan-pelanggaran" onclick="demoSwitchAdminTab('keamanan-pelanggaran')" style="border:1px solid #0a3629; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Pelanggaran</button>
-      <button type="button" id="btnDemoAdm_keamanan-perizinan" onclick="demoSwitchAdminTab('keamanan-perizinan')" style="border:1px solid #0a3629; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Perizinan</button>
-      <button type="button" id="btnDemoAdm_ubudiyah-jamaah" onclick="demoSwitchAdminTab('ubudiyah-jamaah')" style="border:1px solid #0a3629; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">3. Shalat Jamaah</button>
-      <button type="button" id="btnDemoAdm_ubudiyah-ekskul" onclick="demoSwitchAdminTab('ubudiyah-ekskul')" style="border:1px solid #0a3629; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">4. Diniyah &amp; Ekskul</button>
-      <button type="button" id="btnDemoAdm_psb" onclick="demoSwitchAdminTab('psb')" style="border:1px solid #0a3629; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">5. Hasil PSB</button>
-      <span style="opacity:0.4;">|</span>
-      <a href="index.html?demo=psb" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Form PSB</a>
-      <a href="panel-ustadz.html?demo=ustadz" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Panel Ustadz</a>
-      <a href="portal-wali.html?demo=wali" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Portal Wali</a>
-      <a href="admin-tahfidz.html" style="background:#422006; color:#fef08a; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keluar</a>
-    `;
-    document.body.insertBefore(banner, document.body.firstChild);
-  }
-
-  demoSwitchAdminTab(initialTab);
-  showToast('Mode Simulasi Pengurus aktif! Silakan coba tambah/edit Pelanggaran, Perizinan, Shalat Jamaah, Diniyah/Ekskul, & cek Hasil PSB (aman di memori).', 'info');
-}
-window.activateAdminDemoSimulation = activateAdminDemoSimulation;

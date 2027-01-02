@@ -318,12 +318,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initHeroFloatingPhoto();
   checkAdminQuickControls();
 
-  // Mode Simulasi Sementara PSB (?demo=psb) — 100% di memori browser, tidak menulis ke database/Sheets asli
-  try {
-    if (new URLSearchParams(window.location.search).get('demo') === 'psb') {
-      initPsbDemoSimulation();
-    }
-  } catch (e) {}
 });
 
 function initStorage() {
@@ -606,7 +600,6 @@ function cleanBlackBackgroundFromLogo(imageSrc, callback) {
 }
 
 function saveWebStorage() {
-  if (window.isPsbDemoMode) return;
   localStorage.setItem(STORAGE_KEYS.ARTICLES, JSON.stringify(WebState.articles));
   localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(WebState.gallery));
   localStorage.setItem(STORAGE_KEYS.PSB, JSON.stringify(WebState.psbPendaftar));
@@ -3437,16 +3430,6 @@ function handleFormPSB(e) {
   };
 
   WebState.psbPendaftar.unshift(pendaftar);
-
-  if (window.isPsbDemoMode) {
-    updatePendaftarCount();
-    showBuktiPendaftaran(pendaftar);
-    renderPsbDemoSpreadsheetPreview(pendaftar);
-    if (typeof showToast === 'function') {
-      showToast("MODE SIMULASI: Pendaftaran diproses di memori (tidak dikirim ke Firebase / Google Sheets asli).", "success");
-    }
-    return;
-  }
 
   // Simpan data pendaftar lokal
   saveWebStorage();
@@ -6461,168 +6444,3 @@ window.eksporAlumniExcel = eksporAlumniExcel;
 window.unduhTemplateExcelAlumni = unduhTemplateExcelAlumni;
 window.triggerImporAlumniExcel = triggerImporAlumniExcel;
 window.prosesImporAlumniExcel = prosesImporAlumniExcel;
-
-// ================= MODE SIMULASI SEMENTARA PSB (?demo=psb) =================
-function createPsbDemoSampleImage(title, subtitle, accentColor) {
-  try {
-    const c = document.createElement('canvas');
-    c.width = 480;
-    c.height = 300;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#f7f5f0';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = accentColor || '#0f4c3a';
-    ctx.fillRect(0, 0, c.width, 58);
-    ctx.strokeStyle = '#c4b89f';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 20px Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(title, c.width / 2, 37);
-    ctx.fillStyle = '#1f2522';
-    ctx.font = 'bold 18px Arial, sans-serif';
-    ctx.fillText(subtitle, c.width / 2, 145);
-    ctx.fillStyle = '#636a65';
-    ctx.font = '14px Arial, sans-serif';
-    ctx.fillText('BERKAS CONTOH — MODE SIMULASI SEMENTARA', c.width / 2, 185);
-    ctx.fillText('Tidak dikirim ke Google Drive / Firebase asli', c.width / 2, 212);
-    return c.toDataURL('image/jpeg', 0.72);
-  } catch (e) {
-    return 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
-  }
-}
-
-function autoFillPsbDemo(gender = 'L') {
-  const isPutri = gender === 'P';
-  const setVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.removeAttribute('readonly');
-    el.value = val;
-  };
-
-  if (typeof navigateToPsb === 'function') navigateToPsb('form');
-
-  setVal('psbNama', isPutri ? 'Zahra Aulia Rahmah (Simulasi)' : 'Muhammad Zaki Pratama (Simulasi)');
-  setVal('psbNamaPanggilan', isPutri ? 'Zahra' : 'Zaki');
-  setVal('psbNoKK', isPutri ? '3517092204150008' : '3517081405140003');
-  setVal('psbNik', isPutri ? '3517095506140002' : '3517081903140001');
-  setVal('psbNisn', isPutri ? '0148876543' : '0147654321');
-  setVal('psbTempatLahir', isPutri ? 'Kediri' : 'Jombang');
-  setVal('psbTanggalLahir', isPutri ? '2014-06-15' : '2014-03-19');
-  if (typeof selectPsbGender === 'function') selectPsbGender(isPutri ? 'P' : 'L');
-  setVal('psbAnakKe', isPutri ? '2' : '1');
-  setVal('psbJumlahSaudara', isPutri ? '3' : '2');
-  setVal('psbRiwayatPenyakit', 'Tidak ada');
-  setVal('psbAlamat', isPutri
-    ? 'Jl. Merdeka No. 18, Dusun Krajan RT 003 RW 002, Desa Pare, Kec. Pare, Kab. Kediri, Jawa Timur'
-    : 'Jl. KH. Wahid Hasyim No. 45, Dusun Denanyar Utara RT 002 RW 001, Desa Denanyar, Kec. Jombang, Kab. Jombang, Jawa Timur');
-  setVal('psbKodePos', isPutri ? '64211' : '61416');
-
-  setVal('psbAsalSekolah', isPutri ? 'MI Al-Falah Pare' : 'SDIT Al-Ummah Jombang');
-  setVal('psbAlamatSekolahAsal', isPutri ? 'Kec. Pare, Kab. Kediri' : 'Kec. Jombang, Kab. Jombang');
-  setVal('psbSekolahTujuan', isPutri ? 'MTs MM Denanyar' : 'MTsN 4 Denanyar');
-  setVal('psbKelasTujuan', 'Kelas 7 MTs');
-  setVal('psbStatusDaftarSekolah', 'Sudah Mendaftar');
-  setVal('psbRiwayatHafalan', isPutri ? 'Sudah hafal Juz 30 & QS. Al-Mulk' : 'Sudah hafal Juz 30 (setengah juz)');
-
-  setVal('psbNamaAyah', isPutri ? 'H. Ahmad Sholihin' : 'Bpk. Hendra Kusuma');
-  setVal('psbNoKtpAyah', isPutri ? '3517091205800001' : '3517080408810004');
-  setVal('psbNoHpAyah', isPutri ? '081233445566' : '081299887766');
-  setVal('psbPendidikanAyah', 'S1');
-  setVal('psbPekerjaanAyah', isPutri ? 'Guru Madrasah' : 'Wiraswasta');
-  setVal('psbPenghasilanAyah', 'Rp 2.000.000 - Rp 5.000.000');
-
-  setVal('psbNamaIbu', isPutri ? 'Hj. Nurul Hidayah' : 'Ibu Siti Fatimah');
-  setVal('psbNoKtpIbu', isPutri ? '3517095108830002' : '3517084809840005');
-  setVal('psbNoHpIbu', isPutri ? '081233445577' : '081299887755');
-  setVal('psbPendidikanIbu', 'S1');
-  setVal('psbPekerjaanIbu', 'Ibu Rumah Tangga');
-  setVal('psbPenghasilanIbu', 'Tidak Berpenghasilan');
-  setVal('psbNoWa', isPutri ? '081233445566' : '081299887766');
-
-  const sampleName = isPutri ? 'Zahra Aulia Rahmah' : 'Muhammad Zaki Pratama';
-  const docs = [
-    { fileId: 'psbFotoSantri', hiddenId: 'base64FotoSantri', prevId: 'previewFotoSantri', title: 'PAS FOTO 3x4', color: '#0f4c3a' },
-    { fileId: 'psbFotoKK', hiddenId: 'base64FotoKK', prevId: 'previewFotoKK', title: 'KARTU KELUARGA (KK)', color: '#1d4ed8' },
-    { fileId: 'psbFotoKTP', hiddenId: 'base64FotoKTP', prevId: 'previewFotoKTP', title: 'KTP AYAH KANDUNG', color: '#047857' },
-    { fileId: 'psbFotoKtpIbu', hiddenId: 'base64FotoKtpIbu', prevId: 'previewFotoKtpIbu', title: 'KTP IBU KANDUNG', color: '#9d174d' },
-    { fileId: 'psbFotoAkta', hiddenId: 'base64FotoAkta', prevId: 'previewFotoAkta', title: 'AKTA KELAHIRAN', color: '#87601f' }
-  ];
-  docs.forEach(doc => {
-    const fEl = document.getElementById(doc.fileId);
-    if (fEl) fEl.removeAttribute('required');
-    const hEl = document.getElementById(doc.hiddenId);
-    if (hEl) hEl.value = createPsbDemoSampleImage(doc.title, sampleName, doc.color);
-    const pEl = document.getElementById(doc.prevId);
-    if (pEl) {
-      pEl.style.display = 'block';
-      pEl.style.color = '#059669';
-      pEl.textContent = `✓ Berkas contoh (${doc.title}) siap disimulasikan`;
-    }
-  });
-
-  if (typeof showToast === 'function') {
-    showToast(`Data contoh PSB ${isPutri ? 'Putri' : 'Putra'} + 5 berkas sudah terisi! Silakan cek formulir lalu klik tombol "Kirim Pendaftaran Online Sekarang".`, 'info');
-  }
-}
-window.autoFillPsbDemo = autoFillPsbDemo;
-
-function renderPsbDemoSpreadsheetPreview(p) {
-  const host = document.getElementById('buktiPembayaranContainer');
-  if (!host || !p) return;
-  host.style.display = 'block';
-  host.innerHTML = `
-    <div style="background:#f9f3e5; border:1.5px solid #dfcca4; border-radius:11px; padding:12px 14px; font-size:11.5px; color:#3a403c; line-height:1.55;">
-      <div style="font-weight:800; color:#87601f; margin-bottom:6px;">
-        PREVIEW HASIL INPUT (DATA YANG MASUK KE GOOGLE SPREADSHEET &amp; ADMIN)
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:11px;">
-        <div><strong>No. Reg:</strong> ${escapeHtml(p.noRegistrasi)}</div>
-        <div><strong>Tujuan Sheet:</strong> ${p.jenisKelamin === 'P' ? 'Spreadsheet Putri (37 kolom, Jawaban Formulir 1)' : 'Spreadsheet Putra (36 kolom, Form Responses 1)'}</div>
-        <div><strong>No. KK:</strong> ${escapeHtml(p.noKk)}</div>
-        <div><strong>NIK:</strong> ${escapeHtml(p.nik)}</div>
-        <div><strong>NISN:</strong> ${escapeHtml(p.nisn)}</div>
-        <div><strong>Kode Pos:</strong> ${escapeHtml(p.kodePos || '-')}</div>
-        <div style="grid-column:1 / -1;"><strong>Alamat:</strong> ${escapeHtml(p.alamat)}</div>
-        <div style="grid-column:1 / -1;"><strong>Berkas Drive:</strong> 5 dokumen (Pas Foto, KK, KTP Ayah, KTP Ibu, Akta) siap diunggah otomatis</div>
-      </div>
-      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" onclick="closeModalBuktiPSB(); openModalDataPendaftar();" style="background:#0f4c3a; color:#fff; border:none; border-radius:8px; padding:6px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">
-          Lihat di Tabel Hasil Input PSB →
-        </button>
-      </div>
-    </div>
-  `;
-}
-
-function initPsbDemoSimulation() {
-  window.isPsbDemoMode = true;
-  WebState.psbPendaftar = [];
-
-  let banner = document.getElementById('psbDemoSimBanner');
-  if (!banner) {
-    banner = document.createElement('div');
-    banner.id = 'psbDemoSimBanner';
-    banner.style.cssText = 'background:#fef08a; color:#422006; border-bottom:1.5px solid #eab308; padding:9px 12px; font-size:12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; position:sticky; top:0; z-index:100050; text-align:center;';
-    banner.innerHTML = `
-      <span><strong>SIMULASI PSB</strong> (Aman di memori):</span>
-      <button type="button" onclick="autoFillPsbDemo('L')" style="background:#0a3629; color:#fff; border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Isi Contoh Putra</button>
-      <button type="button" onclick="autoFillPsbDemo('P')" style="background:#9d174d; color:#fff; border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Isi Contoh Putri</button>
-      <button type="button" onclick="openModalDataPendaftar()" style="background:#fff; color:#0a3629; border:1px solid #0a3629; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">Hasil Input (<span id="countPendaftarBadge">0</span>)</button>
-      <span style="opacity:0.4;">|</span>
-      <a href="panel-ustadz.html?demo=ustadz" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Panel Ustadz</a>
-      <a href="admin-tahfidz.html?demo=pengurus" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keamanan &amp; Ubudiyah</a>
-      <a href="portal-wali.html?demo=wali" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Portal Wali</a>
-      <a href="index.html" style="background:#422006; color:#fef08a; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keluar</a>
-    `;
-    document.body.insertBefore(banner, document.body.firstChild);
-  }
-
-  setTimeout(() => {
-    if (typeof navigateToPsb === 'function') navigateToPsb('form');
-    autoFillPsbDemo('L');
-  }, 150);
-}
-window.initPsbDemoSimulation = initPsbDemoSimulation;

@@ -1037,25 +1037,38 @@
         `;
       } else {
         const tp = s.tahfidzProgress || {};
-        const totalJuz = tp.totalJuzHafal || (tp.juzZiyadahList ? tp.juzZiyadahList.length : 3);
-        const isPutri = (s.jenisKelamin === 'P') || ((s.halaqah || '').toLowerCase().includes('ustadzah')) || ((s.halaqah || '').toLowerCase().includes('putri'));
-        const passed1Count = Array.from(new Set([...(tp.tasmiGolongan1Juz || []), ...(tp.juzMutqinList || [])])).length;
-        const passed5Arr = Array.isArray(tp.tasmiGolongan5Juz) ? tp.tasmiGolongan5Juz : [];
-        const tasmiGolWaliRow = isPutri
-          ? `<div>• <strong>Tasmi' Golongan Putri (1 &amp; 5 Juz):</strong> Lulus 1 Juz (${passed1Count} Juz)${passed5Arr.length ? ' • Golongan 5 Juz: ' + passed5Arr.map(m => m + ' Juz').join(', ') : ''}</div>`
-          : '';
+        const totalJuz = tp.totalJuzHafal || (tp.juzZiyadahList ? tp.juzZiyadahList.length : 0);
+        const allSantriSetoran = (portalSetoran || [])
+          .filter(set => set && set.santriId === s.id)
+          .sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+
+        const latestZiyadah = allSantriSetoran.find(set => set.jenisSetoran && set.jenisSetoran.includes('Ziyadah') && set.juz);
+        const latestMurajaah = allSantriSetoran.find(set => set.jenisSetoran && (set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Tasmi')) && set.juz);
+
+        const ziyadahSaatIni = latestZiyadah
+          ? `Juz ${latestZiyadah.juz}`
+          : (Array.isArray(tp.juzZiyadahList) && tp.juzZiyadahList.length > 0 ? `Juz ${tp.juzZiyadahList[tp.juzZiyadahList.length - 1]}` : '-');
+        const murajaahSaatIni = latestMurajaah
+          ? `Juz ${latestMurajaah.juz}`
+          : (Array.isArray(tp.juzMutqinList) && tp.juzMutqinList.length > 0 ? `Juz ${tp.juzMutqinList[tp.juzMutqinList.length - 1]}` : '-');
+
+        const isSudahWisudaTahfidz = (tp.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz') || Boolean(tp.noIjazahTahfidz);
+        const isSudahWisudaBnz = (s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda') || Boolean(s.binnadzorProgress?.noIjazah);
+        const statusWisudaRingkas = isSudahWisudaTahfidz
+          ? 'Sudah Wisuda Tahfidz'
+          : (isSudahWisudaBnz ? 'Sudah Wisuda Binnadzor • Belum Wisuda Tahfidz' : 'Belum Wisuda');
+
         progressHtml = `
           <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:16px; margin:20px 0;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="color:#065f46; font-size:14px;">Capaian Hafalan Al-Qur'an:</strong>
-              <strong style="font-size:16px; color:#047857;">${totalJuz} / 30 Juz</strong>
+              <strong style="color:#065f46; font-size:14px;">Capaian Hafalan Al-Qur'an</strong>
+              <strong style="font-size:15px; color:#047857;">${totalJuz} Juz</strong>
             </div>
-            <div style="font-size:13px; color:#1e293b; line-height:1.6;">
-              <div>• <strong>Juz Mutqin (Sangat Lancar):</strong> ${tp.juzMutqinList?.length || 0} Juz</div>
-              <div>• <strong>Juz Ziyadah (Hafal Baru):</strong> ${tp.juzZiyadahList?.length || 0} Juz</div>
-              ${tasmiGolWaliRow}
-              <div>• <strong>Terakhir Disetor:</strong> ${tp.terakhirSetor || '-'}</div>
-              <div>• <strong>Alumni Wisuda Binnadzor:</strong> ${s.binnadzorProgress?.tanggalWisuda || 'Lulus'} (No: ${s.binnadzorProgress?.noIjazah || '-'})</div>
+            <div style="font-size:13px; color:#1e293b; line-height:1.75;">
+              <div>• <strong>Total Hafalan Saat Ini:</strong> ${totalJuz} Juz</div>
+              <div>• <strong>Ziyadah Saat Ini:</strong> ${ziyadahSaatIni}</div>
+              <div>• <strong>Muraja'ah Saat Ini:</strong> ${murajaahSaatIni}</div>
+              <div>• <strong>Status Wisuda:</strong> ${statusWisudaRingkas}</div>
             </div>
           </div>
         `;

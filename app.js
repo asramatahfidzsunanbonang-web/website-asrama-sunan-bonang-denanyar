@@ -9517,37 +9517,89 @@ function prosesImportExcel(event) {
       if (hJuz !== -1) idxTotalJuz = hJuz;
     }
 
+    const normHalaqahImport = (rawH) => {
+      let clean = String(rawH || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return '';
+      clean = clean.replace(/^uatadzah\b/i, 'Ustadzah').replace(/^ustadzah\b/i, 'Ustadzah').replace(/^ustadz\b/i, 'Ustadz');
+      // Samakan kapitalisasi jika nama mirip (mis. "Ustadzah norma ayu" -> "Ustadzah Norma Ayu")
+      if (clean === clean.toLowerCase() || /^Ustadzah\s+[a-z]/.test(clean) || /^Ustadz\s+[a-z]/.test(clean)) {
+        clean = clean.split(' ').map(w => w ? (w[0].toUpperCase() + w.slice(1).toLowerCase()) : '').join(' ');
+      }
+      return clean;
+    };
+    const normPhoneImport = (rawP) => {
+      let p = String(rawP || '').trim();
+      if (!p) return '';
+      const digits = p.replace(/\D/g, '');
+      if (digits.startsWith('8') && digits.length >= 9 && digits.length <= 13) {
+        return '0' + digits;
+      }
+      return p;
+    };
+    const parseTotalJuzImport = (rawJuz, prog) => {
+      const s = String(rawJuz || '').trim();
+      const m = s.match(/(\d+(?:[.,]\d+)?)/);
+      if (m) {
+        const val = parseFloat(m[1].replace(',', '.'));
+        if (!isNaN(val) && val > 0) return Math.min(30, val);
+      }
+      if (prog === 'Pasca Tahfidz') return 30;
+      return 0;
+    };
+    const registerHalaqahIfNew = (halaqahName, prog, gender) => {
+      if (!halaqahName) return;
+      if (!AppState.settings) AppState.settings = {};
+      const ensureArr = (key) => {
+        if (!Array.isArray(AppState.settings[key])) AppState.settings[key] = [];
+        return AppState.settings[key];
+      };
+      const targetKey = gender === 'P'
+        ? (prog === 'Pasca Tahfidz' ? 'daftarHalaqahPascaTahfidzPutri' : (prog === 'Tahfidz' ? 'daftarHalaqahTahfidzPutri' : 'daftarKelasBinnadzorPutri'))
+        : (prog === 'Pasca Tahfidz' ? 'daftarHalaqahPascaTahfidz' : (prog === 'Tahfidz' ? 'daftarHalaqahTahfidz' : 'daftarKelasBinnadzor'));
+      const arr = ensureArr(targetKey);
+      if (!arr.some(x => String(x || '').trim().toLowerCase() === halaqahName.toLowerCase())) {
+        arr.push(halaqahName);
+      }
+      const combined = ensureArr('daftarHalaqah');
+      if (!combined.some(x => String(x || '').trim().toLowerCase() === halaqahName.toLowerCase())) {
+        combined.push(halaqahName);
+      }
+    };
+
+    const hIjazah = hasHeader ? headerRow.findIndex(h => h.includes('ijazah') || h.includes('syahadah')) : -1;
+
     let count = 0;
     // Skip header row
     for (let i = 1; i < rows.length; i++) {
       const cols = rows[i];
       if (!cols || cols.length < 2) continue;
       const nis = String(cols[idxNis] || '').trim();
-      const nama = String(cols[idxNama] || '').trim();
+      const nama = String(cols[idxNama] || '').replace(/\s+/g, ' ').trim();
       if (!nis || !nama) continue;
 
       const rawJkVal = String(cols[idxJK] || 'L').trim().toUpperCase();
       const jk = (rawJkVal === 'P' || rawJkVal.includes('PUTRI') || rawJkVal.includes('PEREMPUAN') || rawJkVal.includes('WANITA')) ? 'P' : 'L';
       const kelasSekolah = idxKelasSekolah !== -1 ? String(cols[idxKelasSekolah] || '').trim() : '';
-      const progCol = String(cols[idxProgram] || '').toLowerCase();
+      const progCol = String(cols[idxProgram] || '').toLowerCase().trim();
       let program = 'Binnadzor';
       if (progCol.includes('pasca')) {
         program = 'Pasca Tahfidz';
       } else if (progCol.includes('maqbul')) {
         program = 'Program Maqbul';
-      } else if (progCol.includes('tahfidz')) {
+      } else if (progCol.includes('tahfidz') || progCol.includes('bilghoib') || progCol.includes('bil-ghoib') || progCol.includes('bilghaib') || progCol.includes('bil-ghaib') || progCol.includes('ghoib') || progCol.includes('ghaib')) {
         program = 'Tahfidz';
       }
 
-      const halaqah = String(cols[idxHalaqah] || '').trim();
-      const asrama = String(cols[idxAsrama] || '').trim();
-      const namaWali = String(cols[idxNamaWali] || '').trim();
-      const noHpWali = String(cols[idxNoHpWali] || '').trim();
+      const halaqah = normHalaqahImport(cols[idxHalaqah]);
+      registerHalaqahIfNew(halaqah, program, jk);
+      const asrama = String(cols[idxAsrama] || '').replace(/\s+/g, ' ').trim();
+      const namaWali = String(cols[idxNamaWali] || '').replace(/\s+/g, ' ').trim();
+      const noHpWali = normPhoneImport(cols[idxNoHpWali]);
       const tglMasuk = String(cols[idxTglMasuk] || getTodayDateStr()).trim();
       const statusWisuda = String(cols[idxStatusWisuda] || (program === 'Tahfidz' || program === 'Pasca Tahfidz' ? 'Sudah Wisuda' : 'Belum')).trim();
       const tglWisuda = idxTglWisuda !== -1 && cols[idxTglWisuda] ? String(cols[idxTglWisuda]).trim() : null;
-      const noIjazah = cols[11] ? String(cols[11]).trim() : null;
-      const totalJuz = (idxTotalJuz !== -1 ? Number(cols[idxTotalJuz]) : 0) || (program === 'Pasca Tahfidz' ? 30 : (program === 'Tahfidz' ? 3 : 0));
+      const noIjazah = (hIjazah !== -1 && cols[hIjazah]) ? String(cols[hIjazah]).trim() : null;
+      const totalJuz = parseTotalJuzImport(idxTotalJuz !== -1 ? cols[idxTotalJuz] : '', program);
 
       let existing = AppState.santri.find(s => s.nis === nis);
       if (existing) {
@@ -9559,6 +9611,10 @@ function prosesImportExcel(event) {
         if (asrama) existing.asrama = asrama;
         if (namaWali) existing.namaWali = namaWali;
         if (noHpWali) existing.noHpWali = noHpWali;
+        if (program === 'Tahfidz' && totalJuz > 0) {
+          existing.tahfidzProgress = existing.tahfidzProgress || { totalJuzHafal: 0, juzMutqinList: [], juzZiyadahList: [], targetJuz: 30 };
+          existing.tahfidzProgress.totalJuzHafal = totalJuz;
+        }
       } else {
         AppState.santri.push({
           id: "STR-" + Date.now() + "-" + count,
@@ -9578,15 +9634,17 @@ function prosesImportExcel(event) {
             hafalanJuz30: (program === 'Tahfidz' || program === 'Pasca Tahfidz') ? 100 : 0,
             hafalanJuz29: (program === 'Tahfidz' || program === 'Pasca Tahfidz') ? 100 : 0,
             hafalanJuz28: (program === 'Tahfidz' || program === 'Pasca Tahfidz') ? 100 : 0,
-            statusWisuda: (program === 'Tahfidz' || program === 'Pasca Tahfidz') ? "Sudah Wisuda" : (program === 'Program Maqbul' ? 'Persiapan Wisuda Binnadzor' : 'Belum Wisuda Binnadzor'),
-            tanggalWisuda: tglWisuda || ((program === 'Tahfidz' || program === 'Pasca Tahfidz') ? "2023-12-20" : null),
+            statusWisuda: statusWisuda.toLowerCase().includes('sudah')
+              ? "Sudah Wisuda"
+              : (program === 'Program Maqbul' ? 'Persiapan Wisuda Binnadzor' : 'Belum Wisuda Binnadzor'),
+            tanggalWisuda: tglWisuda || null,
             noIjazah: noIjazah,
-            predikatWisuda: "Mumtaz (A)"
+            predikatWisuda: statusWisuda.toLowerCase().includes('sudah') ? "Mumtaz (A)" : null
           },
           tahfidzProgress: {
             totalJuzHafal: totalJuz,
-            juzMutqinList: (program === 'Tahfidz' || program === 'Pasca Tahfidz') ? [28, 29, 30] : [],
-            juzZiyadahList: (program === 'Tahfidz' || program === 'Pasca Tahfidz') ? [28, 29, 30] : [],
+            juzMutqinList: [],
+            juzZiyadahList: [],
             targetJuz: 30
           },
           pascaTahfidzProgress: program === 'Pasca Tahfidz' ? {
@@ -9604,6 +9662,7 @@ function prosesImportExcel(event) {
       count++;
     }
 
+    if (typeof initFormDropdowns === 'function') initFormDropdowns();
     saveToStorage();
     if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
       pushLocalToCloud(true);

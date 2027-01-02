@@ -1,10 +1,12 @@
 rules_version = '2';
 
 // =========================================================================
-// Firestore Security Rules - SiTahfidz Storage v2 (Asrama Tahfidz Sunan Bonang)
+// Firestore Security Rules v3 (Terkunci Penuh) — Asrama Tahfidz Sunan Bonang
 // =========================================================================
-// Koleksi terpecah per modul / bulan / item agar bebas batas 1 MB Firestore,
-// anti saling timpa antar divisi & asatidz, serta aman dengan Firebase Auth.
+// Seluruh data santri, setoran, presensi, ujian, pelanggaran, perizinan,
+// ubudiyah, dan kontak ustadz 100% TERKUNCI (403 dari publik).
+// Portal Wali mengakses data 1 santri miliknya secara aman lewat
+// Cloudflare Worker Proxy (/api/wali-login) memakai akun read-only khusus.
 // =========================================================================
 
 service cloud.firestore {
@@ -14,15 +16,27 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.email != null;
     }
 
-    // Akun Asatidz (baik PIN bersama maupun akun pribadi @ustadz.sunanbonang.pondok.id)
-    function isUstadzEmail() {
-      return request.auth.token.email == 'asatidz@sunanbonang.pondok.id'
-          || request.auth.token.email.matches('.*@ustadz\\.sunanbonang\\.pondok\\.id$');
+    // Akun Read-Only khusus Cloudflare Worker Proxy Portal Wali (tidak boleh menulis apa pun)
+    function isPortalProxy() {
+      return isSignedIn() && request.auth.token.email == 'portal-proxy@sunanbonang.pondok.id';
     }
 
-    // Pengurus & Admin (bukan akun Asatidz)
+    // Akun Asatidz (baik PIN bersama maupun akun pribadi @ustadz.sunanbonang.pondok.id)
+    function isUstadzEmail() {
+      return isSignedIn() && (
+        request.auth.token.email == 'asatidz@sunanbonang.pondok.id'
+        || request.auth.token.email.matches('.*@ustadz\\.sunanbonang\\.pondok\\.id$')
+      );
+    }
+
+    // Pengurus & Admin (bukan akun Asatidz dan bukan akun Proxy)
     function isPengurus() {
-      return isSignedIn() && !isUstadzEmail();
+      return isSignedIn() && !isUstadzEmail() && !isPortalProxy();
+    }
+
+    // Pengurus atau Asatidz aktif (boleh mencatat presensi & setoran; Proxy tetap DILARANG tulis)
+    function isPengurusOrUstadz() {
+      return isPengurus() || isUstadzEmail();
     }
 
     // 1. Metadata skema v2
@@ -31,36 +45,63 @@ service cloud.firestore {
       allow write: if isPengurus() && request.resource.data.version == 2;
     }
 
-    // 2. Arsip lama v1 (read-only khusus Pengurus sebagai cadangan migrasi; terkunci dari publik & penulisan baru)
+    // 2. Arsip lama v1 (read-only khusus Pengurus; terkunci total dari publik & penulisan baru)
     match /sitahfidz_data/{docId} {
       allow read: if isPengurus();
       allow write: if false;
     }
 
-    // 3. Koleksi v2 Tahfidz & Presensi (boleh ditulis Pengurus maupun PIN Asatidz)
+    // 3. Data Santri, Setoran, & Presensi — TERKUNCI dari publik (wajib login / via Worker Proxy)
     match /sitahfidz_v2_santri/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isPengurusOrUstadz();
     }
     match /sitahfidz_v2_setoran/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isPengurusOrUstadz();
     }
     match /sitahfidz_v2_absensi/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isPengurusOrUstadz();
     }
     match /sitahfidz_v2_absensi_ustadz/{docId} {
-      allow read: if true;
-      allow write: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if isPengurusOrUstadz();
     }
 
-    // 4. Koleksi v2 Website, Pengaturan, Artikel, Galeri, Media, Ujian, Keamanan, Ubudiyah
-    //    (dibaca publik/portal wali; HANYA Pengurus & Admin yang boleh mengubah)
-    match /sitahfidz_v2_config/{docId} {
-      allow read: if true;
+    // 4. Data Ujian, Keamanan & Ubudiyah — TERKUNCI dari publik (wajib login / via Worker Proxy)
+    match /sitahfidz_v2_ujian/{docId} {
+      allow read: if isSignedIn();
       allow write: if isPengurus();
     }
+    match /sitahfidz_v2_pelanggaran/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPengurus();
+    }
+    match /sitahfidz_v2_perizinan/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPengurus();
+    }
+    match /sitahfidz_v2_ubudiyah_jamaah/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPengurus();
+    }
+    match /sitahfidz_v2_ubudiyah_ekskul/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isPengurus();
+    }
+
+    // 5. Konfigurasi: settings & website dibaca beranda publik; kontak ustadz TERKUNCI untuk login/proxy
+    match /sitahfidz_v2_config/ustadz {
+      allow read: if isSignedIn();
+      allow write: if isPengurus();
+    }
+    match /sitahfidz_v2_config/{docId} {
+      allow read: if docId != 'ustadz';
+      allow write: if isPengurus();
+    }
+
+    // 6. Konten Website Publik (Artikel, Galeri, Media Brosur/Fasilitas) — HANYA Pengurus boleh ubah
     match /sitahfidz_v2_media/{docId} {
       allow read: if true;
       allow write: if isPengurus();
@@ -73,33 +114,13 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isPengurus();
     }
-    match /sitahfidz_v2_ujian/{docId} {
-      allow read: if true;
-      allow write: if isPengurus();
-    }
-    match /sitahfidz_v2_pelanggaran/{docId} {
-      allow read: if true;
-      allow write: if isPengurus();
-    }
-    match /sitahfidz_v2_perizinan/{docId} {
-      allow read: if true;
-      allow write: if isPengurus();
-    }
-    match /sitahfidz_v2_ubudiyah_jamaah/{docId} {
-      allow read: if true;
-      allow write: if isPengurus();
-    }
-    match /sitahfidz_v2_ubudiyah_ekskul/{docId} {
-      allow read: if true;
-      allow write: if isPengurus();
-    }
 
-    // 5. Data privat (daftar akun pengurus & indeks PSB) — KHUSUS Pengurus & Admin
+    // 7. Data privat (daftar akun pengurus & indeks PSB) — KHUSUS Pengurus & Admin (Proxy pun dilarang)
     match /sitahfidz_private/{docId} {
       allow read, write: if isPengurus();
     }
 
-    // 6. Pendaftaran PSB online — pengunjung umum hanya boleh kirim pendaftaran baru (create)
+    // 8. Pendaftaran PSB online — pengunjung umum hanya boleh kirim pendaftaran baru (create)
     //    dengan validasi panjang field dasar anti-spam; hanya Pengurus/Admin yang boleh baca/ubah/hapus
     match /psb_submissions/{regNo} {
       allow create: if request.resource.data.noRegistrasi is string
@@ -112,7 +133,7 @@ service cloud.firestore {
       allow read, update, delete: if isPengurus();
     }
 
-    // 7. Tolak semua akses ke koleksi lain secara default
+    // 9. Tolak semua akses ke koleksi lain secara default
     match /{document=**} {
       allow read, write: if false;
     }

@@ -862,7 +862,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20270102-audit2"></script>
+  <script src="firebase-sync.js?v=20270102-proxyv3"></script>
   <script>
     let portalSettings, portalSantri, portalSetoran, portalAbsensi, portalPelanggaran, portalPerizinan, portalJamaah, portalEkskul, portalUstadz;
     let isWaliDemoMode = false;
@@ -1083,7 +1083,41 @@
       verifikasiAksesWali(inputWa, inputPass);
     }
 
-    async function verifikasiAksesWali(wa, passwordInput) {
+    let _pendingMultiWaliCreds = null;
+
+    function applyServerWaliBundle(bundle) {
+      if (!bundle || !bundle.santri) return;
+      portalSantri = [bundle.santri];
+      portalSetoran = Array.isArray(bundle.setoran) ? bundle.setoran : [];
+      portalAbsensi = Array.isArray(bundle.absensi) ? bundle.absensi : [];
+      portalPelanggaran = Array.isArray(bundle.pelanggaran) ? bundle.pelanggaran : [];
+      portalPerizinan = Array.isArray(bundle.perizinan) ? bundle.perizinan : [];
+      portalJamaah = Array.isArray(bundle.jamaah) ? bundle.jamaah : [];
+      portalEkskul = Array.isArray(bundle.ekskul) ? bundle.ekskul : [];
+      portalUstadz = Array.isArray(bundle.ustadz) ? bundle.ustadz : [];
+      if (bundle.settings && typeof bundle.settings === 'object') {
+        portalSettings = { ...(portalSettings || DEFAULT_SETTINGS), ...bundle.settings };
+        const nameEl = document.getElementById('portalPondokName');
+        if (nameEl && portalSettings.namaPondok) nameEl.textContent = portalSettings.namaPondok;
+        const footEl = document.getElementById('footerPondokName');
+        if (footEl && portalSettings.namaPondok) footEl.textContent = portalSettings.namaPondok;
+        if (portalSettings.logoPondok) {
+          const logoWrap = document.getElementById('portalLogoWrap');
+          if (logoWrap && !logoWrap.querySelector('img')) {
+            logoWrap.innerHTML = `<img src="${portalSettings.logoPondok}" alt="Logo" style="width:100%; height:100%; object-fit:contain; border-radius:10px; background:transparent;">`;
+          }
+        }
+      }
+      if (bundle.sessionToken && !isWaliDemoMode) {
+        sessionStorage.setItem('sitahfidz_wali_token', bundle.sessionToken);
+        sessionStorage.setItem('sitahfidz_wali_nis', bundle.santri.nis || '');
+      }
+      saveWaliLockoutState({ fails: 0, lockedUntil: 0 });
+      _pendingMultiWaliCreds = null;
+      showSantriData(bundle.santri);
+    }
+
+    async function verifikasiAksesWali(wa, passwordInput, chosenSantriId = '') {
       const rawPass = (passwordInput || '').trim();
       const cleanWa = normalizePhone(wa);
 
@@ -1094,11 +1128,6 @@
 
       if (notFoundAlert) notFoundAlert.style.display = 'none';
       if (multipleCard) multipleCard.style.display = 'none';
-
-      // Pastikan data terbaru dari Cloud/localStorage sudah terbaca
-      if (!isWaliDemoMode && (!Array.isArray(portalSantri) || portalSantri.length === 0)) {
-        initPortalSettings();
-      }
 
       // Proteksi anti-tebak: kunci 15 menit setelah 5x salah
       if (!isWaliDemoMode) {
@@ -1121,6 +1150,59 @@
         return;
       }
 
+      // 1. PRIORITAS UTAMA (AMAN SERVER-SIDE): Verifikasi via Cloudflare Worker Proxy (/api/wali-login)
+      if (!isWaliDemoMode && window.location.protocol.startsWith('http')) {
+        const submitBtn = document.querySelector('#loginWaliCard button[type="submit"]');
+        const prevBtnTxt = submitBtn ? submitBtn.textContent : '';
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Memverifikasi...'; }
+        try {
+          const resp = await fetch('/api/wali-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ wa: cleanWa, password: rawPass, santriId: chosenSantriId || undefined })
+          });
+          if (resp.status !== 503 && resp.status !== 404) {
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data && data.ok) {
+              if (data.multiple && Array.isArray(data.candidates)) {
+                saveWaliLockoutState({ fails: 0, lockedUntil: 0 });
+                _pendingMultiWaliCreds = { wa: cleanWa, password: rawPass };
+                renderMultipleMatches(data.candidates);
+                return;
+              }
+              if (data.santri) {
+                applyServerWaliBundle(data);
+                return;
+              }
+            }
+            // Gagal autentikasi di server (401 / 400)
+            if (resultCard) resultCard.style.display = 'none';
+            if (verifiedBar) verifiedBar.style.display = 'none';
+            if (multipleCard) multipleCard.style.display = 'none';
+            const cur = getWaliLockoutState();
+            const nextFails = (cur.fails || 0) + 1;
+            if (nextFails >= 5) {
+              saveWaliLockoutState({ fails: 0, lockedUntil: Date.now() + 15 * 60 * 1000 });
+              showWaliLoginError('Akses Dikunci 15 Menit', 'Terlalu banyak percobaan salah (5 kali). Demi privasi santri, akses dikunci sementara selama 15 menit.');
+              return;
+            }
+            saveWaliLockoutState({ fails: nextFails, lockedUntil: 0 });
+            const baseErr = data?.error || 'Kombinasi Nomor WhatsApp Wali dan Password tidak cocok.';
+            showWaliLoginError('Nomor WhatsApp atau Password Tidak Cocok', `${baseErr} (Sisa percobaan: ${5 - nextFails})`);
+            return;
+          }
+        } catch (netErr) {
+          // Fallback ke verifikasi lokal bila dijalankan offline/file:// atau Worker belum aktif
+        } finally {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = prevBtnTxt || 'Buka Laporan'; }
+        }
+      }
+
+      // 2. FALLBACK (saat Worker proxy belum diaktifkan atau mode demo/offline)
+      if (!isWaliDemoMode && (!Array.isArray(portalSantri) || portalSantri.length === 0)) {
+        initPortalSettings();
+      }
+
       if (!isWaliDemoMode && (!Array.isArray(portalSantri) || portalSantri.length === 0)) {
         showWaliLoginError(
           'Sedang Memuat Data Pondok',
@@ -1137,8 +1219,6 @@
 
       const matches = [];
       for (const s of candidates) {
-        // Opsi 2: Jika Admin Utama sudah mengatur password khusus (terenkripsi SHA-256 atau legacy), WAJIB cocok;
-        // jika tidak ada password khusus, otomatis memakai NIS Ananda.
         const storedHash = String(s.passwordWaliHash || '').trim();
         const customPassLegacy = String(s.passwordWali || '').trim();
         if (storedHash) {
@@ -1234,7 +1314,11 @@
     }
 
     function pilihAnandaDariList(nis) {
-      const santri = portalSantri.find(s => s.nis === nis);
+      if (_pendingMultiWaliCreds && _pendingMultiWaliCreds.wa && _pendingMultiWaliCreds.password) {
+        verifikasiAksesWali(_pendingMultiWaliCreds.wa, _pendingMultiWaliCreds.password, nis);
+        return;
+      }
+      const santri = portalSantri.find(s => s.nis === nis || s.id === nis);
       if (!santri) return;
       const multipleCard = document.getElementById('multipleMatchesCard');
       if (multipleCard) multipleCard.style.display = 'none';
@@ -1268,7 +1352,9 @@
     }
 
     function logoutWali() {
+      _pendingMultiWaliCreds = null;
       sessionStorage.removeItem('sitahfidz_wali_nis');
+      sessionStorage.removeItem('sitahfidz_wali_token');
       const resultCard = document.getElementById('resultCard');
       if (resultCard) resultCard.style.display = 'none';
       const verifiedBar = document.getElementById('verifiedBar');
@@ -1330,7 +1416,26 @@
         }
       } catch (err) {}
 
-      // Check session
+      // Check session (prioritas token server-side /api/wali-session)
+      const savedToken = sessionStorage.getItem('sitahfidz_wali_token');
+      if (savedToken && window.location.protocol.startsWith('http')) {
+        fetch('/api/wali-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionToken: savedToken })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (data && data.ok && data.santri) {
+              applyServerWaliBundle(data);
+            } else {
+              sessionStorage.removeItem('sitahfidz_wali_token');
+            }
+          })
+          .catch(() => {});
+        return;
+      }
+
       const savedNis = sessionStorage.getItem('sitahfidz_wali_nis');
       if (savedNis) {
         const santri = portalSantri.find(s => s.nis === savedNis);

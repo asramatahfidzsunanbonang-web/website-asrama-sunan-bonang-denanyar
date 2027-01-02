@@ -4510,9 +4510,28 @@ function getRealAlumniCount() {
   return 0;
 }
 
+let _serverPublicStatsCache = null;
+
+async function fetchServerPublicStats() {
+  if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) return;
+  try {
+    const res = await fetch('/api/public-stats');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.ok && (data.santriCount > 0 || data.ustadzCount > 0)) {
+      _serverPublicStatsCache = data;
+      updateHeroStats();
+    }
+  } catch (e) {}
+}
+
 function updateHeroStats() {
-  const santriCount = getRealSantriCount();
-  const ustadzCount = getRealUstadzCount();
+  const santriCount = (_serverPublicStatsCache && _serverPublicStatsCache.santriCount > 0)
+    ? _serverPublicStatsCache.santriCount
+    : getRealSantriCount();
+  const ustadzCount = (_serverPublicStatsCache && _serverPublicStatsCache.ustadzCount > 0)
+    ? _serverPublicStatsCache.ustadzCount
+    : getRealUstadzCount();
   const alumniCount = getRealAlumniCount();
 
   const elSantri = document.getElementById('heroStatSantri');
@@ -4550,6 +4569,7 @@ window.updateHeroStats = updateHeroStats;
 // ================= ANIMATED STAT COUNTERS =================
 function initStatCounters() {
   updateHeroStats();
+  fetchServerPublicStats();
 
   const countUp = (el, target, suffix = '') => {
     const duration = 1200;

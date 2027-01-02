@@ -5,6 +5,7 @@
 firestore.rules
 wrangler.jsonc
 wrangler.toml
+worker.js
 netlify.toml
 Kode-Google-Spreadsheet-Drive.gs
 Kode-Google-Spreadsheet-Drive-Putri.gs

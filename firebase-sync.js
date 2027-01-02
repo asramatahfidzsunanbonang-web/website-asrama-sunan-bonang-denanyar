@@ -355,9 +355,13 @@ function isUstadzFirebaseEmail(email) {
   return e === USTADZ_SHARED_AUTH_EMAIL_SYNC || e.endsWith(USTADZ_PERSONAL_EMAIL_DOMAIN);
 }
 
+function isPortalProxyFirebaseEmail(email) {
+  return String(email || '').trim().toLowerCase() === 'portal-proxy@sunanbonang.pondok.id';
+}
+
 function isPengurusFirebaseUser() {
   const u = getFirebaseAuthUser();
-  return Boolean(u && u.email && !isUstadzFirebaseEmail(u.email));
+  return Boolean(u && u.email && !isUstadzFirebaseEmail(u.email) && !isPortalProxyFirebaseEmail(u.email));
 }
 
 function isFirebaseAuthReady() {
@@ -997,107 +1001,129 @@ function startV2Listeners() {
     v2Unsubs.push(unsub);
   };
 
-  // 1. Config (settings, website, ustadz) — dibutuhkan semua halaman
+  // 1. Config per-dokumen (settings & website publik; ustadz hanya saat login agar aman saat rules terkunci)
+  const isSignedInNow = Boolean(getFirebaseAuthUser());
+
   v2Unsubs.push(
-    cloudDb.collection(V2_COLS.CONFIG).onSnapshot((snap) => {
-      if (isSyncingToCloud) return;
-      let changed = false;
-      snap.forEach(doc => {
-        const d = doc.data();
-        if (!d) return;
-        if (doc.id === 'settings' && d.settings && typeof d.settings === 'object') {
-          const localSet = safeLocalParse('sitahfidz_settings', {});
-          const merged = { ...localSet, ...d.settings };
-          ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
-            if (!merged[k] && localSet[k]) merged[k] = localSet[k];
-          });
-          if (Array.isArray(localSet.pengurusAccounts) && localSet.pengurusAccounts.length > 0) {
-            merged.pengurusAccounts = sanitizePengurusAccounts(localSet.pengurusAccounts);
-          }
-          if (localSet.rolePermissions && !merged.rolePermissions) {
-            merged.rolePermissions = localSet.rolePermissions;
-          }
-          if (JSON.stringify(localSet) !== JSON.stringify(merged)) {
-            safeLocalWrite('sitahfidz_settings', merged);
-            changed = true;
-          }
-        } else if (doc.id === 'website') {
-          if (d.websiteContent && typeof d.websiteContent === 'object') {
-            const localWc = safeLocalParse('sitahfidz_website_content', {});
-            const mergedWc = { ...d.websiteContent };
-            PROFIL_MEDIA_KEYS.forEach(k => { if (!mergedWc[k] && localWc[k]) mergedWc[k] = localWc[k]; });
-            if (JSON.stringify(localWc) !== JSON.stringify(mergedWc)) {
-              safeLocalWrite('sitahfidz_website_content', mergedWc);
-              changed = true;
-            }
-          }
-          if (Array.isArray(d.webFacilities)) {
-            const localFac = safeLocalParse('sitahfidz_web_facilities', []);
-            const mergedFac = d.webFacilities.map((f, idx) => {
-              const lf = localFac.find((x, i) => (x && f.id && x.id === f.id) || (x && f.title && x.title === f.title) || i === idx);
-              return { ...f, image: f.image || (lf && lf.image) || '' };
-            });
-            if (JSON.stringify(localFac) !== JSON.stringify(mergedFac)) {
-              safeLocalWrite('sitahfidz_web_facilities', mergedFac);
-              changed = true;
-            }
-          }
-          if (Array.isArray(d.sekolahFormal)) {
-            const localSch = safeLocalParse('sitahfidz_sekolah_formal', []);
-            const mergedSch = d.sekolahFormal.map((s, idx) => {
-              const ls = localSch.find((x, i) => (x && s.id && x.id === s.id) || (x && s.name && x.name === s.name) || i === idx);
-              return { ...s, image: '', brosurImage: s.brosurImage || (ls && ls.brosurImage) || '', brosurImage2: s.brosurImage2 || (ls && ls.brosurImage2) || '' };
-            });
-            if (JSON.stringify(localSch) !== JSON.stringify(mergedSch)) {
-              safeLocalWrite('sitahfidz_sekolah_formal', mergedSch);
-              changed = true;
-            }
-          }
-          if (Array.isArray(d.ekstrakurikuler)) {
-            if (localStorage.getItem('sitahfidz_ekstrakurikuler') !== JSON.stringify(d.ekstrakurikuler)) {
-              safeLocalWrite('sitahfidz_ekstrakurikuler', d.ekstrakurikuler);
-              changed = true;
-            }
-          }
-          if (Array.isArray(d.biaya)) {
-            if (localStorage.getItem('sitahfidz_web_biaya') !== JSON.stringify(d.biaya)) {
-              safeLocalWrite('sitahfidz_web_biaya', d.biaya);
-              changed = true;
-            }
-          }
-          if (Array.isArray(d.rekening)) {
-            if (localStorage.getItem('sitahfidz_web_rekening') !== JSON.stringify(d.rekening)) {
-              safeLocalWrite('sitahfidz_web_rekening', d.rekening);
-              changed = true;
-            }
-          }
-        } else if (doc.id === 'ustadz') {
-          if (Array.isArray(d.ustadz)) {
-            if (localStorage.getItem('sitahfidz_ustadz') !== JSON.stringify(d.ustadz)) {
-              safeLocalWrite('sitahfidz_ustadz', d.ustadz);
-              changed = true;
-            }
-          }
-          if (Array.isArray(d.deletedSantriIds)) {
-            const merged = Array.from(new Set([...getDeletedSantriIds(), ...d.deletedSantriIds]));
-            safeLocalWrite('sitahfidz_deleted_santri_ids', merged);
-          }
-          if (Array.isArray(d.deletedArticleIds)) {
-            const merged = Array.from(new Set([...getDeletedArticleIds(), ...d.deletedArticleIds]));
-            safeLocalWrite('sitahfidz_deleted_article_ids', merged);
-          }
-          if (Array.isArray(d.deletedGalleryIds)) {
-            const merged = Array.from(new Set([...getDeletedGalleryIds(), ...d.deletedGalleryIds]));
-            safeLocalWrite('sitahfidz_deleted_gallery_ids', merged);
-          }
-        }
+    cloudDb.collection(V2_COLS.CONFIG).doc('settings').onSnapshot((doc) => {
+      if (isSyncingToCloud || !doc.exists) return;
+      const d = doc.data();
+      if (!d || !d.settings || typeof d.settings !== 'object') return;
+      const localSet = safeLocalParse('sitahfidz_settings', {});
+      const merged = { ...localSet, ...d.settings };
+      ['logoPondok', 'heroBannerPhoto', 'fotoPengasuh'].forEach(k => {
+        if (!merged[k] && localSet[k]) merged[k] = localSet[k];
       });
-      if (changed) schedulePageUIRefresh();
+      if (Array.isArray(localSet.pengurusAccounts) && localSet.pengurusAccounts.length > 0) {
+        merged.pengurusAccounts = sanitizePengurusAccounts(localSet.pengurusAccounts);
+      }
+      if (localSet.rolePermissions && !merged.rolePermissions) {
+        merged.rolePermissions = localSet.rolePermissions;
+      }
+      if (JSON.stringify(localSet) !== JSON.stringify(merged)) {
+        safeLocalWrite('sitahfidz_settings', merged);
+        schedulePageUIRefresh();
+      }
       updateSyncStatusBadge('online', 'Tersinkron Cloud v2');
     }, (err) => {
-      console.warn('[CloudSync v2] Config listener notice:', err?.code || err);
+      if (err?.code !== 'permission-denied') console.warn('[CloudSync v2] Settings listener notice:', err?.code || err);
     })
   );
+
+  if (pageMode === 'admin' || pageMode === 'public') {
+    v2Unsubs.push(
+      cloudDb.collection(V2_COLS.CONFIG).doc('website').onSnapshot((doc) => {
+        if (isSyncingToCloud || !doc.exists) return;
+        const d = doc.data();
+        if (!d) return;
+        let changed = false;
+        if (d.websiteContent && typeof d.websiteContent === 'object') {
+          const localWc = safeLocalParse('sitahfidz_website_content', {});
+          const mergedWc = { ...d.websiteContent };
+          PROFIL_MEDIA_KEYS.forEach(k => { if (!mergedWc[k] && localWc[k]) mergedWc[k] = localWc[k]; });
+          if (JSON.stringify(localWc) !== JSON.stringify(mergedWc)) {
+            safeLocalWrite('sitahfidz_website_content', mergedWc);
+            changed = true;
+          }
+        }
+        if (Array.isArray(d.webFacilities)) {
+          const localFac = safeLocalParse('sitahfidz_web_facilities', []);
+          const mergedFac = d.webFacilities.map((f, idx) => {
+            const lf = localFac.find((x, i) => (x && f.id && x.id === f.id) || (x && f.title && x.title === f.title) || i === idx);
+            return { ...f, image: f.image || (lf && lf.image) || '' };
+          });
+          if (JSON.stringify(localFac) !== JSON.stringify(mergedFac)) {
+            safeLocalWrite('sitahfidz_web_facilities', mergedFac);
+            changed = true;
+          }
+        }
+        if (Array.isArray(d.sekolahFormal)) {
+          const localSch = safeLocalParse('sitahfidz_sekolah_formal', []);
+          const mergedSch = d.sekolahFormal.map((s, idx) => {
+            const ls = localSch.find((x, i) => (x && s.id && x.id === s.id) || (x && s.name && x.name === s.name) || i === idx);
+            return { ...s, image: '', brosurImage: s.brosurImage || (ls && ls.brosurImage) || '', brosurImage2: s.brosurImage2 || (ls && ls.brosurImage2) || '' };
+          });
+          if (JSON.stringify(localSch) !== JSON.stringify(mergedSch)) {
+            safeLocalWrite('sitahfidz_sekolah_formal', mergedSch);
+            changed = true;
+          }
+        }
+        if (Array.isArray(d.ekstrakurikuler)) {
+          if (localStorage.getItem('sitahfidz_ekstrakurikuler') !== JSON.stringify(d.ekstrakurikuler)) {
+            safeLocalWrite('sitahfidz_ekstrakurikuler', d.ekstrakurikuler);
+            changed = true;
+          }
+        }
+        if (Array.isArray(d.biaya)) {
+          if (localStorage.getItem('sitahfidz_web_biaya') !== JSON.stringify(d.biaya)) {
+            safeLocalWrite('sitahfidz_web_biaya', d.biaya);
+            changed = true;
+          }
+        }
+        if (Array.isArray(d.rekening)) {
+          if (localStorage.getItem('sitahfidz_web_rekening') !== JSON.stringify(d.rekening)) {
+            safeLocalWrite('sitahfidz_web_rekening', d.rekening);
+            changed = true;
+          }
+        }
+        if (changed) schedulePageUIRefresh();
+      }, (err) => {
+        if (err?.code !== 'permission-denied') console.warn('[CloudSync v2] Website config listener notice:', err?.code || err);
+      })
+    );
+  }
+
+  if (isSignedInNow || pageMode === 'wali') {
+    v2Unsubs.push(
+      cloudDb.collection(V2_COLS.CONFIG).doc('ustadz').onSnapshot((doc) => {
+        if (isSyncingToCloud || !doc.exists) return;
+        const d = doc.data();
+        if (!d) return;
+        let changed = false;
+        if (Array.isArray(d.ustadz)) {
+          if (localStorage.getItem('sitahfidz_ustadz') !== JSON.stringify(d.ustadz)) {
+            safeLocalWrite('sitahfidz_ustadz', d.ustadz);
+            changed = true;
+          }
+        }
+        if (Array.isArray(d.deletedSantriIds)) {
+          const merged = Array.from(new Set([...getDeletedSantriIds(), ...d.deletedSantriIds]));
+          safeLocalWrite('sitahfidz_deleted_santri_ids', merged);
+        }
+        if (Array.isArray(d.deletedArticleIds)) {
+          const merged = Array.from(new Set([...getDeletedArticleIds(), ...d.deletedArticleIds]));
+          safeLocalWrite('sitahfidz_deleted_article_ids', merged);
+        }
+        if (Array.isArray(d.deletedGalleryIds)) {
+          const merged = Array.from(new Set([...getDeletedGalleryIds(), ...d.deletedGalleryIds]));
+          safeLocalWrite('sitahfidz_deleted_gallery_ids', merged);
+        }
+        if (changed) schedulePageUIRefresh();
+      }, (err) => {
+        if (err?.code !== 'permission-denied') console.warn('[CloudSync v2] Ustadz config listener notice:', err?.code || err);
+      })
+    );
+  }
 
   // 2. Media v2 (brand, profil, fac_*, brosur_*)
   if (pageMode === 'admin' || pageMode === 'public') {
@@ -1193,25 +1219,27 @@ function startV2Listeners() {
     );
   }
 
-  // 4. Data Santri (dipecah per 80 santri/dokumen) — dibutuhkan semua halaman (termasuk statistik hero)
-  watchShardedArray(V2_COLS.SANTRI, 'sitahfidz_santri', 'santri', (list) => {
-    const deleted = getDeletedSantriIds();
-    return list.filter(s => s && s.id && !deleted.includes(s.id));
-  });
+  // 4. Data Santri & Operasional (terkunci untuk user login; halaman publik ambil agregat dari /api/public-stats)
+  if (isSignedInNow || pageMode === 'wali') {
+    watchShardedArray(V2_COLS.SANTRI, 'sitahfidz_santri', 'santri', (list) => {
+      const deleted = getDeletedSantriIds();
+      return list.filter(s => s && s.id && !deleted.includes(s.id));
+    });
+  }
 
   // 5. Data Operasional Tahfidz & Presensi — TIDAK perlu diunduh halaman publik index.html!
-  if (pageMode === 'admin' || pageMode === 'ustadz' || pageMode === 'wali') {
+  if ((isSignedInNow && (pageMode === 'admin' || pageMode === 'ustadz')) || pageMode === 'wali') {
     watchShardedArray(V2_COLS.SETORAN, 'sitahfidz_setoran', 'setoran');
     watchShardedArray(V2_COLS.ABSENSI, 'sitahfidz_absensi', 'absensi');
   }
 
-  if (pageMode === 'admin' || pageMode === 'ustadz') {
+  if (isSignedInNow && (pageMode === 'admin' || pageMode === 'ustadz')) {
     watchShardedArray(V2_COLS.ABSENSI_USTADZ, 'sitahfidz_absensi_ustadz', 'absensiUstadz', (list) => {
       return list.filter(r => r && r.id && !isDummyAbsUstadzRecord(r));
     });
   }
 
-  if (pageMode === 'admin' || pageMode === 'wali') {
+  if ((isSignedInNow && pageMode === 'admin') || pageMode === 'wali') {
     watchShardedArray(V2_COLS.UJIAN, 'sitahfidz_ujian_semester', 'ujian');
     watchShardedArray(V2_COLS.PELANGGARAN, 'sitahfidz_pelanggaran', 'pelanggaran');
     watchShardedArray(V2_COLS.PERIZINAN, 'sitahfidz_perizinan', 'perizinan');
@@ -2261,9 +2289,15 @@ function initFirebaseSync() {
 
     if (cloudAuth) {
       cloudAuth.onAuthStateChanged((user) => {
+        const prevEmail = currentFirebaseUser ? currentFirebaseUser.email : '';
+        const nextEmail = user ? user.email : '';
         currentFirebaseUser = user || null;
         firebaseAuthReady = true;
         if (user) {
+          // Segera aktifkan listener koleksi terproteksi (santri, setoran, absensi, keamanan, ubudiyah, ustadz) saat baru login
+          if (activeSchemaVersion === 2 && prevEmail !== nextEmail) {
+            startV2Listeners();
+          }
           if (isPengurusFirebaseUser()) {
             startPrivateCloudListeners();
             if (activeSchemaVersion !== 2) {

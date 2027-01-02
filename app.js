@@ -1502,7 +1502,7 @@ function renderAbsensiUstadzChips() {
         class="ustadz-chip ${!current ? 'active' : ''}" 
         onclick="pilihAbsensiUstadz('')"
         title="Tampilkan semua santri pondok">
-        👥 <strong>Semua Santri</strong> <span class="chip-count">${totalSantri}</span>
+        <strong>Semua Santri</strong> <span class="chip-count">${totalSantri}</span>
       </button>
     `;
     chipsHtml += renderChipButtons(list, 'Halaqah');
@@ -1582,7 +1582,7 @@ function renderPresensiTable() {
     tbody.innerHTML = `<tr><td colspan="8" class="empty-state" style="padding:28px 16px;">
       <div style="font-size:24px; margin-bottom:8px;">🔍</div>
       <div style="font-weight:600; color:#334155;">Tidak ada santri yang sesuai dengan filter atau Ustadz terpilih.</div>
-      <div style="font-size:12px; color:#64748b; margin-top:4px;">Klik chip "👥 Semua Santri" di atas untuk melihat seluruh santri pondok.</div>
+      <div style="font-size:12px; color:#64748b; margin-top:4px;">Klik chip "Semua Santri" di atas untuk melihat seluruh santri pondok.</div>
     </td></tr>`;
     updateAbsensiStats(0, 0, 0, 0, 0);
     updateSelectedAbsensiUI();
@@ -2110,6 +2110,40 @@ function toggleMobileUstadzCard(ustadzId) {
 }
 window.toggleMobileUstadzCard = toggleMobileUstadzCard;
 
+function setAbsensiUstadzGenderQuick(val) {
+  const cleanVal = (val === 'L' || val === 'P') ? val : '';
+  const selHarian = document.getElementById('absensiUstadzFilterGender');
+  const selRekap = document.getElementById('rekapUstadzFilterGender');
+  if (selHarian) selHarian.value = cleanVal;
+  if (selRekap) selRekap.value = cleanVal;
+  renderAbsensiUstadzTable();
+  if (typeof renderRiwayatAbsenUstadz === 'function') renderRiwayatAbsenUstadz();
+  if (typeof renderRekapBulananUstadz === 'function') renderRekapBulananUstadz();
+}
+window.setAbsensiUstadzGenderQuick = setAbsensiUstadzGenderQuick;
+
+function syncAbsensiUstadzGenderPills(activeGender, totalAll, totalL, totalP) {
+  const elAll = document.getElementById('countAbsUstGenderAll');
+  const elL = document.getElementById('countAbsUstGenderPutra');
+  const elP = document.getElementById('countAbsUstGenderPutri');
+  if (elAll) elAll.textContent = String(totalAll);
+  if (elL) elL.textContent = String(totalL);
+  if (elP) elP.textContent = String(totalP);
+
+  const btnAll = document.getElementById('btnAbsUstGenderAll');
+  const btnL = document.getElementById('btnAbsUstGenderPutra');
+  const btnP = document.getElementById('btnAbsUstGenderPutri');
+  const styleBtn = (btn, active, activeBg) => {
+    if (!btn) return;
+    btn.style.background = active ? activeBg : '#ffffff';
+    btn.style.color = active ? '#ffffff' : '#3a403c';
+    btn.style.borderColor = active ? activeBg : '#d6ccb8';
+  };
+  styleBtn(btnAll, activeGender === '', '#0f4c3a');
+  styleBtn(btnL, activeGender === 'L', '#0f4c3a');
+  styleBtn(btnP, activeGender === 'P', '#87601f');
+}
+
 function renderAbsensiUstadzTable() {
   const tanggalInput = document.getElementById('absensiUstadzTanggal');
   const sesiSelect = document.getElementById('absensiUstadzSesi');
@@ -2139,6 +2173,9 @@ function renderAbsensiUstadzTable() {
   if (mobileList) mobileList.innerHTML = '';
 
   const ustadzList = AppState.ustadz && AppState.ustadz.length > 0 ? AppState.ustadz : (typeof SAMPLE_USTADZ !== 'undefined' ? SAMPLE_USTADZ : []);
+  const countAllL = ustadzList.filter(u => getUstadzGender(u) === 'L').length;
+  const countAllP = ustadzList.filter(u => getUstadzGender(u) === 'P').length;
+  syncAbsensiUstadzGenderPills(genderFilter, ustadzList.length, countAllL, countAllP);
 
   let filtered = ustadzList.filter(u => {
     if (genderFilter && getUstadzGender(u) !== genderFilter) return false;
@@ -2188,7 +2225,9 @@ function renderAbsensiUstadzTable() {
     else countBelum++;
 
     const jk = getUstadzGender(ustadz);
-    const icon = '';
+    const wilayahBadge = jk === 'P'
+      ? `<span class="badge-putri">Halaqah Putri</span>`
+      : `<span class="badge-putra">Halaqah Putra</span>`;
 
     const tr = document.createElement('tr');
     tr.id = `rowAbsenUst_${ustadz.id}`;
@@ -2196,7 +2235,7 @@ function renderAbsensiUstadzTable() {
     tr.innerHTML = `
       <td>${idx + 1}</td>
       <td>
-        <strong>${icon} ${escapeHtml(ustadz.nama)}</strong> ${getGenderBadgeHtml(jk)}
+        <strong>${escapeHtml(ustadz.nama)}</strong> ${wilayahBadge}
         <div style="font-size:11.5px; color:var(--dark-500);">${escapeHtml(ustadz.peran || 'Musyrif')} • WA: ${escapeHtml(ustadz.noHp || '-')}</div>
       </td>
       <td>
@@ -2249,8 +2288,9 @@ function renderAbsensiUstadzTable() {
       card.innerHTML = `
         <button type="button" class="m-ustadz-head" onclick="toggleMobileUstadzCard('${ustadz.id}')">
           <div style="min-width:0; flex:1;">
-            <div style="font-size:13.5px; font-weight:800; color:#0f172a; word-break:break-word;">
-              ${idx + 1}. ${icon} ${escapeHtml(ustadz.nama)}
+            <div style="font-size:13.5px; font-weight:800; color:#0f172a; word-break:break-word; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span>${idx + 1}. ${escapeHtml(ustadz.nama)}</span>
+              ${wilayahBadge}
             </div>
             <div style="font-size:11px; color:#64748b; margin-top:2px;">
               ${escapeHtml(ustadz.halaqah || ustadz.tugasHalaqah || ustadz.peran || 'Asatidz')}
@@ -2969,7 +3009,7 @@ function renderRekapBulananUstadz() {
   let totalIzinSakitBadalAll = 0;
 
   filteredUstadz.forEach((u, idx) => {
-    const records = recordsMonth.filter(r => r.ustadzId === u.id || (r.ustadzNama && r.ustadzNama.toLowerCase() === u.nama.toLowerCase()));
+    const records = recordsMonth.filter(r => r.ustadzId ? r.ustadzId === u.id : (r.ustadzNama && r.ustadzNama.toLowerCase() === u.nama.toLowerCase()));
     const hadir = records.filter(r => r.status === 'Hadir').length;
     const izin = records.filter(r => r.status === 'Izin').length;
     const sakit = records.filter(r => r.status === 'Sakit').length;
@@ -4733,7 +4773,7 @@ function openModalSantri(santriId = null) {
     }
 
   } else {
-    document.getElementById('modalSantriTitle').textContent = '👥 Tambah Data Santri Baru';
+    document.getElementById('modalSantriTitle').textContent = 'Tambah Data Santri Baru';
     document.getElementById('formSantriTanggalMasuk').value = new Date().toISOString().split('T')[0];
     document.getElementById('formSantriProgram').value = 'Binnadzor';
     onProgramSantriFormChange();
@@ -7094,7 +7134,7 @@ function onSantriUjianSelected() {
   if (infoEl) {
     if (santri) {
       infoEl.style.display = 'block';
-      infoEl.innerHTML = `👤 <strong>${escapeHtml(santri.nama)}</strong> (NIS: <code>${escapeHtml(santri.nis)}</code>) • Halaqah/Kelas: <span class="badge" style="background:#0284c7; color:#fff; font-size:10.5px;">${escapeHtml(santri.halaqah || '-')}</span> • Status: <strong>${escapeHtml(santri.program || '-')}</strong>`;
+      infoEl.innerHTML = `<strong>${escapeHtml(santri.nama)}</strong> (NIS: <code>${escapeHtml(santri.nis)}</code>) • Halaqah/Kelas: <span class="badge" style="background:#0284c7; color:#fff; font-size:10.5px;">${escapeHtml(santri.halaqah || '-')}</span> • Status: <strong>${escapeHtml(santri.program || '-')}</strong>`;
     } else {
       infoEl.style.display = 'none';
       infoEl.innerHTML = '';
@@ -11047,7 +11087,7 @@ function openModalAkunPengurus(accId = null) {
     if (divInput) divInput.value = acc.divisi || '';
     document.getElementById('formPengurusStatus').value = acc.status;
   } else {
-    if (title) title.textContent = '👤 Tambah Akun Pengurus Baru';
+    if (title) title.textContent = 'Tambah Akun Pengurus Baru';
     document.getElementById('formPengurusId').value = '';
     document.getElementById('formPengurusNama').value = '';
     if (emailEl) {
@@ -11264,7 +11304,7 @@ function resetDefaultPengurusAccounts() {
 // ================= MODAL ATUR HAK AKSES PER DIVISI =================
 const ALL_SYSTEM_MODULES = [
   { id: 'dashboard', label: '📊 Dashboard Ringkasan', desc: 'Statistik umum & grafik progres santri' },
-  { id: 'santri', label: '👥 Master Data Santri', desc: 'Daftar, edit, tambah, & cetak data santri' },
+  { id: 'santri', label: 'Master Data Santri', desc: 'Daftar, edit, tambah, & cetak data santri' },
   { id: 'absensi', label: '📅 Presensi Halaqah Santri', desc: 'Kehadiran harian sesi shubuh & maghrib' },
   { id: 'setoran', label: '📖 Setoran Hafalan Harian', desc: 'Input & mutabaah ayat, surat, juz santri' },
   { id: 'absensi-ustadz', label: 'Presensi Asatidz', desc: 'Absensi musyrif & asatidz pembimbing' },
@@ -14816,7 +14856,7 @@ const DEFAULT_WEB_CONTENT = {
   modalDescProfil: "Pondok Pesantren Tahfidz Al-Qur'an Al-Barokah didirikan dengan niat ikhlas meneruskan amanah para Masyaikh dalam menjaga kemurnian bacaan Al-Qur'anul Karim. Kami meyakini bahwa menghafal Al-Qur'an tidak sekadar menghafal teks lafadz, melainkan mengambil bacaan secara talaqqi musyafahah (berhadap-hadapan langsung dari lisan guru ke murid) dengan sanad yang muttashil bersambung hingga baginda Rasulullah SAW.",
   modalPoin1Title: "🌿 Lingkungan Asri & Terjaga",
   modalPoin1Desc: "Kampus pesantren dikelilingi pepohonan sejuk, jauh dari kebisingan kota, serta terpisah mandiri antara komplek putra dan putri demi menjaga kekhusyukan muraja'ah santri.",
-  modalPoin2Title: "👥 Halaqah Kecil (Rasio 1:8)",
+  modalPoin2Title: "Halaqah Kecil (Rasio 1:8)",
   modalPoin2Desc: "Tiap satu Ustadz pembimbing membina maksimal 8 santri, menjamin setiap huruf yang disetorkan disimak dengan ketelitian penuh.",
   sambutanPengasuh: "Menghafal Al-Qur'an bukan perlombaan kecepatan, melainkan ikrar seumur hidup untuk membersamai firman Allah. Bacaan yang fashih dan hati yang ikhlas adalah sayap utama bagi seorang penghafal Al-Qur'an.",
   visiPesantren: "Menjadi pusat pendidikan tahfidzul Qur'an unggulan yang melahirkan para huffadz mutqin, faham kaidah ilmu syar'i, serta berkepribadian tangguh dan berakhlakul karimah.",
@@ -16234,7 +16274,7 @@ function renderWebContentForm() {
   setVal('editWebModalDescProfil', content.modalDescProfil || "Pondok Pesantren Tahfidz Al-Qur'an Al-Barokah didirikan dengan niat ikhlas meneruskan amanah para Masyaikh dalam menjaga kemurnian bacaan Al-Qur'anul Karim. Kami meyakini bahwa menghafal Al-Qur'an tidak sekadar menghafal teks lafadz, melainkan mengambil bacaan secara talaqqi musyafahah (berhadap-hadapan langsung dari lisan guru ke murid) dengan sanad yang muttashil bersambung hingga baginda Rasulullah SAW.");
   setVal('editWebModalPoin1Title', content.modalPoin1Title || "🌿 Lingkungan Asri & Terjaga");
   setVal('editWebModalPoin1Desc', content.modalPoin1Desc || "Kampus pesantren dikelilingi pepohonan sejuk, jauh dari kebisingan kota, serta terpisah mandiri antara komplek putra dan putri demi menjaga kekhusyukan muraja'ah santri.");
-  setVal('editWebModalPoin2Title', content.modalPoin2Title || "👥 Halaqah Kecil (Rasio 1:8)");
+  setVal('editWebModalPoin2Title', content.modalPoin2Title || "Halaqah Kecil (Rasio 1:8)");
   setVal('editWebModalPoin2Desc', content.modalPoin2Desc || "Tiap satu Ustadz pembimbing membina maksimal 8 santri, menjamin setiap huruf yang disetorkan disimak dengan ketelitian penuh.");
 
   setVal('editWebSambutan', content.sambutanPengasuh);
@@ -16424,7 +16464,7 @@ function simpanKontenWebsiteAdmin() {
     modalDescProfil: getVal('editWebModalDescProfil') || "",
     modalPoin1Title: getVal('editWebModalPoin1Title') || "🌿 Lingkungan Asri & Terjaga",
     modalPoin1Desc: getVal('editWebModalPoin1Desc') || "",
-    modalPoin2Title: getVal('editWebModalPoin2Title') || "👥 Halaqah Kecil (Rasio 1:8)",
+    modalPoin2Title: getVal('editWebModalPoin2Title') || "Halaqah Kecil (Rasio 1:8)",
     modalPoin2Desc: getVal('editWebModalPoin2Desc') || "",
 
     sambutanPengasuh: getVal('editWebSambutan'),
@@ -19492,7 +19532,7 @@ function openModalDetailPsb(idx) {
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:18px; margin-bottom:20px;">
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
           <h4 style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; border-bottom:1.5px solid #d1fae5; padding-bottom:4px; display:flex; align-items:center; gap:6px;">
-            <span>👤</span> 1. Data Pribadi &amp; Sekolah Calon Santri
+            1. Data Pribadi &amp; Sekolah Calon Santri
           </h4>
           <table style="width:100%; font-size:12.5px; border-collapse:collapse; line-height:1.7;">
             <tr><td style="color:#64748b; width:125px;">Nama Lengkap:</td><td><strong>${escapeHtml(p.nama)}</strong></td></tr>
@@ -19510,7 +19550,7 @@ function openModalDetailPsb(idx) {
 
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">
           <h4 style="font-size:13.5px; font-weight:800; color:#065f46; margin:0 0 12px 0; border-bottom:1.5px solid #d1fae5; padding-bottom:4px; display:flex; align-items:center; gap:6px;">
-            <span>👨‍👩‍👦</span> 2. Data Orang Tua / Wali &amp; Alamat
+            2. Data Orang Tua / Wali &amp; Alamat
           </h4>
           <table style="width:100%; font-size:12.5px; border-collapse:collapse; line-height:1.7;">
             <tr><td style="color:#64748b; width:125px;">Ayah:</td><td><strong>${escapeHtml(p.namaAyah || '-')}</strong>${p.noKtpAyah ? `<div style="font-size:11px; color:#475569;">NIK: ${escapeHtml(p.noKtpAyah)} • WA: ${escapeHtml(p.noHpAyah || '-')}</div>` : ''}<div style="font-size:11px; color:#64748b;">${escapeHtml(p.pendidikanAyah || '-')} • ${escapeHtml(p.pekerjaanAyah || '-')} • ${escapeHtml(p.penghasilanAyah || p.penghasilan || '-')}</div></td></tr>

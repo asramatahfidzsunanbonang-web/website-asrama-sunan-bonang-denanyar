@@ -822,8 +822,7 @@ function renderWebPengasuhSection() {
     } else {
       photoWrap.innerHTML = `
         <div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, #064e3b 0%, #022c22 100%);">
-          <span style="font-size:64px;">👳‍♂️ 🧕</span>
-        </div>
+          </div>
         <span style="position:absolute; top:12px; left:12px; background:rgba(6,78,59,0.92); color:#fef08a; font-weight:800; font-size:11px; padding:4px 12px; border-radius:999px; border:1px solid rgba(254,240,138,0.4); backdrop-filter:blur(4px); z-index:3;">
           PENGASUH PESANTREN
         </span>
@@ -858,7 +857,7 @@ function renderWebPengasuhSection() {
     modalWrap.innerHTML = `
       <div style="background:#fff; border-radius:14px; border:1px solid #e2e8f0; overflow:hidden; box-shadow:0 4px 14px rgba(0,0,0,0.06); margin-bottom:24px;">
         <div style="height:240px; width:100%; background:#ecfdf5; position:relative; overflow:hidden;">
-          ${fotoPengasuh ? `<img src="${fotoPengasuh}" alt="Foto Pengasuh" style="width:100%; height:100%; object-fit:cover; display:block;">` : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:64px; background:linear-gradient(135deg, #ecfdf5, #a7f3d0);">👳‍♂️ 🧕</div>`}
+          ${fotoPengasuh ? `<img src="${fotoPengasuh}" alt="Foto Pengasuh" style="width:100%; height:100%; object-fit:cover; display:block;">` : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:64px; background:linear-gradient(135deg, #ecfdf5, #a7f3d0);"></div>`}
           <span style="position:absolute; top:12px; left:12px; background:#065f46; color:#fef08a; font-size:11px; font-weight:800; padding:4px 12px; border-radius:999px; box-shadow:0 2px 6px rgba(0,0,0,0.15);">
             PENGASUH PONDOK PESANTREN
           </span>
@@ -1437,7 +1436,6 @@ function renderEkstrakurikuler(filterCategory = currentEkskulFilter) {
               <span>${escapeHtml(item.tempat || '-')}</span>
             </div>
             <div class="ekskul-meta-item" title="Pembina / Pelatih">
-              <span class="icon">👳‍♂️</span>
               <strong style="margin-right:4px;">Pembina:</strong>
               <span>${escapeHtml(item.pembina || '-')}</span>
             </div>
@@ -1541,7 +1539,7 @@ function openModalEkstrakurikuler(index) {
       </div>
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:12px 14px;">
         <span style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; display:flex; align-items:center; gap:4px; margin-bottom:4px;">
-          <span>👳‍♂️</span> Pembina / Instruktur
+          Pembina / Instruktur
         </span>
         <strong style="font-size:13px; color:#0f172a; display:block;">${escapeHtml(item.pembina || '-')}</strong>
       </div>

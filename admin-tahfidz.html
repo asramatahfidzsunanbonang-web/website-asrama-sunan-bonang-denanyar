@@ -235,7 +235,6 @@
         </button>
         <div class="nav-group-items">
           <button class="nav-tab-btn" data-category="database" onclick="switchTab('santri')">
-            <span class="nav-tab-icon">👥</span>
             <span>Data Santri &amp; Kenaikan</span>
             <span class="nav-tab-pill" id="pillTotalSantri">0</span>
           </button>
@@ -395,7 +394,7 @@
           <div class="stat-card">
             <div class="stat-card-header">
               <span class="stat-card-title">Total Santri Aktif</span>
-              <div class="stat-icon-wrap">👥</div>
+              <div class="stat-icon-wrap"></div>
             </div>
             <div class="stat-card-value" id="dashTotalSantri">0</div>
             <div class="stat-card-desc" id="dashGenderBreakdown">Binnadzor &amp; Tahfidz • Putra: 0 • Putri: 0</div>
@@ -643,7 +642,7 @@
               <!-- Tombol Semua Santri -->
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid #e2e8f0; padding-top:10px;">
                 <button type="button" class="btn btn-secondary btn-sm" id="btnSemuaSantriAdmin" onclick="pilihAbsensiUstadz('')" style="font-weight:700;">
-                  👥 Tampilkan Semua Santri Pondok
+                  Tampilkan Semua Santri Pondok
                 </button>
                 <span style="font-size:11.5px; color:#64748b;">
                   💡 <em>Klik nama Ustadz di atas untuk memfilter muridnya saja</em>
@@ -672,7 +671,7 @@
               <div class="form-group" style="margin-bottom:0; min-width:155px;">
                 <label class="form-label" style="margin-bottom:2px;">Putra / Putri</label>
                 <select id="absensiFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzChips(); renderPresensiTable();">
-                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="">Semua (Putra &amp; Putri)</option>
                   <option value="L">Santri Putra (L)</option>
                   <option value="P">Santri Putri (P)</option>
                 </select>
@@ -789,7 +788,7 @@
               <input type="text" id="setoranSearch" class="search-input" placeholder="Cari santri, surat, catatan..." oninput="renderSetoranTable()">
               
               <select id="setoranFilterGender" class="gender-filter-select" onchange="renderSetoranUstadzChips(); renderSetoranTable();">
-                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="">Semua (Putra &amp; Putri)</option>
                 <option value="L">Santri Putra (L)</option>
                 <option value="P">Santri Putri (P)</option>
               </select>
@@ -906,22 +905,38 @@
                     </select>
                   </div>
                   <div class="form-group" style="margin-bottom:0; flex:1 1 140px; min-width:135px;">
-                    <label class="form-label" style="margin-bottom:3px;">Putra / Putri</label>
-                    <select id="absensiUstadzFilterGender" class="form-control gender-filter-select" onchange="renderAbsensiUstadzTable()">
+                    <label class="form-label" style="margin-bottom:3px;">Wilayah Halaqah</label>
+                    <select id="absensiUstadzFilterGender" class="form-control gender-filter-select" onchange="setAbsensiUstadzGenderQuick(this.value)">
                       <option value="">Semua (Putra &amp; Putri)</option>
-                      <option value="L">Ustadz Putra</option>
-                      <option value="P">Ustadzah Putri</option>
+                      <option value="L">Halaqah Putra</option>
+                      <option value="P">Halaqah Putri</option>
                     </select>
                   </div>
                   <div class="form-group" style="margin-bottom:0; flex:1 1 150px; min-width:145px;">
                     <label class="form-label" style="margin-bottom:3px;">Bagian</label>
                     <select id="absensiUstadzFilterPeran" class="form-control" onchange="renderAbsensiUstadzTable()">
-                      <option value="">Semua Asatidz</option>
-                      <option value="Tahfidz">Musyrif Tahfidz</option>
-                      <option value="Binnadzor">Pengajar Binnadzor</option>
-                      <option value="Putri">Asatidzah Putri</option>
+                      <option value="">Semua Bagian</option>
+                      <option value="Tahfidz">Program Tahfidz</option>
+                      <option value="Binnadzor">Program Binnadzor</option>
+                      <option value="Pasca">Pasca Tahfidz</option>
                     </select>
                   </div>
+                </div>
+              </div>
+
+              <!-- Tombol Pil Cepat Pisah Halaqah Putra & Halaqah Putri -->
+              <div id="absensiUstadzGenderQuickBar" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; padding:8px 10px; background:#faf8f3; border:1px solid #dfd8c8; border-radius:10px;">
+                <span style="font-size:11.5px; font-weight:700; color:#3a403c;">Wilayah Halaqah:</span>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <button type="button" id="btnAbsUstGenderAll" onclick="setAbsensiUstadzGenderQuick('')" style="padding:5px 12px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #0f4c3a; background:#0f4c3a; color:#ffffff;">
+                    Semua (<span id="countAbsUstGenderAll">0</span>)
+                  </button>
+                  <button type="button" id="btnAbsUstGenderPutra" onclick="setAbsensiUstadzGenderQuick('L')" style="padding:5px 12px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #d6ccb8; background:#ffffff; color:#3a403c;">
+                    Halaqah Putra (<span id="countAbsUstGenderPutra">0</span>)
+                  </button>
+                  <button type="button" id="btnAbsUstGenderPutri" onclick="setAbsensiUstadzGenderQuick('P')" style="padding:5px 12px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #d6ccb8; background:#ffffff; color:#3a403c;">
+                    Halaqah Putri (<span id="countAbsUstGenderPutri">0</span>)
+                  </button>
                 </div>
               </div>
 
@@ -1152,7 +1167,7 @@
       <section id="pane-santri" class="tab-pane">
         <div class="panel-box">
           <div class="panel-header">
-            <h3 class="panel-title"><span>👥</span> Master Data Santri & Jenjang</h3>
+            <h3 class="panel-title">Master Data Santri & Jenjang</h3>
             <div class="panel-actions">
               <button class="btn btn-secondary btn-sm" onclick="eksporSantriExcel()">
                 📥 Ekspor Excel (.xlsx)
@@ -1181,7 +1196,7 @@
               <input type="text" id="santriSearch" class="search-input" placeholder="Cari berdasarkan nama, NIS, kelas sekolah, asrama..." oninput="renderSantriTable()">
               
               <select id="santriFilterGender" class="gender-filter-select" onchange="initFormDropdowns(); renderSantriTable();">
-                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="">Semua (Putra &amp; Putri)</option>
                 <option value="L">Santri Putra (L)</option>
                 <option value="P">Santri Putri (P)</option>
               </select>
@@ -1281,7 +1296,7 @@
               <div class="filter-bar">
                 <input type="text" id="ujianBinnadzorSearch" class="search-input" placeholder="🔍 Cari nama santri, NIS, kelas..." oninput="renderUjianBinnadzorTable()">
                 <select id="ujianBinnadzorFilterGender" class="gender-filter-select" onchange="renderUjianBinnadzorTable()">
-                  <option value="">👥 Semua</option>
+                  <option value="">Semua</option>
                   <option value="L">Putra</option>
                   <option value="P">Putri</option>
                 </select>
@@ -1337,7 +1352,7 @@
               <div class="filter-bar">
                 <input type="text" id="ujianTahfidzSearch" class="search-input" placeholder="Cari santri tahfidz, NIS, halaqah..." oninput="renderUjianTahfidzTable()">
                 <select id="ujianTahfidzFilterGender" class="gender-filter-select" onchange="renderUjianTahfidzTable()">
-                  <option value="">👥 Semua (Putra &amp; Putri)</option>
+                  <option value="">Semua (Putra &amp; Putri)</option>
                   <option value="L">Santri Putra (L)</option>
                   <option value="P">Santri Putri (P)</option>
                 </select>
@@ -1494,7 +1509,7 @@
             <h3 class="panel-title"><span>🎓</span> Wisuda &amp; Pasca Tahfidz</h3>
             <div class="panel-actions" style="width:auto;">
               <select id="wisudaFilterGender" class="form-control gender-filter-select" style="width:auto; min-width:120px; padding:5px 10px; font-size:12px;" onchange="renderWisudaTables()">
-                <option value="">👥 Semua</option>
+                <option value="">Semua</option>
                 <option value="L">Putra</option>
                 <option value="P">Putri</option>
               </select>
@@ -1704,7 +1719,7 @@
               <div class="form-group" style="min-width:140px; margin-bottom:0;">
                 <label class="form-label">Putra / Putri</label>
                 <select id="mutabaahFilterGender" class="form-control gender-filter-select" onchange="renderMutabaahTab()">
-                  <option value="">👥 Semua</option>
+                  <option value="">Semua</option>
                   <option value="L">Putra</option>
                   <option value="P">Putri</option>
                 </select>
@@ -1840,7 +1855,7 @@
               <div class="form-group" style="margin-bottom:0; min-width:130px;">
                 <label class="form-label" style="margin-bottom:2px;">Wilayah</label>
                 <select id="rekapFilterGender" class="form-control gender-filter-select" onchange="renderRekapBulanan()">
-                  <option value="">👥 Semua</option>
+                  <option value="">Semua</option>
                   <option value="L">Putra</option>
                   <option value="P">Putri</option>
                 </select>
@@ -1936,7 +1951,7 @@
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:20px;">
               <!-- Export Santri Card -->
               <div class="stat-card">
-                <h4 style="font-size:15px; font-weight:700; margin-bottom:8px;">👥 Master Data Santri</h4>
+                <h4 style="font-size:15px; font-weight:700; margin-bottom:8px;">Master Data Santri</h4>
                 <p style="font-size:12.5px; color:var(--dark-500); margin-bottom:16px;">
                   Unduh seluruh database santri termasuk status program (Binnadzor / Tahfidz), nomor wali, dan status wisuda dalam format Microsoft Excel (.xlsx).
                 </p>
@@ -2186,7 +2201,7 @@
             <h3 class="panel-title"><span>📈</span> Rekap Poin Kedisiplinan Seluruh Santri</h3>
             <div class="panel-actions">
               <select id="rekapKeamananFilterGender" class="form-control gender-filter-select" style="width:auto; padding:4px 10px; font-size:12px;" onchange="renderRekapKeamanan()">
-                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="">Semua (Putra &amp; Putri)</option>
                 <option value="L">Santri Putra (L)</option>
                 <option value="P">Santri Putri (P)</option>
               </select>
@@ -2402,7 +2417,7 @@
             <h3 class="panel-title"><span>📊</span> Rekap Keaktifan Ibadah & Pembiasaan Santri</h3>
             <div class="panel-actions">
               <select id="rekapUbudiyahFilterGender" class="form-control gender-filter-select" style="width:auto; padding:4px 10px; font-size:12px;" onchange="renderRekapUbudiyah()">
-                <option value="">👥 Semua (Putra &amp; Putri)</option>
+                <option value="">Semua (Putra &amp; Putri)</option>
                 <option value="L">Santri Putra (L)</option>
                 <option value="P">Santri Putri (P)</option>
               </select>
@@ -2693,7 +2708,7 @@
                 <div style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:18px; margin-bottom:20px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
                     <div style="font-weight:800; font-size:14px; color:#065f46; display:flex; align-items:center; gap:8px;">
-                      <span>👥</span> Pengasuh Pondok Pesantren (Pasangan Suami &amp; Istri)
+                      Pengasuh Pondok Pesantren (Pasangan Suami &amp; Istri)
                     </div>
                     <span style="font-size:11.5px; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:2px 10px; border-radius:999px; font-weight:700;">
                       Tampil di Website &amp; Profil
@@ -2985,7 +3000,7 @@
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                     <div>
                       <h4 style="font-size:15px; font-weight:800; color:#0f172a; margin:0 0 4px 0; display:flex; align-items:center; gap:8px;">
-                        <span>👥</span> Manajemen Akun Pengurus &amp; Hak Akses (Email Whitelist)
+                        Manajemen Akun Pengurus &amp; Hak Akses (Email Whitelist)
                       </h4>
                       <p style="font-size:12px; color:#64748b; margin:0;">
                         Daftarkan email dan kata sandi para pengurus divisi. Hanya akun terdaftar yang dapat login ke sistem ini.
@@ -4265,7 +4280,7 @@
   <div class="modal-overlay" id="modalSantri">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 class="modal-title" id="modalSantriTitle">👥 Tambah Data Santri</h3>
+        <h3 class="modal-title" id="modalSantriTitle">Tambah Data Santri</h3>
         <button class="modal-close" onclick="closeModalSantri()">&times;</button>
       </div>
       <div class="modal-body">
@@ -4651,7 +4666,7 @@
           <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <label class="form-label" style="font-weight:700; color:#0f172a; margin:0; font-size:12.5px;">
-                👥 Cari & Pilih Santri Peserta Ujian:
+                Cari & Pilih Santri Peserta Ujian:
               </label>
               <span style="font-size:11px; color:#64748b;">(Tersedia 2 opsi pencarian cepat)</span>
             </div>
@@ -5632,7 +5647,7 @@
     <div class="modal-box" style="max-width:480px;">
       <div class="modal-header">
         <h3 id="modalAkunPengurusTitle" style="font-size:16px; font-weight:800; color:#0f172a;">
-          👤 Tambah Akun Pengurus Baru
+          Tambah Akun Pengurus Baru
         </h3>
         <button type="button" class="btn-close-modal" onclick="closeModalAkunPengurus()">&times;</button>
       </div>
@@ -5733,7 +5748,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20270102-final"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20270102-final"></script>
+  <script src="app.js?v=20270102-absust"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>
@@ -5940,7 +5955,6 @@
     <div class="modal-box modal-lg" onclick="event.stopPropagation()" style="max-width: 900px; width: 94%; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%); color: #fff; padding: 16px 22px; border-radius: 14px 14px 0 0;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <span style="font-size: 24px;">👤</span>
           <div>
             <h3 style="font-size: 17px; font-weight: 800; margin: 0; color: #fff;" id="detPsbNamaHeader">
               Detail Pendaftaran Santri Baru

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="website.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20270102-simfix">
+  <link rel="stylesheet" href="theme-ivory.css?v=20270102-cleanui">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <script>
     // Global standalone SVG Fallbacks (Offline & Instant Error Safe)
@@ -1177,91 +1177,80 @@
             <p id="webPsbClosedMsgText" style="font-size:13px; color:#881337; margin:0; line-height:1.55;"></p>
           </div>
 
-          <!-- Quick Help / CP WhatsApp Notice Bar di atas Form -->
-          <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:12px; padding:11px 16px; margin-bottom:20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; box-shadow:0 2px 8px rgba(16,185,129,0.08);">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-size:22px;">💬</span>
-              <div>
-                <div style="font-size:12.5px; font-weight:800; color:#166534;">
-                  Butuh Bantuan atau Ada Kendala Pengisian?
-                </div>
-                <div style="font-size:11.5px; color:#15803d;">
-                  Putra: <strong class="bind-kontak-pondok">0856-6808-0888</strong> &bull; Putri: <strong class="bind-kontak-putri">0812-3335-5441</strong>
-                </div>
-              </div>
+          <!-- Bar Bantuan Ringkas -->
+          <div style="background:#faf8f3; border:1px solid #dfd8c8; border-radius:11px; padding:10px 14px; margin-bottom:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div style="font-size:12px; color:#505752;">
+              <strong style="color:#0a3629;">Butuh bantuan pengisian?</strong>
+              Putra: <strong class="bind-kontak-pondok">0856-6808-0888</strong> • Putri: <strong class="bind-kontak-putri">0812-3335-5441</strong>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <a href="https://wa.me/6285668080888?text=Assalamu%27alaikum%20Admin%20PSB%20Putra%2C%20saya%20butuh%20panduan%20pengisian%20formulir%20pendaftaran" target="_blank" class="btn btn-sm bind-wa-psb-putra" style="background:#25d366; color:#fff; font-size:11.5px; font-weight:800; padding:6px 13px; border-radius:999px; text-decoration:none; display:inline-flex; align-items:center; gap:5px; box-shadow:0 3px 10px rgba(37,211,102,0.3);">
-                WhatsApp Putra
+              <a href="https://wa.me/6285668080888?text=Assalamu%27alaikum%20Admin%20PSB%20Putra%2C%20saya%20butuh%20panduan%20pengisian%20formulir%20pendaftaran" target="_blank" class="btn btn-sm bind-wa-psb-putra" style="background:#edf5f0; color:#0a3629; border:1px solid #c5ddd0; font-size:11.5px; font-weight:700; padding:5px 11px; border-radius:999px; text-decoration:none;">
+                WA Putra
               </a>
-              <a href="https://wa.me/6281233355441?text=Assalamu%27alaikum%20Admin%20PSB%20Putri%2C%20saya%20butuh%20panduan%20pengisian%20formulir%20pendaftaran" target="_blank" class="btn btn-sm bind-wa-psb-putri" style="background:#db2777; color:#fff; font-size:11.5px; font-weight:800; padding:6px 13px; border-radius:999px; text-decoration:none; display:inline-flex; align-items:center; gap:5px; box-shadow:0 3px 10px rgba(219,39,119,0.28);">
-                WhatsApp Putri
+              <a href="https://wa.me/6281233355441?text=Assalamu%27alaikum%20Admin%20PSB%20Putri%2C%20saya%20butuh%20panduan%20pengisian%20formulir%20pendaftaran" target="_blank" class="btn btn-sm bind-wa-psb-putri" style="background:#f9f3e5; color:#87601f; border:1px solid #e3cfa3; font-size:11.5px; font-weight:700; padding:5px 11px; border-radius:999px; text-decoration:none;">
+                WA Putri
               </a>
             </div>
           </div>
 
           <form id="formPSB" autocomplete="off" onsubmit="handleFormPSB(event)" onreset="if(typeof selectPsbGender==='function') selectPsbGender('');">
             <!-- 1. DATA PRIBADI & ALAMAT SANTRI -->
-            <div style="margin-bottom:18px;">
-              <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
-                <span>👤</span> 1. Data Pribadi &amp; Alamat Calon Santri
+            <div style="margin-bottom:20px;">
+              <h4 style="font-size:13.5px; font-weight:800; color:#0a3629; border-bottom:1px solid #dfd8c8; padding-bottom:6px; margin-bottom:12px;">
+                1. Data Pribadi &amp; Alamat Calon Santri
               </h4>
               
               <div class="form-row">
                 <div class="form-col form-group" style="flex:2;">
-                  <label class="form-label">Nama Lengkap Santri <span style="color:red;">*</span></label>
-                  <input type="text" id="psbNama" class="form-control" placeholder="Nama lengkap sesuai akta kelahiran..." required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Tuliskan nama lengkap sesuai dengan Akta Kelahiran atau Kartu Keluarga.</small>
+                  <label class="form-label">Nama Lengkap Santri <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbNama" class="form-control" placeholder="Sesuai Akta Kelahiran / KK" required>
                 </div>
                 <div class="form-col form-group" style="flex:1;">
                   <label class="form-label">Nama Panggilan</label>
-                  <input type="text" id="psbNamaPanggilan" class="form-control" placeholder="Nama panggilan...">
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Nama panggilan sehari-hari.</small>
+                  <input type="text" id="psbNamaPanggilan" class="form-control" placeholder="Nama panggilan">
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-col form-group">
-                  <label class="form-label">No. Kartu Keluarga (No. KK) <span style="color:red;">*</span></label>
-                  <input type="text" id="psbNoKK" class="form-control" maxlength="16" minlength="16" pattern="[0-9]{16}" placeholder="16 digit No. KK..." required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Wajib 16 digit Nomor KK yang tertera di bagian atas Kartu Keluarga.</small>
+                  <label class="form-label">No. Kartu Keluarga (16 Digit) <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbNoKK" class="form-control" maxlength="16" minlength="16" pattern="[0-9]{16}" placeholder="16 digit No. KK" required>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">NIK Santri (16 Digit di KK) <span style="color:red;">*</span></label>
-                  <input type="text" id="psbNik" class="form-control" maxlength="16" minlength="16" pattern="[0-9]{16}" placeholder="Contoh: 3517xxxxxxxxxxxx" required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Wajib 16 digit Nomor Induk Kependudukan sesuai Akta / KK.</small>
+                  <label class="form-label">NIK Santri (16 Digit) <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbNik" class="form-control" maxlength="16" minlength="16" pattern="[0-9]{16}" placeholder="16 digit NIK sesuai KK" required>
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-col form-group" style="flex:1;">
-                  <label class="form-label">NISN (Nomor Induk Siswa Nasional) <span id="reqMarkPsbNisn" style="color:red;">*</span></label>
-                  <input type="text" id="psbNisn" class="form-control" maxlength="10" minlength="10" pattern="[0-9]{10}" placeholder="10 digit NISN..." required>
-                  <small id="hintPsbNisn" style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Wajib 10 digit NISN dari sekolah/madrasah asal.</small>
+                  <label class="form-label">NISN (10 Digit) <span id="reqMarkPsbNisn" style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbNisn" class="form-control" maxlength="10" minlength="10" pattern="[0-9]{10}" placeholder="10 digit NISN dari sekolah asal" required>
+                  <small id="hintPsbNisn" style="display:none;"></small>
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-col form-group">
-                  <label class="form-label">Tempat Lahir <span style="color:red;">*</span></label>
-                  <input type="text" id="psbTempatLahir" class="form-control" placeholder="Kota/Kab. kelahiran..." required>
+                  <label class="form-label">Tempat Lahir <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbTempatLahir" class="form-control" placeholder="Kota / Kabupaten" required>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">Tanggal Lahir <span style="color:red;">*</span></label>
+                  <label class="form-label">Tanggal Lahir <span style="color:#b91c1c;">*</span></label>
                   <input type="date" id="psbTanggalLahir" class="form-control" required>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">Jenis Kelamin <span style="color:red;">*</span></label>
-                  <div style="display:flex; gap:8px; margin-bottom:6px;">
-                    <button type="button" id="btnPsbGenderL" onclick="selectPsbGender('L')" style="flex:1; padding:8px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#fff; color:#1e40af; font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">
-                      👳 Laki-laki
+                  <label class="form-label">Jenis Kelamin <span style="color:#b91c1c;">*</span></label>
+                  <div style="display:flex; gap:6px; margin-bottom:6px;">
+                    <button type="button" id="btnPsbGenderL" onclick="selectPsbGender('L')" style="flex:1; padding:7px 10px; border-radius:8px; border:1px solid #c4b89f; background:#fff; color:#0a3629; font-size:12.5px; font-weight:700; cursor:pointer;">
+                      Laki-laki
                     </button>
-                    <button type="button" id="btnPsbGenderP" onclick="selectPsbGender('P')" style="flex:1; padding:8px 10px; border-radius:8px; border:1.5px solid #cbd5e1; background:#fff; color:#be185d; font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s;">
-                      🧕 Perempuan
+                    <button type="button" id="btnPsbGenderP" onclick="selectPsbGender('P')" style="flex:1; padding:7px 10px; border-radius:8px; border:1px solid #c4b89f; background:#fff; color:#87601f; font-size:12.5px; font-weight:700; cursor:pointer;">
+                      Perempuan
                     </button>
                   </div>
                   <select id="psbJK" class="form-control" onchange="selectPsbGender(this.value)" required>
-                    <option value="">-- Pilih Jenis Kelamin (Wajib) --</option>
+                    <option value="">-- Pilih Jenis Kelamin --</option>
                     <option value="L">Laki-laki</option>
                     <option value="P">Perempuan</option>
                   </select>
@@ -1279,51 +1268,44 @@
                 </div>
                 <div class="form-col form-group">
                   <label class="form-label">Riwayat Penyakit (Opsional)</label>
-                  <input type="text" id="psbRiwayatPenyakit" class="form-control" placeholder="Contoh: Asma, Alergi, Maag, dll.">
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Tuliskan jika santri memiliki riwayat penyakit khusus.</small>
+                  <input type="text" id="psbRiwayatPenyakit" class="form-control" placeholder="Jika ada (Asma, Alergi, dll.)">
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-col form-group" style="flex:3;">
-                  <label class="form-label">Alamat Lengkap Calon Santri Sesuai KK (Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kabupaten, Provinsi) <span style="color:red;">*</span></label>
-                  <textarea id="psbAlamat" name="psb_domisili_santri_x" autocomplete="chrome-off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" rows="2" placeholder="Nama Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kota/Kabupaten, Provinsi..." required></textarea>
+                  <label class="form-label">Alamat Lengkap Calon Santri (Jalan/Dusun, RT/RW, Desa, Kec., Kab., Prov.) <span style="color:#b91c1c;">*</span></label>
+                  <textarea id="psbAlamat" name="psb_domisili_santri_x" autocomplete="chrome-off" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" rows="2" placeholder="Nama Jalan/Dusun, RT/RW, Desa/Kelurahan, Kecamatan, Kabupaten, Provinsi" required></textarea>
                 </div>
                 <div class="form-col form-group" style="flex:1;">
-                  <label class="form-label">Kode Pos <span style="color:red;">*</span></label>
-                  <input type="text" id="psbKodePos" name="psb_kodepos_santri_x" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="Contoh: 61416" required>
+                  <label class="form-label">Kode Pos <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbKodePos" name="psb_kodepos_santri_x" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" maxlength="5" pattern="[0-9]{5}" placeholder="61416" required>
                 </div>
               </div>
             </div>
 
             <!-- 2. PENDIDIKAN & RIWAYAT HAFALAN -->
-            <div style="margin-bottom:18px;">
-              <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
-                <span>📖</span> 2. Asal Sekolah, Sekolah Tujuan & Riwayat Hafalan
+            <div style="margin-bottom:20px;">
+              <h4 style="font-size:13.5px; font-weight:800; color:#0a3629; border-bottom:1px solid #dfd8c8; padding-bottom:6px; margin-bottom:12px;">
+                2. Pendidikan &amp; Riwayat Hafalan
               </h4>
 
               <div class="form-row">
                 <div class="form-col form-group">
-                  <label class="form-label">Asal Sekolah Sebelumnya <span style="color:red;">*</span></label>
-                  <input type="text" id="psbAsalSekolah" class="form-control" placeholder="Contoh: SDIT Al-Hikmah / SDN 1 / MTsN 1..." required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
-                    ℹ️ Tuliskan nama lengkap sekolah/madrasah asal calon santri.
-                  </small>
+                  <label class="form-label">Asal Sekolah Sebelumnya <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbAsalSekolah" class="form-control" placeholder="Contoh: SDIT Al-Hikmah / SDN 1 / MTsN 1" required>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">Alamat Sekolah Asal <span style="color:red;">*</span></label>
-                  <input type="text" id="psbAlamatSekolahAsal" name="psb_asal_lokasi_x" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" placeholder="Desa/Kecamatan/Kota sekolah asal..." required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
-                    ℹ️ Alamat lengkap sekolah/madrasah asal (sesuai Google Form PSB).
-                  </small>
+                  <label class="form-label">Alamat Sekolah Asal <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbAlamatSekolahAsal" name="psb_asal_lokasi_x" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" readonly onpointerdown="this.removeAttribute('readonly')" onfocus="this.removeAttribute('readonly')" class="form-control" placeholder="Desa / Kecamatan / Kabupaten sekolah asal" required>
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="form-col form-group">
-                  <label class="form-label">Pendidikan Formal yang Akan Dijalani <span style="color:red;">*</span></label>
+                  <label class="form-label">Sekolah Formal Tujuan <span style="color:#b91c1c;">*</span></label>
                   <select id="psbSekolahTujuan" class="form-control" required>
-                    <option value="" disabled selected>-- Pilih Sekolah Formal yang Dituju --</option>
+                    <option value="" disabled selected>-- Pilih Sekolah Formal Tujuan --</option>
                     <optgroup label="Tingkat Menengah Pertama (Setara SMP)">
                       <option value="MTsN 4 Denanyar">MTsN 4 Denanyar (MTsN 4 Jombang)</option>
                       <option value="MTs MM Denanyar">MTs MM (MTs Mamba'ul Ma'arif)</option>
@@ -1339,49 +1321,38 @@
                       <option value="Ma'had Aly">Ma'had Aly (Pendidikan Tinggi Pesantren)</option>
                     </optgroup>
                   </select>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
-                    ℹ️ Pilih lembaga formal yang akan ditempuh di lingkungan pondok.
-                  </small>
                 </div>
                 <div class="form-col form-group">
-                  <label class="form-label">Kelas yang Akan Dijalani <span style="color:red;">*</span></label>
-                  <input type="text" id="psbKelasTujuan" class="form-control" placeholder="Contoh: Kelas 7 MTs / Kelas 10 MA / Semester 1..." required>
-                  <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">
-                    ℹ️ Kelas/tingkat pendidikan formal yang akan dimasuki tahun ajaran ini.
-                  </small>
+                  <label class="form-label">Kelas yang Akan Dijalani <span style="color:#b91c1c;">*</span></label>
+                  <input type="text" id="psbKelasTujuan" class="form-control" placeholder="Contoh: Kelas 7 MTs / Kelas 10 MA" required>
                 </div>
               </div>
 
               <div class="form-group" style="margin-bottom:14px;">
-                <label class="form-label">Apakah Sudah Mendaftar di Sekolah yang Dituju? <span style="color:red;">*</span></label>
+                <label class="form-label">Status Pendaftaran di Sekolah Tujuan <span style="color:#b91c1c;">*</span></label>
                 <select id="psbStatusDaftarSekolah" class="form-control" required>
                   <option value="" disabled selected>-- Pilih Status Pendaftaran Sekolah --</option>
                   <option value="Sudah Mendaftar">Sudah Mendaftar di Sekolah Tujuan</option>
                   <option value="Belum Mendaftar">Belum Mendaftar (Akan Mendaftar Mandiri)</option>
                 </select>
-                <div style="background:#fffbeb; border:1px solid #fef3c7; border-radius:8px; padding:7px 11px; margin-top:5px; font-size:11.5px; color:#92400e; line-height:1.4;">
-                  ⚠️ <strong>Pemberitahuan:</strong> Pendaftaran unit sekolah formal (MAN 4 / MTsN 4 / MTs-MA-SMP MM / SMK Bisri Syansuri / Ma'had Aly) dilakukan secara terpisah melalui masing-masing panitia sekolah dan tidak otomatis tergabung dalam pendaftaran pondok ini.
-                </div>
+                <small style="display:block; font-size:11.5px; color:#6e736f; margin-top:4px;">Catatan: Pendaftaran sekolah formal dilakukan terpisah di masing-masing panitia sekolah.</small>
               </div>
 
               <div class="form-group">
-                <label class="form-label">Riwayat Hafalan Al-Qur'an Sebelumnya <span style="color:red;">*</span></label>
-                <input type="text" id="psbRiwayatHafalan" class="form-control" placeholder="Contoh: Belum punya hafalan / Sudah Juz 30 / Surat Al-Mulk..." required>
-                <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:8px 12px; margin-top:6px; font-size:11.5px; color:#065f46; line-height:1.5;">
-                  💡 <strong>Petunjuk Pengisian:</strong> Jika calon santri <u>belum pernah menghafal</u> Al-Qur'an, silakan tulis <strong>"Belum punya hafalan"</strong> atau <strong>"Nol juz"</strong>. Jika sudah memiliki hafalan sebelumnya, sebutkan juz atau nama surat yang sudah dihafal (contoh: <em>Juz 30</em>, atau <em>Juz 29–30</em>, atau <em>Surat Al-Waqi'ah & Al-Mulk</em>).
-                </div>
+                <label class="form-label">Riwayat Hafalan Al-Qur'an Sebelumnya <span style="color:#b91c1c;">*</span></label>
+                <input type="text" id="psbRiwayatHafalan" class="form-control" placeholder="Tulis 'Belum punya hafalan' atau sebutkan juz/surat (mis. Juz 30)" required>
               </div>
             </div>
 
-            <!-- 3. DATA ORANG TUA / WALI (DISAMAKAN 100% DENGAN GOOGLE FORM PSB) -->
-            <div style="margin-bottom:18px;">
-              <h4 style="font-size:14px; font-weight:700; color:#065f46; border-bottom:1.5px solid #d1fae5; padding-bottom:6px; margin-bottom:12px; display:flex; align-items:center; gap:6px;">
-                <span>👨‍👩‍👦</span> 3. Data Orang Tua / Wali &amp; Kontak Aktif
+            <!-- 3. DATA ORANG TUA / WALI -->
+            <div style="margin-bottom:20px;">
+              <h4 style="font-size:13.5px; font-weight:800; color:#0a3629; border-bottom:1px solid #dfd8c8; padding-bottom:6px; margin-bottom:12px;">
+                3. Data Orang Tua / Wali &amp; Kontak Aktif
               </h4>
 
               <!-- Data Ayah -->
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
-                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">👨 Data Ayah Kandung</div>
+              <div style="background:#faf8f3; border:1px solid #e4ddd0; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:800; color:#0a3629; margin-bottom:8px;">Data Ayah Kandung</div>
                 <div class="form-row">
                   <div class="form-col form-group">
                     <label class="form-label">Nama Lengkap Ayah <span style="color:red;">*</span></label>
@@ -1431,8 +1402,8 @@
               </div>
 
               <!-- Data Ibu -->
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-bottom:12px;">
-                <div style="font-size:12.5px; font-weight:800; color:#0f172a; margin-bottom:8px;">👩 Data Ibu Kandung</div>
+              <div style="background:#faf8f3; border:1px solid #e4ddd0; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+                <div style="font-size:12.5px; font-weight:800; color:#0a3629; margin-bottom:8px;">Data Ibu Kandung</div>
                 <div class="form-row">
                   <div class="form-col form-group">
                     <label class="form-label">Nama Lengkap Ibu <span style="color:red;">*</span></label>
@@ -1482,8 +1453,8 @@
               </div>
 
               <!-- Data Wali Opsional -->
-              <div style="background:#fffbeb; border:1px dashed #fcd34d; border-radius:10px; padding:12px; margin-bottom:12px;">
-                <div style="font-size:12px; font-weight:800; color:#92400e; margin-bottom:8px;">🧑 Data Wali (Opsional — diisi hanya jika diwakilkan selain orang tua kandung)</div>
+              <div style="background:#faf8f3; border:1px dashed #d6ccb8; border-radius:10px; padding:12px 14px; margin-bottom:12px;">
+                <div style="font-size:12px; font-weight:700; color:#636a65; margin-bottom:8px;">Data Wali (Opsional — diisi hanya jika tidak bersama orang tua kandung)</div>
                 <div class="form-row" style="margin-bottom:0;">
                   <div class="form-col form-group" style="margin-bottom:0;">
                     <label class="form-label">Nama Lengkap Wali</label>
@@ -1502,20 +1473,19 @@
 
               <!-- Kontak WA Utama Orang Tua / Wali -->
               <div class="form-group">
-                <label class="form-label">No. HP (WA) Aktif Orang Tua / Wali (Utama untuk Informasi PSB) <span style="color:red;">*</span></label>
+                <label class="form-label">No. WhatsApp Aktif Orang Tua / Wali <span style="color:#b91c1c;">*</span></label>
                 <input type="tel" id="psbNoWa" class="form-control" placeholder="08xxxxxxxxxx" required>
-                <small style="display:block; font-size:11px; color:#64748b; margin-top:4px;">ℹ️ Nomor WA aktif yang dapat dihubungi panitia untuk informasi seleksi &amp; pengumuman.</small>
               </div>
               <input type="hidden" id="psbPenghasilan" value="">
             </div>
 
-            <!-- 4. UPLOAD BERKAS DOKUMEN (5 BERKAS SESUAI GOOGLE FORM) -->
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin-bottom:18px;">
-              <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-                <span>📎</span> 4. Unggah Berkas Pendaftaran (5 Dokumen Sesuai Google Form) <span style="color:red;">*</span>
+            <!-- 4. UPLOAD BERKAS DOKUMEN -->
+            <div style="background:#faf8f3; border:1px solid #e4ddd0; border-radius:12px; padding:15px 16px; margin-bottom:18px;">
+              <h4 style="font-size:13.5px; font-weight:800; color:#0a3629; margin-bottom:4px;">
+                4. Unggah Berkas Pendaftaran (5 Dokumen) <span style="color:#b91c1c;">*</span>
               </h4>
-              <p style="font-size:11.5px; color:#64748b; margin-bottom:14px;">
-                Seluruh berkas dokumen di bawah <strong>wajib diunggah</strong>. Foto berukuran besar (5–10 MB) <strong>otomatis dikompres menjadi ~300 KB tetap tajam</strong> agar hemat kuota dan cepat masuk ke Google Drive &amp; data panitia.
+              <p style="font-size:11.5px; color:#6e736f; margin-bottom:12px;">
+                Foto berukuran besar otomatis diperkecil agar hemat kuota dan cepat terkirim.
               </p>
 
               <div class="form-row">
@@ -1561,8 +1531,8 @@
             <!-- 5. PERTANYAAN TAMBAHAN KUSTOM (DIATUR DARI PANEL ADMIN) -->
             <div id="psbCustomFieldsContainer" style="display:none; margin-bottom:18px;"></div>
 
-            <button type="submit" id="btnSubmitPSB" class="btn btn-gold btn-lg" style="width:100%; margin-top:4px;">
-              <span>🚀</span> Kirim Pendaftaran Online Sekarang
+            <button type="submit" id="btnSubmitPSB" class="btn btn-primary btn-lg" style="width:100%; margin-top:4px; font-weight:800;">
+              Kirim Pendaftaran Online
             </button>
 
             <!-- Link Bantuan CP di Bawah Tombol Kirim -->

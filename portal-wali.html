@@ -173,7 +173,13 @@
       .wali-pillar-tabs > button { width: 100% !important; justify-content: center; min-height: 40px; }
       .month-filter-wrap { padding: 12px !important; }
     }
+    .wali-setoran-extra-row.is-collapsed {
+      display: none !important;
+    }
     @media print {
+      .wali-setoran-extra-row.is-collapsed {
+        display: table-row !important;
+      }
       body {
         background: #fff !important;
         color: #000 !important;
@@ -1755,15 +1761,19 @@
           </div>
         `;
       } else {
+        const sortedMonthSetoran = [...sSetoranMonth].sort((a, b) => String(b.tanggal || '').localeCompare(String(a.tanggal || '')));
+        const INITIAL_SETORAN_LIMIT = 5;
         let rows = '';
-        sSetoranMonth.forEach(item => {
+        sortedMonthSetoran.forEach((item, idx) => {
           let badgeNilai = 'nilai-mumtaz';
           if ((item.nilai || '').includes('Jayyid Jiddan')) badgeNilai = 'nilai-jayyid-jiddan';
           else if ((item.nilai || '').includes('Jayyid')) badgeNilai = 'nilai-jayyid';
           else if ((item.nilai || '').includes('Maqbul')) badgeNilai = 'nilai-maqbul';
 
+          const extraCls = idx >= INITIAL_SETORAN_LIMIT ? ' class="wali-setoran-extra-row is-collapsed"' : '';
+
           rows += `
-            <tr>
+            <tr${extraCls}>
               <td>
                 <strong>${item.tanggal}</strong>
                 <div style="font-size:11px; color:#64748b;">${item.sesi || '-'}</div>
@@ -1791,6 +1801,16 @@
           `;
         });
 
+        const hasExtraRows = sortedMonthSetoran.length > INITIAL_SETORAN_LIMIT;
+        const hiddenCount = sortedMonthSetoran.length - INITIAL_SETORAN_LIMIT;
+        const toggleBtnHtml = hasExtraRows ? `
+          <div class="no-print" style="text-align:center; margin-top:12px;">
+            <button type="button" id="btnToggleWaliSetoranRows" data-expanded="0" data-total="${sortedMonthSetoran.length}" onclick="toggleAllWaliSetoranRows()" class="btn btn-secondary btn-sm" style="font-weight:700; font-size:12.5px; padding:8px 18px; border-radius:999px; background:#edf5f0; color:#0a3629; border:1.5px solid #9ec4b0;">
+              Lihat Semua (${sortedMonthSetoran.length} Setoran Bulan Ini • +${hiddenCount} lainnya) ▾
+            </button>
+          </div>
+        ` : '';
+
         setoranTableHtml = `
           <div class="table-responsive" style="margin-top:12px;">
             <table class="data-table">
@@ -1808,6 +1828,7 @@
               </tbody>
             </table>
           </div>
+          ${toggleBtnHtml}
         `;
       }
 
@@ -2035,6 +2056,21 @@
       printWindow.document.close();
     }
 
+    function toggleAllWaliSetoranRows() {
+      const btn = document.getElementById('btnToggleWaliSetoranRows');
+      const rows = document.querySelectorAll('.wali-setoran-extra-row');
+      if (!btn || rows.length === 0) return;
+      const isExpanded = btn.getAttribute('data-expanded') === '1';
+      const nextExpanded = !isExpanded;
+      rows.forEach(tr => tr.classList.toggle('is-collapsed', !nextExpanded));
+      btn.setAttribute('data-expanded', nextExpanded ? '1' : '0');
+      const total = btn.getAttribute('data-total') || String(rows.length + 5);
+      btn.textContent = nextExpanded
+        ? 'Tampilkan 5 Terbaru Saja ▴'
+        : `Lihat Semua (${total} Setoran Bulan Ini • +${rows.length} lainnya) ▾`;
+    }
+    window.toggleAllWaliSetoranRows = toggleAllWaliSetoranRows;
+
     function activateWaliDemoSimulation(type = 'tahfidz') {
       isWaliDemoMode = true;
       const now = new Date();
@@ -2097,9 +2133,13 @@
 
       portalSantri = demoSantriList;
       portalSetoran = [
-        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 40, halamanAwal: 177, halamanAkhir: 181, halaman: 5, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
-        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halamanAwal: 128, halamanAkhir: 132, halaman: 5, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
-        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halamanAwal: 175, halamanAkhir: 176, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut berikutnya.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-1', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(6), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 40, halamanAwal: 177, halamanAkhir: 181, halaman: 5, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj & ghunnah sangat baik.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-2', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(5), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 7, suratNo: 6, suratNama: "Al-An'am", ayatAwal: 1, ayatAkhir: 35, halamanAwal: 128, halamanAkhir: 132, halaman: 5, nilai: 'Jayyid Jiddan (B+)', catatan: 'Tetap jaga tempo bacaan di mad wajib. [Badal: Ust. Ahmad]', penyimak: 'Ust. Ahmad (Badal)' },
+        { id: 'DSTR-3', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(5), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 185, ayatAkhir: 206, halamanAwal: 175, halamanAkhir: 176, halaman: 2, nilai: 'Mumtaz (A)', catatan: 'Tuntas Juz 8, siap lanjut Juz 9.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-6', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(4), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 164, ayatAkhir: 184, halamanAwal: 172, halamanAkhir: 174, halaman: 3, nilai: 'Mumtaz (A)', catatan: 'Lancar dan bertajwid.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-7', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(3), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 6, suratNo: 5, suratNama: "Al-Ma'idah", ayatAwal: 1, ayatAkhir: 31, halamanAwal: 106, halamanAkhir: 112, halaman: 7, nilai: 'Mumtaz (A)', catatan: 'Hafalan lama sangat kuat.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-8', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 8, suratNo: 7, suratNama: "Al-A'raf", ayatAwal: 144, ayatAkhir: 163, halamanAwal: 168, halamanAkhir: 171, halaman: 4, nilai: 'Jayyid Jiddan (B+)', catatan: 'Perhatikan panjang mad jaiz.', penyimak: 'Ust. Misbah' },
+        { id: 'DSTR-9', santriId: 'DEMO-THF-01', santriNama: demoSantriList[0].nama, program: 'Tahfidz', halaqah: demoSantriList[0].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: "Muraja'ah", juz: 5, suratNo: 4, suratNama: "An-Nisa'", ayatAwal: 24, ayatAkhir: 59, halamanAwal: 82, halamanAkhir: 87, halaman: 6, nilai: 'Mumtaz (A)', catatan: 'Sangat baik, pertahankan.', penyimak: 'Ust. Misbah' },
         { id: 'DSTR-4', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(2), sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halamanAwal: 462, halamanAkhir: 465, halaman: 4, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sudah sangat rapi, siap Tes Maqbul.', penyimak: 'Ustdzh. Maryam' },
         { id: 'DSTR-5', santriId: 'DEMO-BNZ-02', santriNama: demoSantriList[1].nama, program: 'Binnadzor', halaqah: demoSantriList[1].halaqah, tanggal: d(1), sesi: 'Ashar', jenisSetoran: 'Ziyadah', juz: 28, suratNo: 59, suratNama: 'Al-Hasyr', ayatAwal: 1, ayatAkhir: 14, halamanAwal: 545, halamanAkhir: 546, halaman: 2, nilai: 'Jayyid Jiddan (B+)', catatan: 'Lancar, ulangi sedikit ayat 10.', penyimak: 'Ustdzh. Maryam' }
       ];

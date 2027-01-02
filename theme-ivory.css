@@ -1138,20 +1138,58 @@ section#psb .psb-step-item {
   box-shadow: var(--shadow-xs) !important;
 }
 
-/* Modals — Crisp Ivory Framing */
+/* Modals — Crisp Ivory Framing (preserve dark emerald inline modal-header gradients!) */
 .modal-box,
 .interactive-detail-modal-box {
-  background: #ffffff !important;
+  background-color: #ffffff !important;
+  opacity: 1 !important;
   border: 1px solid var(--ivory-border) !important;
-  box-shadow: 0 24px 60px rgba(17, 20, 18, 0.22) !important;
+  box-shadow: 0 24px 60px rgba(17, 20, 18, 0.24) !important;
+}
+.modal-box .modal-body {
+  background-color: #ffffff;
 }
 .modal-header {
-  border-bottom: 1px solid var(--ivory-border) !important;
-  background: #fcfbf9 !important;
+  border-bottom: 1px solid var(--ivory-border);
+  background: #fcfbf9;
 }
 .modal-footer {
   border-top: 1px solid var(--ivory-border) !important;
   background: #faf8f4 !important;
+}
+/* Prevent WA button clipping inside #modalBuktiPSB */
+#modalBuktiPSB #btnKonfirmasiWa {
+  white-space: normal !important;
+  height: auto !important;
+  min-height: 44px;
+  line-height: 1.38 !important;
+  text-align: center !important;
+  word-break: break-word !important;
+}
+/* Prevent toast right-edge clipping and overlap with floating WA button */
+.toast-container {
+  right: 16px !important;
+  bottom: 84px !important;
+  max-width: calc(100vw - 32px) !important;
+  z-index: 100060 !important;
+}
+.toast {
+  max-width: 100% !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  line-height: 1.4 !important;
+}
+/* Ensure wide admin tables (Perizinan / Pelanggaran) scroll smoothly without clipping action buttons */
+.table-responsive {
+  overflow-x: auto !important;
+  max-width: 100% !important;
+  -webkit-overflow-scrolling: touch;
+}
+.nav-tab-btn .badge,
+.nav-tab-btn .nav-pill-count,
+.nav-badge {
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
 
 /* ==========================================================================

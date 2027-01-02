@@ -6411,6 +6411,7 @@ function simpanTasmiGolonganPutri(e) {
   } else {
     const oldSantriId = obj.santriId;
     obj.santriId = santri.id;
+    obj.nis = santri.nis || '';
     obj.santriNama = santri.nama;
     obj.nis = santri.nis;
     obj.halaqah = santri.halaqah || '-';
@@ -11704,6 +11705,7 @@ function simpanPelanggaran(e) {
     AppState.pelanggaran.unshift(obj);
   } else {
     obj.santriId = santri.id;
+    obj.nis = santri.nis || '';
     obj.santriNama = santri.nama;
     obj.nis = santri.nis;
     obj.tanggal = tanggal;
@@ -12294,6 +12296,7 @@ function simpanPerizinan(e) {
   } else {
     obj.noSurat = noSurat;
     obj.santriId = santri.id;
+    obj.nis = santri.nis || '';
     obj.santriNama = santri.nama;
     obj.nis = santri.nis;
     obj.jenisIzin = jenis;
@@ -13153,6 +13156,8 @@ function renderEkskulTable() {
 
   filtered.forEach((e, idx) => {
     const jkBadge = getGenderBadgeHtml(getSantriGender(e.santriId || e));
+    const sMatch = (AppState.santri || []).find(s => s.id === e.santriId);
+    const displayNis = (sMatch && sMatch.nis) || e.nis || '-';
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="text-align:center;">${idx + 1}</td>
@@ -13162,7 +13167,7 @@ function renderEkskulTable() {
           ${jkBadge}
         </div>
       </td>
-      <td><code>${escapeHtml(e.santriId)}</code></td>
+      <td><code>${escapeHtml(displayNis)}</code></td>
       <td><strong style="color:#0f172a;">${escapeHtml(e.namaKegiatan)}</strong></td>
       <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHtml(e.kategori)}</span></td>
       <td>${escapeHtml(e.jadwal || '-')}</td>
@@ -13253,6 +13258,7 @@ function simpanEkskul(e) {
     obj = {
       id: 'EKS-' + Date.now(),
       santriId: santri.id,
+      nis: santri.nis || '',
       santriNama: santri.nama,
       namaKegiatan: nama,
       kategori: kategori,
@@ -13265,6 +13271,7 @@ function simpanEkskul(e) {
     AppState.ubudiyahEkskul.unshift(obj);
   } else {
     obj.santriId = santri.id;
+    obj.nis = santri.nis || '';
     obj.santriNama = santri.nama;
     obj.namaKegiatan = nama;
     obj.kategori = kategori;

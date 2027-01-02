@@ -177,8 +177,8 @@ function initUstadzStorage() {
     ...(UstadzState.settings.daftarHalaqahPascaTahfidzPutri || [])
   ];
 
-  // Santri: muat dari storage lokal dan bersihkan ID santri contoh dummy serta yang sudah dihapus
-  const isDummySantriId = id => typeof id === 'string' && (id.startsWith('STR-BNZ-') || id.startsWith('STR-TFZ-') || id.startsWith('STR-PST-'));
+  // Santri: hanya bersihkan ID contoh bawaan 2-3 digit (mis. STR-BNZ-01), JANGAN pernah hapus ID timestamp
+  const isDummySantriId = id => typeof id === 'string' && /^STR-(BNZ|TFZ|PST)-\d{2,3}$/.test(id);
   const isDummySetoranId = id => typeof id === 'string' && id.startsWith('SET-10');
   const isDummyAbsensiId = id => typeof id === 'string' && id.startsWith('ABS-20');
 

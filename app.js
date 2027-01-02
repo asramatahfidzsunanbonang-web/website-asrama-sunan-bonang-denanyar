@@ -447,8 +447,8 @@ function initStorage() {
     applyAppBackground(AppState.settings);
   }
 
-  // Santri: muat dari storage lokal dan bersihkan ID santri contoh dummy serta yang sudah dihapus
-  const isDummySantriId = id => typeof id === 'string' && (id.startsWith('STR-BNZ-') || id.startsWith('STR-TFZ-') || id.startsWith('STR-PST-'));
+  // Santri: hanya bersihkan ID contoh bawaan 2-3 digit (mis. STR-BNZ-01), JANGAN pernah hapus ID timestamp (STR-BNZ-17...)
+  const isDummySantriId = id => typeof id === 'string' && /^STR-(BNZ|TFZ|PST)-\d{2,3}$/.test(id);
   const isDummySetoranId = id => typeof id === 'string' && id.startsWith('SET-10');
   const isDummyAbsensiId = id => typeof id === 'string' && id.startsWith('ABS-20');
   const isDummyUjianId = id => typeof id === 'string' && (id.startsWith('UJI-BNZ-') || id.startsWith('UJI-TFZ-'));
@@ -4847,8 +4847,8 @@ function simpanFormSantri(e) {
     }
 
   } else {
-    // New Santri
-    const newId = (program === 'Binnadzor' ? 'STR-BNZ-' : 'STR-THF-') + Date.now();
+    // New Santri (pakai prefix STR-USR- agar tidak pernah tertukar dengan ID contoh bawaan)
+    const newId = 'STR-USR-' + Date.now();
     const newSantri = {
       id: newId,
       nis: nis,
@@ -9493,7 +9493,7 @@ function prosesImportExcel(event) {
       if (hNis !== -1) idxNis = hNis;
       const hNama = headerRow.findIndex(h => h.includes('nama') && !h.includes('wali'));
       if (hNama !== -1) idxNama = hNama;
-      const hJK = headerRow.findIndex(h => h.includes('kelamin') || h === 'l/p' || h === 'jk');
+      const hJK = headerRow.findIndex(h => h.includes('kelamin') || h === 'l/p' || h === 'jk' || h.includes('gender') || h.includes('putra'));
       if (hJK !== -1) idxJK = hJK;
       const hKelas = headerRow.findIndex(h => h.includes('kelas sekolah') || (h.includes('sekolah') && !h.includes('asal')));
       if (hKelas !== -1) idxKelasSekolah = hKelas;
@@ -9526,7 +9526,8 @@ function prosesImportExcel(event) {
       const nama = String(cols[idxNama] || '').trim();
       if (!nis || !nama) continue;
 
-      const jk = String(cols[idxJK] || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L';
+      const rawJkVal = String(cols[idxJK] || 'L').trim().toUpperCase();
+      const jk = (rawJkVal === 'P' || rawJkVal.includes('PUTRI') || rawJkVal.includes('PEREMPUAN') || rawJkVal.includes('WANITA')) ? 'P' : 'L';
       const kelasSekolah = idxKelasSekolah !== -1 ? String(cols[idxKelasSekolah] || '').trim() : '';
       const progCol = String(cols[idxProgram] || '').toLowerCase();
       let program = 'Binnadzor';
@@ -9551,6 +9552,7 @@ function prosesImportExcel(event) {
       let existing = AppState.santri.find(s => s.nis === nis);
       if (existing) {
         existing.nama = nama;
+        existing.jenisKelamin = jk;
         existing.program = program;
         existing.halaqah = halaqah;
         if (kelasSekolah) existing.kelasSekolah = kelasSekolah;
@@ -9603,6 +9605,9 @@ function prosesImportExcel(event) {
     }
 
     saveToStorage();
+    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+      pushLocalToCloud(true);
+    }
     renderAll();
     showToast(`Alhamdulillah! Berhasil mengimpor ${count} santri dari file Excel!`, "success");
     event.target.value = '';
@@ -11744,6 +11749,9 @@ function selesaikanTakziran(id) {
     p.statusTakziran = 'Selesai';
     p.tanggalSelesai = new Date().toISOString().split('T')[0];
     saveToStorage();
+    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+      pushLocalToCloud(true);
+    }
     renderAll();
     showToast(`✓ Takziran santri ${p.santriNama} telah ditandai SELESAI!`, "success");
   }
@@ -11756,6 +11764,9 @@ function hapusPelanggaran(id) {
   if (confirm(`Apakah Anda yakin ingin menghapus catatan pelanggaran ${p.santriNama}?`)) {
     AppState.pelanggaran = AppState.pelanggaran.filter(item => item.id !== id);
     saveToStorage();
+    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+      pushLocalToCloud(true);
+    }
     renderAll();
     showToast("Catatan pelanggaran telah dihapus.", "info");
   }
@@ -12350,6 +12361,9 @@ function hapusPerizinan(id) {
   if (confirm(`Hapus surat izin untuk ${p.santriNama}?`)) {
     AppState.perizinan = AppState.perizinan.filter(item => item.id !== id);
     saveToStorage();
+    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+      pushLocalToCloud(true);
+    }
     renderAll();
     showToast("Surat izin telah dihapus.", "info");
   }
@@ -13306,6 +13320,9 @@ function hapusEkskul(id) {
   if (confirm(`Hapus kegiatan ${e.namaKegiatan} untuk ${e.santriNama}?`)) {
     AppState.ubudiyahEkskul = AppState.ubudiyahEkskul.filter(item => item.id !== id);
     saveToStorage();
+    if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
+      pushLocalToCloud(true);
+    }
     renderAll();
     showToast("Kegiatan telah dihapus.", "info");
   }

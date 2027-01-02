@@ -4302,6 +4302,22 @@
             </div>
           </div>
 
+          <!-- Password Khusus Portal Wali (Hanya Tampil & Bisa Diubah oleh Admin Utama) -->
+          <div id="wrapFormSantriPasswordWali" style="display:none; padding:12px 14px; background:#faf8f3; border:1px solid #dfd8c8; border-radius:10px; margin-bottom:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <label class="form-label" style="margin:0; color:#0a3629; font-weight:700;">
+                Password Khusus Portal Wali <span style="font-size:11px; font-weight:600; color:#87601f;">(Opsional • Khusus Admin Utama)</span>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('formSantriPasswordWali').value='';" style="padding:3px 9px; font-size:11px;">
+                Reset ke NIS
+              </button>
+            </div>
+            <input type="text" id="formSantriPasswordWali" class="form-control" placeholder="Kosongkan untuk memakai NIS Ananda sebagai password" autocomplete="off">
+            <small style="display:block; font-size:11px; color:#636a65; margin-top:5px; line-height:1.45;">
+              Jika diisi, wali santri login menggunakan <strong>No. WA Wali + password ini</strong> (NIS tidak lagi dipakai). Hanya <strong>Admin Utama</strong> yang dapat melihat dan mengubah kolom ini.
+            </small>
+          </div>
+
           <!-- Section Khusus Jika Tahfidz (Alumni Wisuda Binnadzor) -->
           <div id="sectionWisudaFields" style="display:none; padding:12px; background:var(--light-50); border:1px solid var(--light-200); border-radius:var(--radius-md); margin-bottom:16px;">
             <h4 style="font-size:12.5px; font-weight:700; color:var(--primary-800); margin-bottom:8px;">
@@ -5682,7 +5698,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20270102-simfull"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20270102-simfix"></script>
+  <script src="app.js?v=20270102-walipass"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

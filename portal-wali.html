@@ -727,81 +727,70 @@
   <!-- ================= MAIN CONTAINER ================= -->
   <main class="portal-container">
     
-    <!-- SEARCH FORM CARD (VERIFIKASI AKSES WALI SANTRI) -->
+    <!-- LOGIN FORM CARD (VERIFIKASI AKSES WALI SANTRI) -->
     <div class="search-card" id="loginWaliCard">
       <div style="margin-bottom:8px;">
-        <span style="display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.6px; color:#8c6626; background:#fbf7ee; border:1px solid #e8d8b8; padding:3px 10px; border-radius:999px; margin-bottom:8px;">AKSES KHUSUS WALI SANTRI</span>
-        <h2 style="font-size:18px; font-weight:800; color:#1c1f1d; margin:0; letter-spacing:-0.3px;">
-          Verifikasi Data Wali Santri
+        <span style="display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.6px; color:#8c6626; background:#fbf7ee; border:1px solid #e8d8b8; padding:3px 10px; border-radius:999px; margin-bottom:8px;">AKSES PRIVAT WALI SANTRI</span>
+        <h2 style="font-size:18px; font-weight:800; color:#0a3629; margin:0; letter-spacing:-0.3px;">
+          Masuk ke Portal Wali Santri
         </h2>
       </div>
-      <p style="font-size:12.5px; color:#6e736f; margin-bottom:18px; line-height:1.55;">
-        Demi menjaga privasi data santri, riwayat kehadiran dan capaian hafalan hanya dapat diakses oleh <strong>Wali Santri resmi</strong> menggunakan Nomor WhatsApp yang terdaftar.
+      <p style="font-size:12.5px; color:#636a65; margin-bottom:18px; line-height:1.55;">
+        Masukkan <strong>Nomor WhatsApp Wali</strong> yang terdaftar di pondok beserta <strong>Password</strong> akses ananda.
       </p>
 
-      <form id="formCariSantri" onsubmit="handleCariSantri(event)">
-        <!-- Choice: NIS atau NAMA LENGKAP -->
-        <div style="margin-bottom: 16px;">
-          <label style="display:block; font-size:12px; font-weight:700; color:#3f4541; margin-bottom:6px;">
-            Metode Pencarian Ananda:
-          </label>
-          <div style="display:inline-flex; background:#f1ede4; padding:4px; border-radius:10px; border:1px solid #e6e1d6; gap:4px; flex-wrap:wrap;">
-            <button type="button" id="btnModeNis" class="search-mode-pill active" onclick="setSearchMode('nis')">
-              Nomor Induk Santri (NIS)
-            </button>
-            <button type="button" id="btnModeNama" class="search-mode-pill" onclick="setSearchMode('nama')">
-              Nama Lengkap Santri
-            </button>
-          </div>
-        </div>
-
+      <form id="formCariSantri" onsubmit="handleCariSantri(event)" autocomplete="off">
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:14px; margin-bottom:14px;">
           <div>
-            <label id="labelIdentifier" style="display:block; font-size:12px; font-weight:700; color:#3f4541; margin-bottom:4px;">
-              1. Nomor Induk Santri (NIS) <span style="color:#dc2626;">*</span>
+            <label for="inputWa" style="display:block; font-size:12px; font-weight:700; color:#3a403c; margin-bottom:5px;">
+              No. WhatsApp / HP Wali Terdaftar <span style="color:#b91c1c;">*</span>
             </label>
             <input 
-              type="text" 
-              id="inputNis" 
-              class="form-control" 
-              style="font-size:14px; padding:10px 14px; width:100%; box-sizing:border-box;" 
-              placeholder="Contoh: 20240101" 
-              autocomplete="off"
-              required>
-          </div>
-          <div>
-            <label style="display:block; font-size:12px; font-weight:700; color:#3f4541; margin-bottom:4px;">
-              2. No. WhatsApp / HP Wali Terdaftar <span style="color:#dc2626;">*</span>
-            </label>
-            <input 
-              type="text" 
+              type="tel" 
               id="inputWa" 
               class="form-control" 
               style="font-size:14px; padding:10px 14px; width:100%; box-sizing:border-box;" 
-              placeholder="Contoh: 08123456789 atau +628..." 
+              placeholder="Contoh: 0812xxxxxxxx" 
+              autocomplete="tel"
               required>
+          </div>
+          <div>
+            <label for="inputPasswordWali" style="display:block; font-size:12px; font-weight:700; color:#3a403c; margin-bottom:5px;">
+              Password <span style="color:#b91c1c;">*</span>
+            </label>
+            <div style="position:relative; display:flex; align-items:center;">
+              <input 
+                type="password" 
+                id="inputPasswordWali" 
+                class="form-control" 
+                style="font-size:14px; padding:10px 68px 10px 14px; width:100%; box-sizing:border-box;" 
+                placeholder="Masukkan password akses" 
+                autocomplete="current-password"
+                required>
+              <button type="button" id="btnTogglePassWali" onclick="togglePasswordWaliVisibility()" style="position:absolute; right:8px; background:transparent; border:none; color:#0f4c3a; font-size:11.5px; font-weight:700; cursor:pointer; padding:4px 8px; border-radius:6px;">
+                Lihat
+              </button>
+            </div>
           </div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <small id="helpIdentifier" style="color:#6e736f; font-size:11.5px;">
-            Masukkan NIS ananda (atau pilih Nama Lengkap) dan No. WhatsApp Wali yang terdaftar.
+          <small id="helpIdentifier" style="color:#6e736f; font-size:11.5px; line-height:1.45; max-width:520px;">
+            Password standar menggunakan <strong>NIS Ananda</strong> (kecuali jika sudah diganti oleh Admin Utama Pondok). Hubungi Admin jika lupa password atau ganti nomor HP.
           </small>
-          <button type="submit" class="btn btn-primary" style="padding:10px 22px; font-size:13.5px; font-weight:700; border-radius:10px;">
-            <span>Verifikasi &amp; Buka Data</span> →
+          <button type="submit" class="btn btn-primary" style="padding:10px 22px; font-size:13.5px; font-weight:700; border-radius:10px; white-space:nowrap;">
+            Masuk Portal →
           </button>
         </div>
       </form>
     </div>
 
     <!-- NOT FOUND / ACCESS DENIED ALERT -->
-    <div id="notFoundAlert" style="display:none; background:#fef2f2; border:1.5px solid #fecaca; border-radius:14px; padding:18px 20px; color:#991b1b; font-size:13px; margin-bottom:24px; line-height:1.6;">
-      <div style="font-weight:800; font-size:14px; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-        <span>🔒</span> Akses Ditolak / Data Tidak Cocok
+    <div id="notFoundAlert" style="display:none; background:#fdf4f4; border:1px solid #ecc6c6; border-radius:12px; padding:15px 18px; color:#8f2323; font-size:12.5px; margin-bottom:20px; line-height:1.55;">
+      <div id="notFoundAlertTitle" style="font-weight:800; font-size:13.5px; margin-bottom:4px;">
+        Nomor WhatsApp atau Password Tidak Cocok
       </div>
-      <div>
-        Kombinasi data santri (<strong>NIS atau Nama Santri</strong>) dan <strong>Nomor WhatsApp Wali</strong> tidak ditemukan di database resmi pesantren.
-        <br>
-        Demi perlindungan data santri, kehadiran dan capaian hafalan tidak dapat diakses oleh publik. Silakan periksa kembali NIS / Nama lengkap ananda dan No. WhatsApp Anda, atau hubungi Sekretariat Pondok Pesantren bila nomor Anda telah berganti.
+      <div id="notFoundAlertDesc">
+        Pastikan Nomor WhatsApp wali sudah terdaftar di database pondok dan password yang dimasukkan benar. Hubungi Admin Utama Pondok jika lupa password atau nomor HP telah berganti.
       </div>
     </div>
 
@@ -1009,36 +998,29 @@
       return { isLibur: false, jenis: 'aktif', hari: namaHari, keterangan: 'Hari Aktif Setoran' };
     }
 
-    let currentSearchMode = 'nis';
+    const WALI_LOCKOUT_KEY = 'sitahfidz_wali_lockout';
 
-    function setSearchMode(mode) {
-      currentSearchMode = mode;
-      const btnNis = document.getElementById('btnModeNis');
-      const btnNama = document.getElementById('btnModeNama');
-      const label = document.getElementById('labelIdentifier');
-      const input = document.getElementById('inputNis');
-      const help = document.getElementById('helpIdentifier');
+    function togglePasswordWaliVisibility() {
+      const inp = document.getElementById('inputPasswordWali');
+      const btn = document.getElementById('btnTogglePassWali');
+      if (!inp) return;
+      const isHidden = inp.type === 'password';
+      inp.type = isHidden ? 'text' : 'password';
+      if (btn) btn.textContent = isHidden ? 'Tutup' : 'Lihat';
+    }
+    window.togglePasswordWaliVisibility = togglePasswordWaliVisibility;
 
-      if (mode === 'nama') {
-        if (btnNama) btnNama.classList.add('active');
-        if (btnNis) btnNis.classList.remove('active');
-        if (label) label.innerHTML = '1. Nama Lengkap Santri <span style="color:#dc2626;">*</span>';
-        if (input) {
-          input.placeholder = 'Contoh: Muhammad Farhan / Ahmad Fauzi...';
-          input.setAttribute('aria-label', 'Nama Lengkap Santri');
-        }
-        if (help) help.textContent = 'ℹ️ Masukkan nama lengkap atau nama panggilan ananda dan No. WhatsApp Wali yang terdaftar.';
-      } else {
-        if (btnNis) btnNis.classList.add('active');
-        if (btnNama) btnNama.classList.remove('active');
-        if (label) label.innerHTML = '1. Nomor Induk Santri (NIS) <span style="color:#dc2626;">*</span>';
-        if (input) {
-          input.placeholder = 'Contoh: 20240101';
-          input.setAttribute('aria-label', 'Nomor Induk Santri');
-        }
-        if (help) help.textContent = 'ℹ️ Masukkan Nomor Induk Santri (NIS) ananda dan No. WhatsApp Wali yang terdaftar di pondok.';
+    function getWaliLockoutState() {
+      try {
+        return JSON.parse(localStorage.getItem(WALI_LOCKOUT_KEY) || '{"fails":0,"lockedUntil":0}') || { fails: 0, lockedUntil: 0 };
+      } catch (e) {
+        return { fails: 0, lockedUntil: 0 };
       }
-      if (input) input.focus();
+    }
+
+    function saveWaliLockoutState(st) {
+      if (isWaliDemoMode) return;
+      try { localStorage.setItem(WALI_LOCKOUT_KEY, JSON.stringify(st)); } catch (e) {}
     }
 
     function normalizePhone(p) {
@@ -1049,24 +1031,24 @@
       return clean;
     }
 
-    function normalizeText(t) {
-      if (!t) return '';
-      return String(t)
-        .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, '')
-        .trim()
-        .replace(/\s+/g, ' ');
+    function showWaliLoginError(title, desc) {
+      const notFoundAlert = document.getElementById('notFoundAlert');
+      const tEl = document.getElementById('notFoundAlertTitle');
+      const dEl = document.getElementById('notFoundAlertDesc');
+      if (tEl && title) tEl.textContent = title;
+      if (dEl && desc) dEl.textContent = desc;
+      if (notFoundAlert) notFoundAlert.style.display = 'block';
     }
 
     function handleCariSantri(e) {
       if (e) e.preventDefault();
-      const inputNis = document.getElementById('inputNis')?.value.trim() || '';
       const inputWa = document.getElementById('inputWa')?.value.trim() || '';
-      verifikasiAksesWali(inputNis, inputWa);
+      const inputPass = document.getElementById('inputPasswordWali')?.value.trim() || '';
+      verifikasiAksesWali(inputWa, inputPass);
     }
 
-    function verifikasiAksesWali(nis, wa) {
-      const rawQuery = (nis || '').trim();
+    function verifikasiAksesWali(wa, passwordInput) {
+      const rawPass = (passwordInput || '').trim();
       const cleanWa = normalizePhone(wa);
 
       const notFoundAlert = document.getElementById('notFoundAlert');
@@ -1077,59 +1059,74 @@
       if (notFoundAlert) notFoundAlert.style.display = 'none';
       if (multipleCard) multipleCard.style.display = 'none';
 
-      if (!rawQuery || !cleanWa) {
-        if (notFoundAlert) notFoundAlert.style.display = 'block';
-        return;
+      // Proteksi anti-tebak: kunci 15 menit setelah 5x salah
+      if (!isWaliDemoMode) {
+        const lockSt = getWaliLockoutState();
+        if (lockSt.lockedUntil && Date.now() < lockSt.lockedUntil) {
+          const minsLeft = Math.max(1, Math.ceil((lockSt.lockedUntil - Date.now()) / 60000));
+          showWaliLoginError(
+            'Akses Dikunci Sementara',
+            `Terlalu banyak percobaan salah. Silakan tunggu ${minsLeft} menit lagi atau hubungi Admin Utama Pondok.`
+          );
+          return;
+        }
       }
 
-      const queryCleanDigits = rawQuery.replace(/\D/g, '');
-      const queryNormText = normalizeText(rawQuery);
+      if (!rawPass || !cleanWa || cleanWa.length < 8) {
+        showWaliLoginError(
+          'Nomor WhatsApp atau Password Belum Lengkap',
+          'Masukkan Nomor WhatsApp wali terdaftar dan password akses ananda.'
+        );
+        return;
+      }
 
       const matches = (portalSantri || []).filter(s => {
         if (!s) return false;
 
-        const sWaNorm = normalizePhone(s.noHpWali || '');
-        if (!sWaNorm) return false;
+        const sWaNorm = normalizePhone(s.noHpWali || s.noWaWali || '');
+        if (!sWaNorm || sWaNorm !== cleanWa) return false;
 
-        // WA match: either equal or suffixes match (handling leading area/country codes)
-        const isWaMatch = (
-          sWaNorm === cleanWa ||
-          (cleanWa.length >= 7 && sWaNorm.endsWith(cleanWa)) ||
-          (sWaNorm.length >= 7 && cleanWa.endsWith(sWaNorm))
-        );
+        // Opsi 2: Jika Admin Utama sudah mengatur password khusus (s.passwordWali), WAJIB pakai password itu;
+        // jika kosong, otomatis menggunakan NIS Ananda sebagai password.
+        const customPass = String(s.passwordWali || '').trim();
+        if (customPass) {
+          return rawPass === customPass;
+        }
 
-        if (!isWaMatch) return false;
-
-        const sNisDigits = (s.nis || '').replace(/\D/g, '');
-        const sNamaNorm = normalizeText(s.nama || '');
-
-        // NIS matching (digits only or exact code)
-        const isNisMatch = queryCleanDigits.length > 0 && (
-          sNisDigits === queryCleanDigits ||
-          String(s.nis || '').toLowerCase().trim() === rawQuery.toLowerCase()
-        );
-
-        // Name matching (partial or full text match)
-        const isNameMatch = queryNormText.length >= 2 && (
-          sNamaNorm === queryNormText ||
-          sNamaNorm.includes(queryNormText) ||
-          queryNormText.includes(sNamaNorm)
-        );
-
-        return isNisMatch || isNameMatch;
+        const nisExact = String(s.nis || '').trim();
+        if (!nisExact) return false;
+        const nisDigits = nisExact.replace(/\D/g, '');
+        const passDigits = rawPass.replace(/\D/g, '');
+        return rawPass.toLowerCase() === nisExact.toLowerCase() || (nisDigits.length >= 4 && nisDigits === passDigits && passDigits === rawPass);
       });
 
       if (matches.length === 0) {
         if (resultCard) resultCard.style.display = 'none';
         if (verifiedBar) verifiedBar.style.display = 'none';
         if (multipleCard) multipleCard.style.display = 'none';
-        if (notFoundAlert) notFoundAlert.style.display = 'block';
+
+        let errDesc = 'Kombinasi Nomor WhatsApp Wali dan Password tidak cocok. Pastikan menggunakan NIS ananda (atau password khusus dari Admin Utama jika sudah pernah diganti).';
+        if (!isWaliDemoMode) {
+          const cur = getWaliLockoutState();
+          const nextFails = (cur.fails || 0) + 1;
+          if (nextFails >= 5) {
+            saveWaliLockoutState({ fails: 0, lockedUntil: Date.now() + 15 * 60 * 1000 });
+            showWaliLoginError('Akses Dikunci 15 Menit', 'Terlalu banyak percobaan salah (5 kali). Demi privasi santri, akses dikunci sementara selama 15 menit.');
+            return;
+          }
+          saveWaliLockoutState({ fails: nextFails, lockedUntil: 0 });
+          errDesc += ` (Sisa percobaan: ${5 - nextFails})`;
+        }
+        showWaliLoginError('Nomor WhatsApp atau Password Tidak Cocok', errDesc);
         return;
       }
 
+      // Login berhasil -> reset penghitung salah
+      saveWaliLockoutState({ fails: 0, lockedUntil: 0 });
+
       if (matches.length === 1) {
         if (multipleCard) multipleCard.style.display = 'none';
-        sessionStorage.setItem('sitahfidz_wali_nis', matches[0].nis);
+        if (!isWaliDemoMode) sessionStorage.setItem('sitahfidz_wali_nis', matches[0].nis);
         showSantriData(matches[0]);
         return;
       }
@@ -1221,11 +1218,18 @@
       const loginCard = document.getElementById('loginWaliCard');
       if (loginCard) {
         loginCard.style.display = 'block';
-        const inputNis = document.getElementById('inputNis');
+        const inputPass = document.getElementById('inputPasswordWali');
         const inputWa = document.getElementById('inputWa');
-        if (inputNis) inputNis.value = '';
-        if (inputWa) inputWa.value = '';
-        if (inputNis) inputNis.focus();
+        if (inputPass) {
+          inputPass.value = '';
+          inputPass.type = 'password';
+        }
+        const btnToggle = document.getElementById('btnTogglePassWali');
+        if (btnToggle) btnToggle.textContent = 'Lihat';
+        if (inputWa) {
+          inputWa.value = '';
+          inputWa.focus();
+        }
       }
     }
 
@@ -1252,45 +1256,15 @@
         }
       } catch (e) {}
 
-      // Check URL query parameters (e.g. from homepage quick-search or direct links)
+      // Check URL query parameters (hanya pra-isi No. WA bila ada; password/NIS tidak pernah otomatis terbuka lewat URL)
       try {
         const urlParams = new URLSearchParams(window.location.search);
-        const qParam = urlParams.get('q') || '';
-        const nisParam = urlParams.get('nis') || '';
-        const namaParam = urlParams.get('nama') || '';
         const waParam = urlParams.get('wa') || '';
-
-        const inputIdentifier = document.getElementById('inputNis');
         const inputWa = document.getElementById('inputWa');
-
         if (waParam && inputWa) {
           inputWa.value = waParam;
-        }
-
-        if (nisParam) {
-          setSearchMode('nis');
-          if (inputIdentifier) inputIdentifier.value = nisParam;
-        } else if (namaParam) {
-          setSearchMode('nama');
-          if (inputIdentifier) inputIdentifier.value = namaParam;
-        } else if (qParam) {
-          // Auto detect if query looks like NIS digits or Name letters
-          const isAllDigits = /^\d+$/.test(qParam.trim());
-          if (isAllDigits) {
-            setSearchMode('nis');
-          } else {
-            setSearchMode('nama');
-          }
-          if (inputIdentifier) inputIdentifier.value = qParam.trim();
-        }
-
-        // If both query/identifier and WA number are in URL, auto verify
-        const identVal = (nisParam || namaParam || qParam || '').trim();
-        if (identVal && waParam) {
-          verifikasiAksesWali(identVal, waParam);
-          return;
-        } else if (identVal && inputWa) {
-          inputWa.focus();
+          const inputPass = document.getElementById('inputPasswordWali');
+          if (inputPass) inputPass.focus();
         }
       } catch (err) {}
 
@@ -2633,6 +2607,7 @@
           <span><strong>SIMULASI PORTAL WALI</strong> (Aman di memori):</span>
           <button type="button" id="btnDemoThf" onclick="activateWaliDemoSimulation('tahfidz')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Putra (Tahfidz)</button>
           <button type="button" id="btnDemoBnz" onclick="activateWaliDemoSimulation('binnadzor')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Putri (Binnadzor)</button>
+          <button type="button" id="btnDemoLoginWali" onclick="logoutWali()" style="background:#fff; color:#0a3629; border:1px solid #0a3629; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">3. Tes Layar Login</button>
           <span style="opacity:0.4;">|</span>
           <a href="index.html?demo=psb" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">PSB</a>
           <a href="panel-ustadz.html?demo=ustadz" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Panel Ustadz</a>

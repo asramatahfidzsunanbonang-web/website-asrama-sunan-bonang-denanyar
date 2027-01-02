@@ -4643,6 +4643,13 @@ function openModalSantri(santriId = null) {
     halaqahSelect.appendChild(opt);
   });
 
+  const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || (window.isAdminDemoMode ? 'ADMIN' : '');
+  const isAdminUtamaRole = activeRoleNow === 'ADMIN';
+  const wrapPassWali = document.getElementById('wrapFormSantriPasswordWali');
+  const inpPassWali = document.getElementById('formSantriPasswordWali');
+  if (wrapPassWali) wrapPassWali.style.display = isAdminUtamaRole ? 'block' : 'none';
+  if (inpPassWali) inpPassWali.value = '';
+
   if (santriId) {
     const s = AppState.santri.find(item => item.id === santriId);
     if (!s) return;
@@ -4666,6 +4673,7 @@ function openModalSantri(santriId = null) {
     document.getElementById('formSantriTanggalMasuk').value = s.tanggalMasuk || '';
     document.getElementById('formSantriNamaWali').value = s.namaWali || '';
     document.getElementById('formSantriNoHpWali').value = s.noHpWali || '';
+    if (isAdminUtamaRole && inpPassWali) inpPassWali.value = s.passwordWali || '';
 
     if (s.program === 'Tahfidz') {
       document.getElementById('sectionWisudaFields').style.display = 'block';
@@ -4783,6 +4791,9 @@ function simpanFormSantri(e) {
   const tglMasuk = document.getElementById('formSantriTanggalMasuk').value;
   const namaWali = document.getElementById('formSantriNamaWali').value.trim();
   const noHpWali = document.getElementById('formSantriNoHpWali').value.trim();
+  const activeRoleNow = sessionStorage.getItem('sitahfidz_active_role') || (window.isAdminDemoMode ? 'ADMIN' : '');
+  const isAdminUtamaRole = activeRoleNow === 'ADMIN';
+  const passwordWaliInput = isAdminUtamaRole ? (document.getElementById('formSantriPasswordWali')?.value.trim() || '') : null;
 
   let targetSantri = id ? AppState.santri.find(s => s.id === id) : null;
 
@@ -4797,6 +4808,9 @@ function simpanFormSantri(e) {
     targetSantri.tanggalMasuk = tglMasuk;
     targetSantri.namaWali = namaWali;
     targetSantri.noHpWali = noHpWali;
+    if (isAdminUtamaRole) {
+      targetSantri.passwordWali = passwordWaliInput;
+    }
 
     if (program === 'Tahfidz') {
       if (!targetSantri.binnadzorProgress) targetSantri.binnadzorProgress = {};
@@ -4849,6 +4863,7 @@ function simpanFormSantri(e) {
       asrama: asrama,
       namaWali: namaWali,
       noHpWali: noHpWali,
+      passwordWali: isAdminUtamaRole ? (passwordWaliInput || '') : '',
       tanggalMasuk: tglMasuk,
       statusSantri: "Aktif",
       binnadzorProgress: {

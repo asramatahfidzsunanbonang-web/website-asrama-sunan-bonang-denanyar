@@ -873,7 +873,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261231-ustadzauth"></script>
+  <script src="firebase-sync.js?v=20270102-simfull"></script>
   <script>
     let portalSettings, portalSantri, portalSetoran, portalAbsensi, portalPelanggaran, portalPerizinan, portalJamaah, portalEkskul, portalUstadz;
     let isWaliDemoMode = false;
@@ -2630,10 +2630,14 @@
         banner.id = 'waliDemoSimBanner';
         banner.style.cssText = 'background:#fef08a; color:#422006; border-bottom:1.5px solid #eab308; padding:10px 14px; font-size:12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; position:sticky; top:0; z-index:9999; text-align:center;';
         banner.innerHTML = `
-          <span><strong>MODE SIMULASI SEMENTARA</strong> (Data contoh — tidak tersimpan di database):</span>
-          <button type="button" id="btnDemoThf" onclick="activateWaliDemoSimulation('tahfidz')" style="border:none; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Contoh Tahfidz (Putra)</button>
-          <button type="button" id="btnDemoBnz" onclick="activateWaliDemoSimulation('binnadzor')" style="border:none; border-radius:999px; padding:4px 11px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Contoh Binnadzor (Putri)</button>
-          <a href="portal-wali.html" style="background:#ffffff; color:#0a3629; border:1px solid #0a3629; text-decoration:none; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700;">Keluar Simulasi →</a>
+          <span><strong>SIMULASI PORTAL WALI</strong> (Aman di memori):</span>
+          <button type="button" id="btnDemoThf" onclick="activateWaliDemoSimulation('tahfidz')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Putra (Tahfidz)</button>
+          <button type="button" id="btnDemoBnz" onclick="activateWaliDemoSimulation('binnadzor')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Putri (Binnadzor)</button>
+          <span style="opacity:0.4;">|</span>
+          <a href="index.html?demo=psb" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">PSB</a>
+          <a href="panel-ustadz.html?demo=ustadz" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Panel Ustadz</a>
+          <a href="admin-tahfidz.html?demo=pengurus" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keamanan &amp; Ubudiyah</a>
+          <a href="portal-wali.html" style="background:#422006; color:#fef08a; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keluar</a>
         `;
         document.body.insertBefore(banner, document.body.firstChild);
       }

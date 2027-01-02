@@ -2101,7 +2101,17 @@ async function pushLocalToCloudV1Legacy() {
 }
 
 // ================= PUBLIC SYNC ENTRYPOINTS =================
+function isSimulationDemoMode() {
+  try {
+    return Boolean(new URLSearchParams(window.location.search).get('demo'));
+  } catch (e) {
+    return false;
+  }
+}
+window.isSimulationDemoMode = isSimulationDemoMode;
+
 function pushLocalToCloud(force = false) {
+  if (isSimulationDemoMode()) return;
   if (!cloudDb || !isFirebaseInitialized || isApplyingCloudUpdate || isMigratingToV2) return;
   if (!getFirebaseAuthUser()) {
     console.log('[CloudSync] Lewati unggah ke Cloud karena belum login Firebase Auth.');
@@ -2134,6 +2144,10 @@ function pushLocalToCloud(force = false) {
 }
 
 function paksaUnggahKeCloud() {
+  if (isSimulationDemoMode()) {
+    if (typeof showToast === 'function') showToast('Mode Simulasi aktif: Data contoh tidak dikirim ke Cloud Firestore.', 'info');
+    return;
+  }
   if (!cloudDb) {
     if (typeof showToast === 'function') showToast('Database Cloud belum terhubung! Periksa koneksi internet.', 'error');
     return;
@@ -2154,6 +2168,10 @@ function paksaUnggahKeCloud() {
 }
 
 function paksaTarikDariCloud() {
+  if (isSimulationDemoMode()) {
+    if (typeof showToast === 'function') showToast('Mode Simulasi aktif: Tidak menarik data asli dari Cloud.', 'info');
+    return;
+  }
   if (!cloudDb) {
     if (typeof showToast === 'function') showToast('Database Cloud belum terhubung! Periksa koneksi internet.', 'error');
     return;
@@ -2209,6 +2227,10 @@ async function detectSchemaAndStartListeners() {
 }
 
 function initFirebaseSync() {
+  if (isSimulationDemoMode()) {
+    updateSyncStatusBadge('offline', 'Mode Simulasi (Aman)');
+    return;
+  }
   if (typeof firebase === 'undefined') {
     updateSyncStatusBadge('offline', 'Firebase Offline');
     return;

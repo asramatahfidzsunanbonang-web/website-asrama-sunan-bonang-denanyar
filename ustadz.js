@@ -100,6 +100,13 @@ function isSameHalaqah(h1, h2, listHalaqah) {
 
 // ================= INITIALIZATION =================
 document.addEventListener('DOMContentLoaded', () => {
+  try {
+    if (new URLSearchParams(window.location.search).get('demo') === 'ustadz') {
+      activateUstadzDemoSimulation('putra');
+      return;
+    }
+  } catch (e) {}
+
   initUstadzStorage();
   checkUstadzPinProtection();
   initUstadzHeader();
@@ -232,6 +239,7 @@ function initUstadzStorage() {
 }
 
 function saveUstadzStorage(saveSantri = false) {
+  if (window.isUstadzDemoMode) return;
   localStorage.setItem(STORAGE_KEYS.ABSENSI, JSON.stringify(UstadzState.absensi));
   localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(UstadzState.setoran));
   if (saveSantri) {
@@ -626,6 +634,7 @@ function applyLoggedInPersonalUstadzMode() {
 }
 
 function checkUstadzPinProtection() {
+  if (window.isUstadzDemoMode) return;
   const isProtected = UstadzState.settings.isPinProtected !== false;
   const fbUser = (typeof getFirebaseAuthUser === 'function') ? getFirebaseAuthUser() : null;
   const isUnlocked = Boolean(fbUser && fbUser.email);
@@ -754,6 +763,10 @@ async function handleVerifyUstadzPin(e) {
 }
 
 async function lockUstadzPanel() {
+  if (window.isUstadzDemoMode) {
+    previewUstadzDemoLoginScreen(true);
+    return;
+  }
   if (confirm("Keluar dan kunci kembali halaman Panel Ustadz?")) {
     sessionStorage.removeItem('sitahfidz_ustadz_unlocked');
     try {
@@ -3249,3 +3262,130 @@ function renderStatusHariBanner(containerId, dateStr, settings) {
     container.style.display = 'block';
   }
 }
+
+// ================= MODE SIMULASI SEMENTARA PANEL USTADZ (?demo=ustadz) =================
+function previewUstadzDemoLoginScreen(showOverlay) {
+  const overlay = document.getElementById('pinLockOverlay');
+  if (!overlay) return;
+  if (showOverlay) {
+    overlay.style.display = 'flex';
+    overlay.classList.add('active');
+    let closeBtn = document.getElementById('btnDemoCloseLoginPreview');
+    if (!closeBtn) {
+      closeBtn = document.createElement('button');
+      closeBtn.id = 'btnDemoCloseLoginPreview';
+      closeBtn.type = 'button';
+      closeBtn.onclick = () => previewUstadzDemoLoginScreen(false);
+      closeBtn.style.cssText = 'position:fixed; top:56px; right:16px; z-index:100060; background:#fef08a; color:#422006; border:1.5px solid #ca8a04; border-radius:999px; padding:7px 14px; font-size:12px; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.25);';
+      closeBtn.textContent = '✕ Tutup Preview Layar Login';
+      document.body.appendChild(closeBtn);
+    }
+    closeBtn.style.display = 'inline-block';
+  } else {
+    overlay.style.display = 'none';
+    overlay.classList.remove('active');
+    const closeBtn = document.getElementById('btnDemoCloseLoginPreview');
+    if (closeBtn) closeBtn.style.display = 'none';
+  }
+}
+window.previewUstadzDemoLoginScreen = previewUstadzDemoLoginScreen;
+
+function activateUstadzDemoSimulation(profileKey = 'putra') {
+  window.isUstadzDemoMode = true;
+  previewUstadzDemoLoginScreen(false);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const hPutra1 = 'Halaqah Ust. Misbahul Mujtahidin (Tahfidz Putra)';
+  const hPutra2 = 'Halaqah Ust. Ahmad Burhanuddin (Tahfidz Putra)';
+  const hPutri1 = 'Kelas Putri Binnadzor A1 (Ustdzh. Maryam)';
+  const hPutri2 = 'Halaqah Tahfidz Putri 1 (Ustdzh. Latifah)';
+
+  UstadzState.settings = {
+    ...(typeof DEFAULT_SETTINGS !== 'undefined' ? DEFAULT_SETTINGS : {}),
+    namaPondok: 'Asrama Tahfidz Sunan Bonang',
+    kepalaTahfidz: 'Ust. Misbahul Mujtahidin',
+    daftarKelasBinnadzor: ['Kelas A (Ust. Fatih Prayogi)'],
+    daftarKelasBinnadzorPutri: [hPutri1],
+    daftarHalaqahTahfidz: [hPutra1, hPutra2],
+    daftarHalaqahTahfidzPutri: [hPutri2],
+    daftarHalaqahPascaTahfidz: [],
+    daftarHalaqahPascaTahfidzPutri: [],
+    daftarHalaqah: [hPutra1, hPutra2, hPutri1, hPutri2],
+    hariAktifSetoran: ['Sabtu', 'Ahad', 'Senin', 'Selasa', 'Rabu'],
+    hariLiburRutin: ['Kamis', 'Jumat'],
+    daftarHariLiburKondisional: [],
+    isPinProtected: false
+  };
+
+  if (!UstadzState._demoSeeded) {
+    UstadzState._demoSeeded = true;
+    UstadzState.santri = [
+      { id: 'DM-U-1', nis: '20270001', nama: 'Ahmad Fauzan Al-Ghifari', jenisKelamin: 'L', program: 'Tahfidz', halaqah: hPutra1, kelasSekolah: '8 MTsN 4', asrama: 'Kamar 04', tahfidzProgress: { totalJuzHafal: 11, juzZiyadahList: [1,2,3,4,5,6,7,8,9,29,30], juzMutqinList: [1,2,3,4,5,6,7,29,30], terakhirSetor: 'Juz 9 QS. Al-Anfal' } },
+      { id: 'DM-U-2', nis: '20270002', nama: 'Muhammad Rizqi Maulana', jenisKelamin: 'L', program: 'Tahfidz', halaqah: hPutra1, kelasSekolah: '9 MTs MM', asrama: 'Kamar 04', tahfidzProgress: { totalJuzHafal: 6, juzZiyadahList: [1,2,3,4,5,30], juzMutqinList: [1,2,3,30], terakhirSetor: 'Juz 5 QS. An-Nisa' } },
+      { id: 'DM-U-3', nis: '20270003', nama: 'Naufal Hakim Ramadhan', jenisKelamin: 'L', program: 'Tahfidz', halaqah: hPutra1, kelasSekolah: '10 MAN 4', asrama: 'Kamar 05', tahfidzProgress: { totalJuzHafal: 15, juzZiyadahList: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15], juzMutqinList: [1,2,3,4,5,6,7,8,9,10], terakhirSetor: 'Juz 15 QS. Al-Isra' } },
+      { id: 'DM-U-4', nis: '20270004', nama: 'Dzaky Fairuz Abdillah', jenisKelamin: 'L', program: 'Tahfidz', halaqah: hPutra1, kelasSekolah: '7 MTsN 4', asrama: 'Kamar 03', tahfidzProgress: { totalJuzHafal: 3, juzZiyadahList: [1,2,30], juzMutqinList: [1,30], terakhirSetor: 'Juz 2 QS. Al-Baqarah' } },
+      { id: 'DM-U-5', nis: '20270005', nama: 'Farhan Syauqi (Halaqah Badal)', jenisKelamin: 'L', program: 'Tahfidz', halaqah: hPutra2, kelasSekolah: '8 SMP MM', asrama: 'Kamar 06', tahfidzProgress: { totalJuzHafal: 8, juzZiyadahList: [1,2,3,4,5,6,7,8], juzMutqinList: [1,2,3,4,5], terakhirSetor: 'Juz 8 QS. Al-Anam' } },
+      { id: 'DM-U-6', nis: '20270006', nama: 'Ilham Firdaus (Halaqah Badal)', jenisKelamin: 'L', program: 'Tahfidz', halaqah: hPutra2, kelasSekolah: '10 MAMM', asrama: 'Kamar 06', tahfidzProgress: { totalJuzHafal: 12, juzZiyadahList: [1,2,3,4,5,6,7,8,9,10,11,12], juzMutqinList: [1,2,3,4,5,6,7,8], terakhirSetor: 'Juz 12 QS. Hud' } },
+      { id: 'DM-U-7', nis: '20270007', nama: 'Siti Aisyah Rahmawati', jenisKelamin: 'P', program: 'Binnadzor', halaqah: hPutri1, kelasSekolah: '7 MTs MM', asrama: 'Putri Kamar 02', binnadzorProgress: { terakhirBacaan: 'Juz 24 (QS. Az-Zumar)', hafalanJuz30: 100, hafalanJuz29: 90, hafalanJuz28: 75 } },
+      { id: 'DM-U-8', nis: '20270008', nama: 'Nayla Khairunnisa', jenisKelamin: 'P', program: 'Binnadzor', halaqah: hPutri1, kelasSekolah: '8 MTsN 4', asrama: 'Putri Kamar 02', binnadzorProgress: { terakhirBacaan: 'Juz 19 (QS. Al-Furqan)', hafalanJuz30: 100, hafalanJuz29: 80, hafalanJuz28: 40 } },
+      { id: 'DM-U-9', nis: '20270009', nama: 'Fatimah Az-Zahra', jenisKelamin: 'P', program: 'Binnadzor', halaqah: hPutri1, kelasSekolah: '7 SMP MM', asrama: 'Putri Kamar 01', binnadzorProgress: { terakhirBacaan: 'Juz 12 (QS. Yusuf)', hafalanJuz30: 95, hafalanJuz29: 50, hafalanJuz28: 20 } },
+      { id: 'DM-U-10', nis: '20270010', nama: 'Hafshah Al-Mubarokah (Badal Putri)', jenisKelamin: 'P', program: 'Tahfidz', halaqah: hPutri2, kelasSekolah: '10 MAN 4', asrama: 'Putri Kamar 05', tahfidzProgress: { totalJuzHafal: 4, juzZiyadahList: [1,2,3,30], juzMutqinList: [1,2,30] } }
+    ];
+
+    UstadzState.setoran = [
+      { id: 'DM-SET-1', santriId: 'DM-U-1', santriNama: 'Ahmad Fauzan Al-Ghifari', program: 'Tahfidz', halaqah: hPutra1, tanggal: todayStr, sesi: 'Shubuh', jenisSetoran: 'Ziyadah', juz: 9, suratNo: 8, suratNama: 'Al-Anfal', ayatAwal: 1, ayatAkhir: 40, halamanAwal: 177, halamanAkhir: 181, halaman: 5, nilai: 'Mumtaz (A)', catatan: 'Bacaan lancar, makhraj sangat jelas.', penyimak: 'Ust. Misbahul Mujtahidin' },
+      { id: 'DM-SET-2', santriId: 'DM-U-7', santriNama: 'Siti Aisyah Rahmawati', program: 'Binnadzor', halaqah: hPutri1, tanggal: todayStr, sesi: 'Shubuh', jenisSetoran: "Bacaan Al-Qur'an (Bin-Nadzor)", juz: 24, suratNo: 39, suratNama: 'Az-Zumar', ayatAwal: 32, ayatAkhir: 52, halamanAwal: 462, halamanAkhir: 465, halaman: 4, nilai: 'Mumtaz (A)', catatan: 'Tajwid & waqaf sangat rapi.', penyimak: 'Ustdzh. Maryam' }
+    ];
+
+    UstadzState.absensi = [
+      { id: 'DM-ABS-1', tanggal: todayStr, sesi: 'Shubuh', santriId: 'DM-U-1', santriNama: 'Ahmad Fauzan Al-Ghifari', program: 'Tahfidz', halaqah: hPutra1, status: 'Hadir (Setor)', keterangan: 'Setor QS. Al-Anfal (Hlm 177-181)', dicatatOleh: 'Ust. Misbahul Mujtahidin' },
+      { id: 'DM-ABS-2', tanggal: todayStr, sesi: 'Shubuh', santriId: 'DM-U-7', santriNama: 'Siti Aisyah Rahmawati', program: 'Binnadzor', halaqah: hPutri1, status: 'Hadir (Setor)', keterangan: 'Binnadzor QS. Az-Zumar', dicatatOleh: 'Ustdzh. Maryam' }
+    ];
+  }
+
+  const isPutri = profileKey === 'putri';
+  UstadzState.loggedInUstadz = isPutri
+    ? { username: 'maryam', name: 'Ustdzh. Maryam', halaqah: hPutri1, active: true }
+    : { username: 'misbah', name: 'Ust. Misbahul Mujtahidin', halaqah: hPutra1, active: true };
+
+  initUstadzHeader();
+  initUstadzDropdowns();
+  autoSelectActiveSesi();
+  pilihMyUstadz(UstadzState.loggedInUstadz.halaqah);
+  updateUstadzPersonalBarUI();
+  syncUstadzWorkspaceVisibility();
+
+  // Banner simulasi atas
+  let banner = document.getElementById('ustadzDemoSimBanner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'ustadzDemoSimBanner';
+    banner.style.cssText = 'background:#fef08a; color:#422006; border-bottom:1.5px solid #eab308; padding:9px 12px; font-size:12px; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; position:sticky; top:0; z-index:100050; text-align:center;';
+    banner.innerHTML = `
+      <span><strong>SIMULASI PANEL USTADZ</strong> (Aman di memori):</span>
+      <button type="button" id="btnDemoUstPutra" onclick="activateUstadzDemoSimulation('putra')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">1. Ust. Misbah (Putra)</button>
+      <button type="button" id="btnDemoUstPutri" onclick="activateUstadzDemoSimulation('putri')" style="border:none; border-radius:999px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">2. Ustdzh. Maryam (Putri)</button>
+      <button type="button" onclick="previewUstadzDemoLoginScreen(true)" style="background:#fff; color:#0a3629; border:1px solid #0a3629; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:700; cursor:pointer;">3. Layar Login &amp; PWA</button>
+      <span style="opacity:0.4;">|</span>
+      <a href="index.html?demo=psb" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">PSB</a>
+      <a href="admin-tahfidz.html?demo=pengurus" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keamanan &amp; Ubudiyah</a>
+      <a href="portal-wali.html?demo=wali" style="background:#fff; color:#1f2522; border:1px solid #a16207; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Portal Wali</a>
+      <a href="panel-ustadz.html" style="background:#422006; color:#fef08a; text-decoration:none; border-radius:999px; padding:3px 9px; font-size:11px; font-weight:700;">Keluar</a>
+    `;
+    document.body.insertBefore(banner, document.body.firstChild);
+  }
+
+  const bP = document.getElementById('btnDemoUstPutra');
+  const bPi = document.getElementById('btnDemoUstPutri');
+  if (bP) {
+    bP.style.background = !isPutri ? '#0a3629' : '#ffffff';
+    bP.style.color = !isPutri ? '#ffffff' : '#0a3629';
+  }
+  if (bPi) {
+    bPi.style.background = isPutri ? '#9d174d' : '#ffffff';
+    bPi.style.color = isPutri ? '#ffffff' : '#9d174d';
+  }
+
+  showToast(`Mode Simulasi aktif sebagai ${UstadzState.loggedInUstadz.name}. Silakan coba absen, catat setoran, & tombol "+ Badal Guru Lain" (aman di memori).`, 'info');
+}
+window.activateUstadzDemoSimulation = activateUstadzDemoSimulation;

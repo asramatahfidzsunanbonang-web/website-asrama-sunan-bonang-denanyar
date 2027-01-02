@@ -18940,25 +18940,18 @@ function filterPsbTable() {
     const regNo = escapeHtml(p.noRegistrasi || `PSB-${displayIdx + 1}`);
     const tglDaftar = p.tanggalDaftar ? formatTanggalIndo(p.tanggalDaftar) : '-';
 
-    // Status badge style
-    let statusBadge = '';
     const st = p.status || 'Menunggu Seleksi';
-    if (st === 'Diterima') {
-      statusBadge = '<span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:800;">✓ Diterima</span>';
-    } else if (st === 'Lolos Seleksi') {
-      statusBadge = '<span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:800;">⭐ Lolos Seleksi</span>';
-    } else if (st === 'Tidak Lolos') {
-      statusBadge = '<span class="badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; font-weight:700;">✕ Tidak Lolos</span>';
-    } else {
-      statusBadge = '<span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-weight:700;">⏳ Menunggu Seleksi</span>';
-    }
+    let stSelectStyle = 'background:#f9f3e5; color:#87601f; border-color:#e3cfa3;';
+    if (st === 'Diterima') stSelectStyle = 'background:#edf5f0; color:#0f4c3a; border-color:#b7d4c4;';
+    else if (st === 'Lolos Seleksi') stSelectStyle = 'background:#f1f6f3; color:#145e48; border-color:#c5ddd0;';
+    else if (st === 'Tidak Lolos') stSelectStyle = 'background:#fdf2f2; color:#9e2a2b; border-color:#e7c2c2;';
 
-    // Gender badge
+    // Tag Putra / Putri tenang & serasi Warm Ivory
     const jkBadge = p.jenisKelamin === 'P'
-      ? '<span class="badge" style="background:#fce7f3; color:#be185d; font-size:11px;">🧕 Putri</span>'
-      : '<span class="badge" style="background:#e0e7ff; color:#3730a3; font-size:11px;">👳 Putra</span>';
+      ? '<span class="psb-tag is-gold">Putri</span>'
+      : '<span class="psb-tag is-emerald">Putra</span>';
 
-    // Berkas pills
+    // Berkas pills minimalis
     const hasFoto = Boolean(p.fotoSantri);
     const hasKk = Boolean(p.fotoKK);
     const hasKtp = Boolean(p.fotoKTP);
@@ -18966,111 +18959,103 @@ function filterPsbTable() {
     const hasAkta = Boolean(p.fotoAkta);
 
     const btnFoto = hasFoto
-      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoSantri', 'Pas Foto 3x4 - ${escapeHtml(p.nama)}')" title="Lihat Pas Foto">📸 Foto</button>`
-      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- Foto</span>`;
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoSantri', 'Pas Foto 3x4 - ${escapeHtml(p.nama)}')" title="Lihat Pas Foto">Foto</button>`
+      : `<span class="psb-doc-btn is-empty">- Foto</span>`;
 
     const btnKk = hasKk
-      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKK', 'Kartu Keluarga (KK) - ${escapeHtml(p.nama)}')" title="Lihat Kartu Keluarga">📄 KK</button>`
-      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KK</span>`;
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKK', 'Kartu Keluarga (KK) - ${escapeHtml(p.nama)}')" title="Lihat Kartu Keluarga">KK</button>`
+      : `<span class="psb-doc-btn is-empty">- KK</span>`;
 
     const btnKtp = hasKtp
-      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Ayah - ${escapeHtml(p.nama)}')" title="Lihat KTP Ayah">🪪 KTP A</button>`
-      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KTP A</span>`;
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKTP', 'KTP Ayah - ${escapeHtml(p.nama)}')" title="Lihat KTP Ayah">KTP A</button>`
+      : `<span class="psb-doc-btn is-empty">- KTP A</span>`;
 
     const btnKtpIbu = hasKtpIbu
-      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoKtpIbu', 'KTP Ibu - ${escapeHtml(p.nama)}')" title="Lihat KTP Ibu">🪪 KTP I</button>`
-      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- KTP I</span>`;
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoKtpIbu', 'KTP Ibu - ${escapeHtml(p.nama)}')" title="Lihat KTP Ibu">KTP I</button>`
+      : `<span class="psb-doc-btn is-empty">- KTP I</span>`;
 
     const btnAkta = hasAkta
-      ? `<button type="button" class="btn-dok-pill ada" onclick="bukaDokumenPsb(${realIdx}, 'fotoAkta', 'Akta Kelahiran - ${escapeHtml(p.nama)}')" title="Lihat Akta Kelahiran">📜 Akta</button>`
-      : `<span class="btn-dok-pill kosong" title="Belum diunggah">- Akta</span>`;
+      ? `<button type="button" class="psb-doc-btn" onclick="bukaDokumenPsb(${realIdx}, 'fotoAkta', 'Akta Kelahiran - ${escapeHtml(p.nama)}')" title="Lihat Akta Kelahiran">Akta</button>`
+      : `<span class="psb-doc-btn is-empty">- Akta</span>`;
 
-    const sumberBadge = (p.sumber === 'Google Form' || String(p.noRegistrasi || '').startsWith('GF-'))
-      ? '<span class="badge" style="background:#f3e8ff; color:#6b21a8; border:1px solid #d8b4fe; font-size:10px; font-weight:700; margin-top:4px; display:inline-block;">📋 Google Form</span>'
-      : '<span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-size:10px; font-weight:700; margin-top:4px; display:inline-block;">🌐 Website</span>';
+    const isFromGForm = p.sumber === 'Google Form' || String(p.sumberDaftar || '').includes('Google Form') || String(p.noRegistrasi || '').startsWith('GF-');
+    const sumberBadge = isFromGForm
+      ? '<span class="psb-tag is-neutral" style="margin-top:4px;">Google Form</span>'
+      : '<span class="psb-tag is-emerald" style="margin-top:4px;">Website</span>';
 
     // WhatsApp clean
     const rawWa = p.noWaWali || '';
     const cleanWa = rawWa.replace(/\D/g, '').replace(/^0/, '62');
 
+    // Status daftar sekolah formal (hanya tampil jika ada isian, jangan beri label palsu jika dari Google Form '-')
+    const stSekRaw = String(p.statusDaftarSekolah || '').trim();
+    let stSekHtml = '';
+    if (stSekRaw && stSekRaw !== '-') {
+      stSekHtml = stSekRaw.includes('Sudah')
+        ? '<div style="font-size:10.5px; color:#0f4c3a; font-weight:600; margin-top:2px;">Sudah Daftar Sekolah</div>'
+        : '<div style="font-size:10.5px; color:#87601f; font-weight:600; margin-top:2px;">Belum Daftar Sekolah</div>';
+    }
+    const hafalanRaw = String(p.riwayatHafalan || '').trim();
+    const hafalanHtml = (hafalanRaw && hafalanRaw !== '-')
+      ? `<div style="font-size:10.5px; color:#505752; margin-top:2px;">Hafalan: ${escapeHtml(hafalanRaw)}</div>`
+      : '';
+
     return `
       <tr>
-        <td style="text-align:center; font-weight:700; color:#64748b;">${displayIdx + 1}</td>
+        <td style="text-align:center; font-weight:600; color:#7b807c;">${displayIdx + 1}</td>
         <td>
-          <div style="font-weight:800; color:#065f46; font-size:12.5px;"><code>${regNo}</code></div>
-          <div style="font-size:11px; color:#64748b; margin-top:2px;">📅 ${tglDaftar}</div>
+          <div style="font-weight:700; color:#0a3629; font-size:11.5px; font-family:monospace;">${regNo}</div>
+          <div style="font-size:10.5px; color:#6e736f; margin-top:2px;">${tglDaftar}</div>
           ${sumberBadge}
         </td>
         <td>
-          <div style="font-weight:800; font-size:13px; color:#0f172a;">${escapeHtml(p.nama)}</div>
-          <div style="font-size:11px; color:#475569; display:flex; align-items:center; gap:5px; margin-top:3px; flex-wrap:wrap;">
+          <div style="font-weight:700; font-size:12.5px; color:#181c1a; line-height:1.3;">${escapeHtml(p.nama)}</div>
+          <div style="font-size:10.5px; color:#636a65; display:flex; align-items:center; gap:5px; margin-top:3px; flex-wrap:wrap;">
             ${jkBadge}
-            ${p.namaPanggilan ? `<span>(${escapeHtml(p.namaPanggilan)})</span>` : ''}
-            ${p.tempatLahir ? `<span>• TTL: ${escapeHtml(p.tempatLahir)}${p.tanggalLahir ? ', ' + formatTanggalIndo(p.tanggalLahir) : ''}</span>` : ''}
+            ${p.tempatLahir ? `<span>${escapeHtml(p.tempatLahir)}${p.tanggalLahir ? ', ' + formatTanggalIndo(p.tanggalLahir) : ''}</span>` : ''}
           </div>
-          ${p.asalSekolah ? `<div style="font-size:11px; color:#64748b; margin-top:2px;">🏫 Asal: ${escapeHtml(p.asalSekolah)}</div>` : ''}
+          ${p.asalSekolah ? `<div style="font-size:10.5px; color:#6e736f; margin-top:2px;">Asal: ${escapeHtml(p.asalSekolah)}</div>` : ''}
         </td>
-        <td style="font-size:11.5px; line-height:1.55;">
-          <div><span style="color:#64748b; font-size:10.5px;">NIK:</span> <code>${escapeHtml(p.nik || '-')}</code></div>
-          <div><span style="color:#64748b; font-size:10.5px;">KK:</span> <code>${escapeHtml(p.noKk || '-')}</code></div>
-          <div><span style="color:#64748b; font-size:10.5px;">NISN:</span> <code>${escapeHtml(p.nisn || '-')}</code></div>
+        <td style="font-size:10.5px; line-height:1.5; color:#3a403c; font-family:monospace;">
+          <div><span style="color:#7b807c; font-family:inherit;">NIK:</span> ${escapeHtml(p.nik || '-')}</div>
+          <div><span style="color:#7b807c; font-family:inherit;">KK:</span> ${escapeHtml(p.noKk || '-')}</div>
+          <div><span style="color:#7b807c; font-family:inherit;">NISN:</span> ${escapeHtml(p.nisn || '-')}</div>
         </td>
         <td>
-          <span class="badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700; font-size:11px;">
-            🏫 ${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}
-          </span>
-          ${p.kelasTujuan ? `<div style="font-size:11px; color:#334155; font-weight:600; margin-top:2px;">Kelas: ${escapeHtml(p.kelasTujuan)}</div>` : ''}
-          <div style="font-size:11px; margin-top:3px;">
-            ${(p.statusDaftarSekolah && p.statusDaftarSekolah.includes('Sudah'))
-              ? '<span style="color:#15803d; font-weight:700;">✓ Sudah Daftar Formal</span>'
-              : '<span style="color:#b45309; font-weight:600;">⏳ Belum Daftar Formal</span>'}
+          <div style="font-weight:700; font-size:11.5px; color:#0a3629; line-height:1.3;">
+            ${escapeHtml(p.sekolahTujuan || p.programPilihan || '-')}
           </div>
-          ${p.riwayatHafalan ? `<div style="font-size:11px; color:#047857; margin-top:2px;">📖 ${escapeHtml(p.riwayatHafalan)}</div>` : ''}
+          ${p.kelasTujuan ? `<div style="font-size:10.5px; color:#505752; margin-top:2px;">${escapeHtml(p.kelasTujuan)}</div>` : ''}
+          ${stSekHtml}
+          ${hafalanHtml}
         </td>
-        <td style="font-size:11.5px; line-height:1.5;">
-          <div style="font-weight:700; color:#0f172a;">${escapeHtml(p.namaAyah || p.namaWali || '-')}</div>
-          ${p.namaIbu ? `<div style="font-size:11px; color:#475569;">Ibu: ${escapeHtml(p.namaIbu)}</div>` : ''}
+        <td style="font-size:11px; line-height:1.45;">
+          <div style="font-weight:700; color:#181c1a;">${escapeHtml(p.namaAyah || p.namaWali || '-')}</div>
+          ${p.namaIbu ? `<div style="font-size:10.5px; color:#636a65;">Ibu: ${escapeHtml(p.namaIbu)}</div>` : ''}
           <div style="margin-top:4px;">
-            <a href="https://api.whatsapp.com/send?phone=${cleanWa}" target="_blank" class="btn btn-whatsapp btn-sm" style="padding:2px 8px; font-size:11px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; text-decoration:none;">
-              <span>💬</span> ${escapeHtml(p.noWaWali || 'WA')}
+            <a href="https://api.whatsapp.com/send?phone=${cleanWa}" target="_blank" class="psb-wa-link">
+              ${escapeHtml(p.noWaWali || 'Hubungi WA')}
             </a>
           </div>
         </td>
         <td>
-          <div style="display:flex; flex-direction:column; gap:4px;">
-            <div style="display:flex; gap:4px; flex-wrap:wrap;">
-              ${btnFoto}
-              ${btnKk}
-            </div>
-            <div style="display:flex; gap:4px; flex-wrap:wrap;">
-              ${btnKtp}
-              ${btnKtpIbu}
-            </div>
-            <div style="display:flex; gap:4px; flex-wrap:wrap;">
-              ${btnAkta}
-            </div>
+          <div class="psb-doc-grid">
+            ${btnFoto}${btnKk}${btnKtp}${btnKtpIbu}${btnAkta}
           </div>
         </td>
         <td>
-          <div style="margin-bottom:6px;">${statusBadge}</div>
-          <select class="form-control" onchange="updateStatusPsb(${realIdx}, this.value)" style="font-size:11px; padding:3px 6px; border-radius:6px; font-weight:700;">
-            <option value="Menunggu Seleksi" ${st === 'Menunggu Seleksi' ? 'selected' : ''}>⏳ Menunggu Seleksi</option>
-            <option value="Lolos Seleksi" ${st === 'Lolos Seleksi' ? 'selected' : ''}>⭐ Lolos Seleksi</option>
-            <option value="Diterima" ${st === 'Diterima' ? 'selected' : ''}>✓ Diterima</option>
-            <option value="Tidak Lolos" ${st === 'Tidak Lolos' ? 'selected' : ''}>✕ Tidak Lolos</option>
+          <select class="form-control" onchange="updateStatusPsb(${realIdx}, this.value)" style="font-size:11px; padding:5px 7px; border-radius:7px; font-weight:700; width:100%; ${stSelectStyle}">
+            <option value="Menunggu Seleksi" ${st === 'Menunggu Seleksi' ? 'selected' : ''}>Menunggu Seleksi</option>
+            <option value="Lolos Seleksi" ${st === 'Lolos Seleksi' ? 'selected' : ''}>Lolos Seleksi</option>
+            <option value="Diterima" ${st === 'Diterima' ? 'selected' : ''}>Diterima</option>
+            <option value="Tidak Lolos" ${st === 'Tidak Lolos' ? 'selected' : ''}>Tidak Lolos</option>
           </select>
         </td>
         <td style="text-align:center;">
-          <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="openModalDetailPsb(${realIdx})" style="width:100%; font-size:11px; padding:5px 8px; font-weight:700; border-radius:6px;" title="Lihat detail pendaftaran & berkas">
-              🔍 Detail
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="openModalEditPsb(${realIdx})" style="width:100%; font-size:11px; padding:4px 8px; font-weight:700; border-radius:6px;" title="Edit data formulir pendaftar">
-              ✏️ Edit
-            </button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="hapusPsb(${realIdx})" style="width:100%; font-size:11px; padding:4px 8px; border-radius:6px; color:#dc2626; border-color:#fca5a5; background:#fff;" title="Hapus data pendaftaran">
-              🗑️ Hapus
-            </button>
+          <div class="psb-aksi-col">
+            <button type="button" class="psb-aksi-btn is-primary" onclick="openModalDetailPsb(${realIdx})" title="Lihat detail pendaftaran & berkas">Detail</button>
+            <button type="button" class="psb-aksi-btn" onclick="openModalEditPsb(${realIdx})" title="Edit data formulir pendaftar">Edit</button>
+            <button type="button" class="psb-aksi-btn is-danger" onclick="hapusPsb(${realIdx})" title="Hapus data pendaftaran">Hapus</button>
           </div>
         </td>
       </tr>

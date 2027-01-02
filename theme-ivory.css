@@ -3135,3 +3135,113 @@ section#psb .psb-step-item {
 #waliDemoSimBanner a:hover {
   background: rgba(255, 255, 255, 0.2) !important;
 }
+
+/* Clean Compact PSB Admin Table (Zero Horizontal Scroll + Calm Warm Ivory Palette) */
+.psb-clean-table thead th {
+  padding: 9px 8px !important;
+  font-size: 10.5px !important;
+  white-space: nowrap;
+}
+.psb-clean-table tbody td {
+  padding: 9px 8px !important;
+  vertical-align: top !important;
+}
+.psb-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.psb-tag.is-emerald { background: #edf5f0; color: #0f4c3a; }
+.psb-tag.is-gold { background: #f9f3e5; color: #87601f; }
+.psb-tag.is-neutral { background: #f1ede4; color: #505752; }
+
+.psb-wa-link {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-decoration: none;
+  background: #edf5f0;
+  color: #0f4c3a;
+  border: 1px solid #c5ddd0;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+.psb-wa-link:hover {
+  background: #dcebe3;
+  color: #0a3629;
+}
+
+.psb-doc-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.psb-doc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #ffffff;
+  color: #0f4c3a;
+  border: 1px solid #c8d8ce;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.psb-doc-btn:hover {
+  background: #edf5f0;
+  border-color: #0f4c3a;
+}
+.psb-doc-btn.is-empty {
+  background: #f5f2ea;
+  color: #9aa09c;
+  border-color: #e4ddd0;
+  cursor: default;
+  font-weight: 500;
+}
+
+.psb-aksi-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.psb-aksi-btn {
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #d6ccb8;
+  background: #ffffff;
+  color: #262b28;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.psb-aksi-btn:hover {
+  background: #f5f0e4;
+}
+.psb-aksi-btn.is-primary {
+  background: #0f4c3a;
+  border-color: #0f4c3a;
+  color: #ffffff;
+}
+.psb-aksi-btn.is-primary:hover {
+  background: #0a3629;
+}
+.psb-aksi-btn.is-danger {
+  color: #9e2a2b;
+  border-color: #e7c2c2;
+  background: #ffffff;
+}
+.psb-aksi-btn.is-danger:hover {
+  background: #fdf2f2;
+}

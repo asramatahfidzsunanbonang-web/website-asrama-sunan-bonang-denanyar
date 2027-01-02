@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-toastfix">
-  <link rel="stylesheet" href="theme-ivory.css?v=20270102-cleanui">
+  <link rel="stylesheet" href="theme-ivory.css?v=20270102-psbclean">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>">
   <style>
     .btn-dok-pill {
@@ -184,8 +184,8 @@
           <span id="headerRoleIcon">👑</span>
           <span id="headerRoleName">Administrator Utama</span>
         </div>
-        <button type="button" id="btnHeaderTulisArtikel" class="btn btn-primary btn-sm" onclick="openModalAdminAddArticle()" style="display:none; background:#7c3aed; border-color:#7c3aed; font-weight:700;" title="Tulis Artikel Baru ke Website">
-          <span>✍️</span> Tulis Artikel
+        <button type="button" id="btnHeaderTulisArtikel" class="btn btn-primary btn-sm" onclick="openModalAdminAddArticle()" style="display:none; background:rgba(255,255,255,0.14) !important; border-color:rgba(255,255,255,0.28) !important; color:#ffffff !important; font-weight:600;" title="Tulis Artikel Baru ke Website">
+          Tulis Artikel
         </button>
         <a href="index.html" class="btn btn-secondary btn-sm btn-back-web-admin" style="text-decoration:none; font-weight:700;" title="Kembali ke Halaman Website Utama Pondok">
           Web Pondok
@@ -4067,18 +4067,18 @@
             </div>
           </div>
           <div class="table-responsive" style="overflow-x: auto;">
-            <table class="data-table" style="width: 100%; border-collapse: collapse; margin: 0; font-size: 12px;">
+            <table id="tablePsbMain" class="data-table psb-clean-table" style="width: 100%; border-collapse: collapse; margin: 0; font-size: 11.5px;">
               <thead>
                 <tr>
-                  <th style="width: 36px; text-align: center;">No</th>
-                  <th style="min-width: 128px;">No. Reg &amp; Tanggal</th>
-                  <th style="min-width: 155px;">Calon Santri</th>
-                  <th style="min-width: 155px;">NIK / KK / NISN</th>
-                  <th style="min-width: 135px;">Sekolah Tujuan</th>
-                  <th style="min-width: 135px;">Wali &amp; Kontak</th>
-                  <th style="min-width: 135px;">Berkas Dokumen</th>
-                  <th style="min-width: 125px;">Status Seleksi</th>
-                  <th style="width: 96px; text-align: center;">Aksi</th>
+                  <th style="width: 28px; text-align: center;">No</th>
+                  <th style="width: 108px;">Registrasi</th>
+                  <th>Calon Santri</th>
+                  <th style="width: 146px;">NIK / KK / NISN</th>
+                  <th style="width: 132px;">Sekolah Tujuan</th>
+                  <th style="width: 122px;">Wali &amp; WA</th>
+                  <th style="width: 112px;">Berkas</th>
+                  <th style="width: 118px;">Status</th>
+                  <th style="width: 76px; text-align: center;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="tablePsbBody">
@@ -5708,7 +5708,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20270102-simfull"></script>
   <script src="image-cropper.js?v=20261209-artmobile" defer></script>
-  <script src="app.js?v=20270102-psb2sheet"></script>
+  <script src="app.js?v=20270102-psbclean"></script>
   <!-- Library Excel & ZIP dimuat non-blocking di belakang layar agar buka awal cepat di HP -->
   <script src="xlsx.full.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>

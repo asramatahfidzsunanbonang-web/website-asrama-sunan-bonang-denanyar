@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261218-v6">
-  <link rel="stylesheet" href="theme-ivory.css?v=20270102-cleanui">
+  <link rel="stylesheet" href="theme-ivory.css?v=20270102-serene">
   <style>
     :root {
       --primary-ustadz: #047857;
@@ -350,7 +350,7 @@
   <header class="ustadz-topbar">
     <div class="ustadz-topbar-inner">
       <div class="ustadz-brand">
-        <div class="ustadz-brand-logo" id="headerLogoWrap">🕌</div>
+        <div class="ustadz-brand-logo" id="headerLogoWrap">SB</div>
         <div>
           <h1 class="ustadz-brand-title" id="headerPondokName">Asrama Tahfidz Sunan Bonang</h1>
           <p class="ustadz-brand-sub">Panel Asatidz • Presensi &amp; Setoran Harian Santri</p>
@@ -434,70 +434,63 @@
       </div>
 
       <!-- HALAMAN 1: PILIH KELOMPOK & NAMA USTADZ PENGAMPU -->
-      <div id="ustadzSelectorSection" style="background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:14px; padding:14px 14px; margin-bottom:18px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;">
+      <div id="ustadzSelectorSection" style="background:#faf8f3; border:1px solid #dfd8c8; border-radius:14px; padding:14px; margin-bottom:16px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <div style="font-size:14px; font-weight:800; color:#0f172a; display:flex; align-items:center; gap:8px;">
-            <span style="font-size:22px;">👳‍♂️</span>
-            <span>Pilih Kelompok &amp; Asatidz Pembimbing:</span>
+          <div style="font-size:14px; font-weight:800; color:#0a3629;">
+            Pilih Kelompok &amp; Asatidz Pembimbing
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span style="font-size:11.5px; font-weight:700; color:#64748b;">Wilayah:</span>
-            <button type="button" id="btnUstadzGenderAll" onclick="syncUstadzGenderFilter('')" style="padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #047857; background:#047857; color:#fff;">👥 Semua</button>
-            <button type="button" id="btnUstadzGenderPutra" onclick="syncUstadzGenderFilter('L')" style="padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #cbd5e1; background:#fff; color:#1e40af;">👳‍♂️ Putra</button>
-            <button type="button" id="btnUstadzGenderPutri" onclick="syncUstadzGenderFilter('P')" style="padding:4px 10px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #cbd5e1; background:#fff; color:#be185d;">🧕 Putri</button>
-            <div id="absensiActiveUstadzNotice" style="display:inline-flex; align-items:center; background:#ecfdf5; border:1px solid #a7f3d0; color:#047857; font-size:12px; font-weight:700; padding:5px 14px; border-radius:999px; max-width:100%; flex-wrap:wrap; word-break:break-word;">
+            <span style="font-size:11.5px; font-weight:600; color:#6e736f;">Wilayah:</span>
+            <button type="button" id="btnUstadzGenderAll" onclick="syncUstadzGenderFilter('')" style="padding:4px 11px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #0f4c3a; background:#0f4c3a; color:#fff;">Semua</button>
+            <button type="button" id="btnUstadzGenderPutra" onclick="syncUstadzGenderFilter('L')" style="padding:4px 11px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #d6ccb8; background:#fff; color:#3a403c;">Putra</button>
+            <button type="button" id="btnUstadzGenderPutri" onclick="syncUstadzGenderFilter('P')" style="padding:4px 11px; border-radius:999px; font-size:11.5px; font-weight:700; cursor:pointer; border:1px solid #d6ccb8; background:#fff; color:#3a403c;">Putri</button>
+            <div id="absensiActiveUstadzNotice" style="display:inline-flex; align-items:center; background:#edf5f0; border:1px solid #c5ddd0; color:#0f4c3a; font-size:11.5px; font-weight:700; padding:4px 12px; border-radius:999px; max-width:100%; flex-wrap:wrap; word-break:break-word;">
               <!-- Dynamic Notice -->
             </div>
           </div>
         </div>
 
-        <p style="font-size:12px; color:#64748b; margin:0 0 14px 0;">
-          Silakan pilih kelompok di bawah ini (<strong>klik kelompok untuk membuka daftar nama Ustadz</strong>). Klik nama Ustadz Anda untuk langsung menampilkan daftar santri murid binaan Anda:
+        <p style="font-size:12px; color:#636a65; margin:0 0 12px 0;">
+          Klik kelompok di bawah untuk membuka daftar nama Ustadz / Ustadzah, lalu pilih nama Anda.
         </p>
 
-        <!-- 2 Kolom Pilihan: Binnadzor & Tahfidz (Atas Bawah di Layar HP) -->
+        <!-- 2 Kolom Pilihan: Binnadzor & Tahfidz -->
         <div class="panel-asatidz-grid">
           
           <!-- Kolom 1: Asatidz Binnadzor -->
-          <div id="cardGroupBinnadzor" class="card-group-asatidz" style="background:#fff; border:2px solid #bfdbfe; border-radius:12px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.03); transition:all 0.2s ease;">
-            <div onclick="toggleGroupUstadz('binnadzor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGroupUstadz('binnadzor');}" role="button" tabindex="0" class="card-group-header" style="background:#f0f7ff;" onmouseover="this.style.background='#e0f2fe'" onmouseout="this.style.background='#f0f7ff'">
-              <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto;">
-                <span style="font-size:24px; flex-shrink:0;">📖</span>
-                <div style="min-width:0;">
-                  <h4 style="margin:0; font-size:14px; font-weight:800; color:#1e40af; word-break:break-word;">Kelompok Asatidz Binnadzor</h4>
-                  <div style="font-size:11px; color:#64748b;">Kelas A s.d. Kelas E2 (12 Kelas)</div>
-                </div>
+          <div id="cardGroupBinnadzor" class="card-group-asatidz" style="background:#fff; border:1px solid #dfd8c8; border-radius:12px; overflow:hidden; transition:all 0.2s ease;">
+            <div onclick="toggleGroupUstadz('binnadzor')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGroupUstadz('binnadzor');}" role="button" tabindex="0" class="card-group-header" style="background:#faf8f3;">
+              <div style="min-width:0; flex:1 1 auto;">
+                <h4 style="margin:0; font-size:13.5px; font-weight:800; color:#0a3629; word-break:break-word;">Kelompok Asatidz Binnadzor</h4>
+                <div style="font-size:11px; color:#6e736f;">Kelas A s.d. Kelas E2</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-                <span id="badgeCountBinnadzor" class="badge" style="background:#dbeafe; color:#1e40af; font-weight:800; font-size:11.5px;">12 Ustadz</span>
-                <span id="btnToggleBinnadzor" style="font-size:11.5px; font-weight:700; color:#1d4ed8; background:#fff; border:1px solid #bfdbfe; padding:4px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 1px 2px rgba(0,0,0,0.05); white-space:nowrap;">
-                  <span id="iconToggleBinnadzor">▶</span> <span id="textToggleBinnadzor">Klik untuk Buka</span>
+                <span id="badgeCountBinnadzor" class="badge badge-info">12 Ustadz</span>
+                <span id="btnToggleBinnadzor" style="font-size:11.5px; font-weight:700; color:#0f4c3a; background:#fff; border:1px solid #d6ccb8; padding:4px 10px; border-radius:7px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
+                  <span id="iconToggleBinnadzor">▶</span> <span id="textToggleBinnadzor">Buka</span>
                 </span>
               </div>
             </div>
-            <div id="chipsUstadzBinnadzor" style="display:none; padding:12px 14px; border-top:1.5px solid #dbeafe; background:#fff; gap:8px; flex-wrap:wrap; box-sizing:border-box; max-width:100%;">
+            <div id="chipsUstadzBinnadzor" style="display:none; padding:12px 14px; border-top:1px solid #e8e2d5; background:#fff; gap:8px; flex-wrap:wrap; box-sizing:border-box; max-width:100%;">
               <!-- Injected dynamically -->
             </div>
           </div>
 
           <!-- Kolom 2: Asatidz Tahfidz -->
-          <div id="cardGroupTahfidz" class="card-group-asatidz" style="background:#fff; border:2px solid #bbf7d0; border-radius:12px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.03); transition:all 0.2s ease;">
-            <div onclick="toggleGroupUstadz('tahfidz')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGroupUstadz('tahfidz');}" role="button" tabindex="0" class="card-group-header" style="background:#f0fdf4;" onmouseover="this.style.background='#dcfce7'" onmouseout="this.style.background='#f0fdf4'">
-              <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto;">
-                <span style="font-size:24px; flex-shrink:0;">🕌</span>
-                <div style="min-width:0;">
-                  <h4 style="margin:0; font-size:14px; font-weight:800; color:#166534; word-break:break-word;">Kelompok Asatidz Tahfidz</h4>
-                  <div style="font-size:11px; color:#64748b;">Halaqah Tahfidz &amp; Pasca Tahfidz</div>
-                </div>
+          <div id="cardGroupTahfidz" class="card-group-asatidz" style="background:#fff; border:1px solid #dfd8c8; border-radius:12px; overflow:hidden; transition:all 0.2s ease;">
+            <div onclick="toggleGroupUstadz('tahfidz')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGroupUstadz('tahfidz');}" role="button" tabindex="0" class="card-group-header" style="background:#faf8f3;">
+              <div style="min-width:0; flex:1 1 auto;">
+                <h4 style="margin:0; font-size:13.5px; font-weight:800; color:#0a3629; word-break:break-word;">Kelompok Asatidz Tahfidz</h4>
+                <div style="font-size:11px; color:#6e736f;">Halaqah Tahfidz &amp; Pasca Tahfidz</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-                <span id="badgeCountTahfidz" class="badge" style="background:#dcfce7; color:#166534; font-weight:800; font-size:11.5px;">10 Ustadz</span>
-                <span id="btnToggleTahfidz" style="font-size:11.5px; font-weight:700; color:#15803d; background:#fff; border:1px solid #bbf7d0; padding:4px 10px; border-radius:6px; display:inline-flex; align-items:center; gap:4px; box-shadow:0 1px 2px rgba(0,0,0,0.05); white-space:nowrap;">
-                  <span id="iconToggleTahfidz">▶</span> <span id="textToggleTahfidz">Klik untuk Buka</span>
+                <span id="badgeCountTahfidz" class="badge badge-success">10 Ustadz</span>
+                <span id="btnToggleTahfidz" style="font-size:11.5px; font-weight:700; color:#0f4c3a; background:#fff; border:1px solid #d6ccb8; padding:4px 10px; border-radius:7px; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;">
+                  <span id="iconToggleTahfidz">▶</span> <span id="textToggleTahfidz">Buka</span>
                 </span>
               </div>
             </div>
-            <div id="chipsUstadzTahfidz" style="display:none; padding:12px 14px; border-top:1.5px solid #dcfce7; background:#fff; gap:8px; flex-wrap:wrap; box-sizing:border-box; max-width:100%;">
+            <div id="chipsUstadzTahfidz" style="display:none; padding:12px 14px; border-top:1px solid #e8e2d5; background:#fff; gap:8px; flex-wrap:wrap; box-sizing:border-box; max-width:100%;">
               <!-- Injected dynamically -->
             </div>
           </div>
@@ -505,24 +498,23 @@
         </div>
 
         <!-- Petunjuk Ringkas Pemilihan Ustadz -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid #e2e8f0; padding-top:10px;">
-          <span style="font-size:11.5px; color:#64748b;">
-            💡 <em>Daftar santri hanya akan tampil setelah Anda mengklik nama Ustadz / Ustadzah di atas.</em>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid #e8e2d5; padding-top:10px; margin-top:10px;">
+          <span style="font-size:11.5px; color:#6e736f;">
+            Daftar santri tampil setelah Anda mengklik nama Ustadz / Ustadzah di atas.
           </span>
           <button type="button" class="btn btn-secondary btn-sm" id="btnResetPilihanUstadz" onclick="pilihMyUstadz('')" style="display:none; font-weight:700;">
-            🔄 Ganti / Tutup Ustadz
+            Ganti Ustadz
           </button>
         </div>
       </div>
 
       <!-- PROMPT SAAT BELUM MEMILIH USTADZ -->
-      <div id="ustadzSelectPrompt" style="background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border:1.5px dashed #cbd5e1; border-radius:14px; padding:36px 20px; text-align:center; margin-bottom:12px;">
-        <div style="font-size:40px; margin-bottom:10px;">👳‍♂️📖</div>
-        <h3 style="margin:0 0 6px 0; font-size:16px; font-weight:800; color:#0f172a;">
+      <div id="ustadzSelectPrompt" style="background:#faf8f3; border:1px dashed #d6ccb8; border-radius:12px; padding:28px 20px; text-align:center; margin-bottom:12px;">
+        <h3 style="margin:0 0 6px 0; font-size:15px; font-weight:800; color:#0a3629;">
           Pilih Nama Ustadz / Ustadzah Terlebih Dahulu
         </h3>
-        <p style="margin:0 auto; max-width:460px; font-size:13px; color:#64748b; line-height:1.55;">
-          Silakan buka <strong>Kelompok Asatidz Binnadzor</strong> atau <strong>Kelompok Asatidz Tahfidz</strong> di atas, lalu klik nama Ustadz / Ustadzah untuk menampilkan daftar santri binaan, absensi harian, dan setoran.
+        <p style="margin:0 auto; max-width:440px; font-size:12.5px; color:#636a65; line-height:1.55;">
+          Buka kelompok Binnadzor atau Tahfidz di atas, lalu klik nama Ustadz / Ustadzah untuk menampilkan daftar santri binaan.
         </p>
       </div>
 
@@ -1002,6 +994,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="firebase-sync.js?v=20270102-simfull"></script>
-  <script src="ustadz.js?v=20270102-simfull"></script>
+  <script src="ustadz.js?v=20270102-serene"></script>
 </body>
 </html>

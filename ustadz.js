@@ -1102,20 +1102,19 @@ function renderAbsensiUstadzChips() {
   if (btnSemua) {
     btnSemua.className = `btn btn-sm ${!current ? 'btn-primary' : 'btn-secondary'}`;
     btnSemua.innerHTML = genderFilter === 'P'
-      ? `🧕 Tampilkan Semua Santri Putri (${totalSantri})`
-      : (genderFilter === 'L' ? `👳 Tampilkan Semua Santri Putra (${totalSantri})` : `👥 Tampilkan Semua Santri (${totalSantri})`);
+      ? `Tampilkan Semua Santri Putri (${totalSantri})`
+      : (genderFilter === 'L' ? `Tampilkan Semua Santri Putra (${totalSantri})` : `Tampilkan Semua Santri (${totalSantri})`);
   }
 
   if (notice) {
     if (current) {
       const match = list.find(l => l.name === current);
       const count = match ? match.count : 0;
-      const iconNotice = (match && match.jenisKelamin === 'P') ? '🧕' : '👳‍♂️';
       notice.style.display = 'inline-flex';
-      notice.innerHTML = `<span>${iconNotice} Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihMyUstadz('')" style="margin-left:8px; background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Ganti Ustadz</button>`;
+      notice.innerHTML = `<span>Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihMyUstadz('')" style="margin-left:8px; background:none; border:none; color:#0f4c3a; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Ganti Ustadz</button>`;
     } else {
       notice.style.display = 'inline-flex';
-      notice.innerHTML = `<span>👆 Pilih nama Ustadz / Ustadzah di bawah untuk menampilkan santri</span>`;
+      notice.innerHTML = `<span>Pilih nama Ustadz / Ustadzah di bawah untuk menampilkan santri</span>`;
     }
   }
 
@@ -1149,14 +1148,12 @@ function renderAbsensiUstadzChips() {
     let html = '';
     items.forEach(item => {
       const isActive = item.name === current;
-      const isPutri = item.jenisKelamin === 'P';
-      const icon = isPutri ? '🧕' : '👳‍♂️';
       html += `
         <button type="button" 
           class="ustadz-chip ${isActive ? 'active' : ''}" 
           onclick="pilihMyUstadz('${escapeHtml(item.name)}')"
           title="Klik untuk langsung mengabsen santri murid ${escapeHtml(item.name)}">
-          ${icon} <strong>${escapeHtml(item.name)}</strong> <span class="chip-count">${item.count}</span>
+          <strong>${escapeHtml(item.name)}</strong> <span class="chip-count">${item.count}</span>
         </button>
       `;
     });
@@ -1348,8 +1345,8 @@ function getUstadzSantriGender(santriIdOrObj) {
 
 function getUstadzGenderBadgeHtml(jk) {
   return jk === 'P'
-    ? `<span class="badge" style="background:#fce7f3; color:#be185d; border:1px solid #fbcfe8; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px;">🧕 Putri</span>`
-    : `<span class="badge" style="background:#e0e7ff; color:#3730a3; border:1px solid #c7d2fe; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:999px;">👳 Putra</span>`;
+    ? `<span class="badge-putri">Putri</span>`
+    : `<span class="badge-putra">Putra</span>`;
 }
 
 function syncUstadzGenderFilter(val) {
@@ -1363,19 +1360,19 @@ function syncUstadzGenderFilter(val) {
   const btnPutra = document.getElementById('btnUstadzGenderPutra');
   const btnPutri = document.getElementById('btnUstadzGenderPutri');
   if (btnAll) {
-    btnAll.style.background = cleanVal === '' ? '#047857' : '#fff';
-    btnAll.style.color = cleanVal === '' ? '#fff' : '#047857';
-    btnAll.style.borderColor = cleanVal === '' ? '#047857' : '#cbd5e1';
+    btnAll.style.background = cleanVal === '' ? '#0f4c3a' : '#ffffff';
+    btnAll.style.color = cleanVal === '' ? '#ffffff' : '#3a403c';
+    btnAll.style.borderColor = cleanVal === '' ? '#0f4c3a' : '#d6ccb8';
   }
   if (btnPutra) {
-    btnPutra.style.background = cleanVal === 'L' ? '#1e40af' : '#fff';
-    btnPutra.style.color = cleanVal === 'L' ? '#fff' : '#1e40af';
-    btnPutra.style.borderColor = cleanVal === 'L' ? '#1e40af' : '#cbd5e1';
+    btnPutra.style.background = cleanVal === 'L' ? '#0f4c3a' : '#ffffff';
+    btnPutra.style.color = cleanVal === 'L' ? '#ffffff' : '#3a403c';
+    btnPutra.style.borderColor = cleanVal === 'L' ? '#0f4c3a' : '#d6ccb8';
   }
   if (btnPutri) {
-    btnPutri.style.background = cleanVal === 'P' ? '#be185d' : '#fff';
-    btnPutri.style.color = cleanVal === 'P' ? '#fff' : '#be185d';
-    btnPutri.style.borderColor = cleanVal === 'P' ? '#be185d' : '#cbd5e1';
+    btnPutri.style.background = cleanVal === 'P' ? '#87601f' : '#ffffff';
+    btnPutri.style.color = cleanVal === 'P' ? '#ffffff' : '#3a403c';
+    btnPutri.style.borderColor = cleanVal === 'P' ? '#87601f' : '#d6ccb8';
   }
 
   renderAbsensiUstadzChips();
@@ -2500,16 +2497,15 @@ function populateModalSetoranHalaqahFilter() {
     items.forEach(item => {
       const opt = document.createElement('option');
       opt.value = item.name;
-      const icon = item.jenisKelamin === 'P' ? '🧕 ' : '👳 ';
       const selfTag = currentUstadz && isSameHalaqah(item.name, currentUstadz) ? ' (Kelas Anda)' : '';
-      opt.textContent = `${icon}${item.name} (${item.count} santri)${selfTag}`;
+      opt.textContent = `${item.name} (${item.count} santri)${selfTag}`;
       grp.appendChild(opt);
     });
     selectHalaqah.appendChild(grp);
   };
 
-  appendGroup('📖 Kelompok Binnadzor (Per Kelas)', binnadzorList);
-  appendGroup('🕌 Kelompok Tahfidz (Per Ustadz)', tahfidzList);
+  appendGroup('Kelompok Binnadzor (Per Kelas)', binnadzorList);
+  appendGroup('Kelompok Tahfidz (Per Ustadz)', tahfidzList);
 }
 
 function renderModalSetoranSantriList() {

@@ -3245,3 +3245,148 @@ section#psb .psb-step-item {
 .psb-aksi-btn.is-danger:hover {
   background: #fdf2f2;
 }
+
+/* ================= SERENE GLOBAL BADGES, GENDER PILLS & CHIPS (NO RAINBOW) ================= */
+.badge-putra,
+.badge-putri,
+.badge-tahfidz,
+.badge-binnadzor,
+.badge-pasca,
+.badge-success,
+.badge-info,
+.badge-warning,
+.badge-danger {
+  border-radius: 999px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  padding: 2px 8px !important;
+  letter-spacing: 0.1px;
+  box-shadow: none !important;
+}
+.badge-putra {
+  background: #edf5f0 !important;
+  color: #0f4c3a !important;
+  border: 1px solid #c5ddd0 !important;
+}
+.badge-putri {
+  background: #f9f3e5 !important;
+  color: #87601f !important;
+  border: 1px solid #e3cfa3 !important;
+}
+.badge-tahfidz {
+  background: #edf5f0 !important;
+  color: #0a3629 !important;
+  border: 1px solid #bcd8ca !important;
+}
+.badge-binnadzor {
+  background: #f1ede4 !important;
+  color: #3a403c !important;
+  border: 1px solid #d6ccb8 !important;
+}
+.badge-pasca {
+  background: #f9f3e5 !important;
+  color: #87601f !important;
+  border: 1px solid #dfcca4 !important;
+}
+.badge-success {
+  background: #edf5f0 !important;
+  color: #0f4c3a !important;
+  border: 1px solid #c5ddd0 !important;
+}
+.badge-info {
+  background: #f1ede4 !important;
+  color: #3a403c !important;
+  border: 1px solid #d6ccb8 !important;
+}
+.badge-warning {
+  background: #f9f3e5 !important;
+  color: #87601f !important;
+  border: 1px solid #e3cfa3 !important;
+}
+.badge-danger {
+  background: #fdf2f2 !important;
+  color: #9e2a2b !important;
+  border: 1px solid #e7c2c2 !important;
+}
+
+/* Uniform Calm Dashboard Stat Cards (Remove colorful border stripes) */
+.stat-card.card-binnadzor,
+.stat-card.card-tahfidz,
+.stat-card.card-gold {
+  border-top: 1px solid #dfd8c8 !important;
+  border-left: 1px solid #dfd8c8 !important;
+}
+
+/* Calm Global Gender Filter Bar */
+.gender-mode-bar {
+  background: #faf8f3 !important;
+  border: 1px solid #dfd8c8 !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+.gender-mode-pill {
+  background: #ffffff !important;
+  color: #3a403c !important;
+  border: 1px solid #d6ccb8 !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+.gender-mode-pill.active-all,
+.gender-mode-pill.active-putra {
+  background: #0f4c3a !important;
+  color: #ffffff !important;
+  border-color: #0f4c3a !important;
+}
+.gender-mode-pill.active-putri {
+  background: #87601f !important;
+  color: #ffffff !important;
+  border-color: #87601f !important;
+}
+
+/* Calm Status Chips (Absensi & Jamaah) */
+.btn-status-chip {
+  background: #ffffff !important;
+  color: #424844 !important;
+  border: 1px solid #d6ccb8 !important;
+  font-weight: 600 !important;
+  border-radius: 7px !important;
+}
+.btn-status-chip.active-hadir {
+  background: #0f4c3a !important;
+  color: #ffffff !important;
+  border-color: #0f4c3a !important;
+}
+.btn-status-chip.active-izin,
+.btn-status-chip.active-badal {
+  background: #f9f3e5 !important;
+  color: #87601f !important;
+  border-color: #d7be88 !important;
+}
+.btn-status-chip.active-sakit {
+  background: #f1ede4 !important;
+  color: #3a403c !important;
+  border-color: #bfb39c !important;
+}
+.btn-status-chip.active-alpa {
+  background: #fdf2f2 !important;
+  color: #9e2a2b !important;
+  border-color: #e2b4b4 !important;
+}
+
+/* Calm Ustadz Chips */
+.ustadz-chip {
+  background: #ffffff !important;
+  color: #1f2522 !important;
+  border: 1px solid #d6ccb8 !important;
+}
+.ustadz-chip.active {
+  background: #0f4c3a !important;
+  color: #ffffff !important;
+  border-color: #0f4c3a !important;
+}
+.pondok-logo-placeholder {
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.5px;
+  color: #fef08a !important;
+}

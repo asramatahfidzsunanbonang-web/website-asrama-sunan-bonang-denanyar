@@ -64,8 +64,8 @@ function getGenderLabel(jk) {
 
 function getGenderBadgeHtml(jk) {
   return jk === 'P'
-    ? `<span class="badge-putri">🧕 Putri</span>`
-    : `<span class="badge-putra">👳 Putra</span>`;
+    ? `<span class="badge-putri">Putri</span>`
+    : `<span class="badge-putra">Putra</span>`;
 }
 
 function getActiveTabGenderFilter(selectId) {
@@ -95,17 +95,17 @@ function setGlobalGenderFilter(val) {
 
   if (notice) {
     if (cleanVal === 'L') {
-      notice.textContent = '👳 Fokus Santri Putra (L)';
-      notice.style.background = '#e0e7ff';
-      notice.style.color = '#3730a3';
+      notice.textContent = 'Fokus Santri Putra';
+      notice.style.background = '#edf5f0';
+      notice.style.color = '#0f4c3a';
     } else if (cleanVal === 'P') {
-      notice.textContent = '🧕 Fokus Santri Putri (P)';
-      notice.style.background = '#fce7f3';
-      notice.style.color = '#be185d';
+      notice.textContent = 'Fokus Santri Putri';
+      notice.style.background = '#f9f3e5';
+      notice.style.color = '#87601f';
     } else {
       notice.textContent = 'Semua Santri (Putra & Putri)';
-      notice.style.background = '#ecfdf5';
-      notice.style.color = '#047857';
+      notice.style.background = '#f1ede4';
+      notice.style.color = '#3a403c';
     }
   }
 
@@ -769,7 +769,8 @@ function switchTab(tabId) {
     if (btn.getAttribute('onclick')?.includes(`'${tabId}'`)) {
       btn.classList.add('active');
       const spans = btn.querySelectorAll('span');
-      if (spans.length >= 2) activeTitle = `${spans[0].textContent} ${spans[1].textContent}`.trim();
+      if (spans.length >= 2) activeTitle = spans[1].textContent.trim();
+      else activeTitle = btn.textContent.trim();
     } else {
       btn.classList.remove('active');
     }
@@ -1120,11 +1121,11 @@ function renderDashboard() {
   const elGenderDesc = document.getElementById('dashGenderBreakdown');
   if (elGenderDesc) {
     if (genderFilter === 'L') {
-      elGenderDesc.innerHTML = `<span style="color:#3730a3; font-weight:700;">👳 Mode Santri Putra (L)</span>`;
+      elGenderDesc.innerHTML = `<span style="color:#0f4c3a; font-weight:700;">Mode Santri Putra</span>`;
     } else if (genderFilter === 'P') {
-      elGenderDesc.innerHTML = `<span style="color:#be185d; font-weight:700;">🧕 Mode Santri Putri (P)</span>`;
+      elGenderDesc.innerHTML = `<span style="color:#87601f; font-weight:700;">Mode Santri Putri</span>`;
     } else {
-      elGenderDesc.innerHTML = `👳 Putra: <strong>${totalPutra}</strong> • 🧕 Putri: <strong>${totalPutri}</strong>`;
+      elGenderDesc.innerHTML = `Putra: <strong>${totalPutra}</strong> • Putri: <strong>${totalPutri}</strong>`;
     }
   }
 
@@ -1388,8 +1389,7 @@ function renderAbsensiUstadzChips() {
     let htmlOpts = `<option value="">-- ${labelSemua} (${totalSantri} Santri) --</option>`;
     list.forEach(item => {
       const isSel = item.name === current ? 'selected' : '';
-      const icon = item.jenisKelamin === 'P' ? '🧕 ' : '👳‍♂️ ';
-      htmlOpts += `<option value="${escapeHtml(item.name)}" ${isSel}>${icon}${escapeHtml(item.name)} (${item.count} Santri)</option>`;
+      htmlOpts += `<option value="${escapeHtml(item.name)}" ${isSel}>${escapeHtml(item.name)} (${item.count} Santri)</option>`;
     });
     selectFilter.innerHTML = htmlOpts;
   }
@@ -1398,17 +1398,16 @@ function renderAbsensiUstadzChips() {
   if (btnSemua) {
     btnSemua.className = `btn btn-sm ${!current ? 'btn-primary' : 'btn-secondary'}`;
     btnSemua.innerHTML = genderFilter === 'P'
-      ? `🧕 Tampilkan Semua Santri Putri (${totalSantri})`
-      : (genderFilter === 'L' ? `👳 Tampilkan Semua Santri Putra (${totalSantri})` : `👥 Tampilkan Semua Santri (${totalSantri})`);
+      ? `Tampilkan Semua Santri Putri (${totalSantri})`
+      : (genderFilter === 'L' ? `Tampilkan Semua Santri Putra (${totalSantri})` : `Tampilkan Semua Santri (${totalSantri})`);
   }
 
   if (notice) {
     if (current) {
       const match = list.find(l => l.name === current);
       const count = match ? match.count : 0;
-      const iconNotice = (match && match.jenisKelamin === 'P') ? '🧕' : '👳‍♂️';
       notice.style.display = 'inline-flex';
-      notice.innerHTML = `<span>${iconNotice} Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihAbsensiUstadz('')" style="margin-left:8px; background:none; border:none; color:#047857; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Tampilkan Semua</button>`;
+      notice.innerHTML = `<span>Pengampu Aktif: <strong>${escapeHtml(current)}</strong> (${count} Santri)</span> <button type="button" onclick="pilihAbsensiUstadz('')" style="margin-left:8px; background:none; border:none; color:#0f4c3a; text-decoration:underline; cursor:pointer; font-size:11px; font-weight:700;">Tampilkan Semua</button>`;
     } else {
       notice.style.display = 'none';
       notice.innerHTML = '';
@@ -1448,14 +1447,12 @@ function renderAbsensiUstadzChips() {
     let html = '';
     items.forEach(item => {
       const isActive = item.name === current;
-      const isPutri = item.jenisKelamin === 'P';
-      const icon = isPutri ? '🧕' : '👳‍♂️';
       html += `
         <button type="button" 
           class="ustadz-chip ${isActive ? 'active' : ''}" 
           onclick="pilihAbsensiUstadz('${escapeHtml(item.name)}')"
           title="Klik untuk langsung mengabsen santri murid ${escapeHtml(item.name)}">
-          ${icon} <strong>${escapeHtml(item.name)}</strong> <span class="chip-count">${item.count}</span>
+          <strong>${escapeHtml(item.name)}</strong> <span class="chip-count">${item.count}</span>
         </button>
       `;
     });
@@ -3974,8 +3971,8 @@ function onSantriSetoranChange() {
   } else {
     // Tahfidz
     badgeWrap.innerHTML = `
-      <span class="badge badge-tahfidz">🕌 Program Tahfidz (30 Juz)</span>
-      <span style="font-size:11.5px; color:#065f46; margin-left:6px;">Alumni Wisuda Binnadzor</span>
+      <span class="badge badge-tahfidz">Program Tahfidz (30 Juz)</span>
+      <span style="font-size:11.5px; color:#505752; margin-left:6px;">Alumni Wisuda Binnadzor</span>
     `;
     const thfOptions = [
       { val: "Ziyadah", text: "Ziyadah (Setoran Hafalan Baru)" },
@@ -11448,17 +11445,17 @@ function renderPelanggaranTable() {
 
   filtered.forEach((p, idx) => {
     let katBadge = '';
-    if (p.kategori === 'Berat') katBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">🔴 Berat</span>`;
-    else if (p.kategori === 'Sedang') katBadge = `<span class="badge" style="background:#ffedd5; color:#c2410c; font-weight:700;">🟠 Sedang</span>`;
-    else katBadge = `<span class="badge" style="background:#fef9c3; color:#854d0e; font-weight:600;">🟡 Ringan</span>`;
+    if (p.kategori === 'Berat') katBadge = `<span class="badge badge-danger">Berat</span>`;
+    else if (p.kategori === 'Sedang') katBadge = `<span class="badge badge-warning">Sedang</span>`;
+    else katBadge = `<span class="badge badge-info">Ringan</span>`;
 
     let statBadge = '';
     if (p.statusTakziran === 'Selesai') {
-      statBadge = `<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">✓ Selesai (${formatTanggalIndo(p.tanggalSelesai || p.tanggal)})</span>`;
+      statBadge = `<span class="badge badge-success">Selesai (${formatTanggalIndo(p.tanggalSelesai || p.tanggal)})</span>`;
     } else if (p.statusTakziran === 'Sedang Menjalani') {
-      statBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Sedang Menjalani</span>`;
+      statBadge = `<span class="badge badge-warning">Sedang Menjalani</span>`;
     } else {
-      statBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">✕ Belum Selesai</span>`;
+      statBadge = `<span class="badge badge-danger">Belum Selesai</span>`;
     }
 
     const jkBadge = getGenderBadgeHtml(getSantriGender(p.santriId || p));
@@ -12161,11 +12158,11 @@ function renderPerizinanTable() {
   filtered.forEach((p, idx) => {
     let statBadge = '';
     if (p.status === 'Kembali Tepat Waktu') {
-      statBadge = `<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">✓ Tepat Waktu</span>`;
+      statBadge = `<span class="badge badge-success">Tepat Waktu</span>`;
     } else if (p.status === 'Sedang di Luar') {
-      statBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Sedang di Luar</span>`;
+      statBadge = `<span class="badge badge-warning">Sedang di Luar</span>`;
     } else {
-      statBadge = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">⚠️ Terlambat</span>`;
+      statBadge = `<span class="badge badge-danger">Terlambat</span>`;
     }
 
     const jkBadge = getGenderBadgeHtml(getSantriGender(p.santriId || p));
@@ -12904,21 +12901,21 @@ function renderJamaahTable() {
       <td style="text-align:center;">
         <div class="status-chips-group" style="display:inline-flex; gap:4px; flex-wrap:wrap; justify-content:center;">
           <button type="button" data-status="Hadir Jamaah" class="btn-status-chip ${curStatus === 'Hadir Jamaah' ? 'active-hadir' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Hadir Jamaah')">
-            ✓ Hadir
+            Hadir
           </button>
           <button type="button" data-status="Masbuk" class="btn-status-chip ${curStatus === 'Masbuk' ? 'active-izin' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Masbuk')">
-            ⏳ Masbuk
+            Masbuk
           </button>
           <button type="button" data-status="Sakit di Asrama" class="btn-status-chip ${curStatus === 'Sakit di Asrama' ? 'active-sakit' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Sakit di Asrama')">
-            🏥 Sakit
+            Sakit
           </button>
           ${s.jenisKelamin === 'P' ? `
             <button type="button" data-status="Udzur Syar'i" class="btn-status-chip ${curStatus === 'Udzur Syar\'i' ? 'active-badal' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Udzur Syar\\'i')">
-              🌸 Udzur
+              Udzur
             </button>
           ` : ''}
           <button type="button" data-status="Alpa" class="btn-status-chip ${curStatus === 'Alpa' ? 'active-alpa' : ''}" onclick="setSantriStatusJamaah('${s.id}', 'Alpa')">
-            ✕ Alpa
+            Alpa
           </button>
         </div>
       </td>
@@ -13184,9 +13181,9 @@ function renderEkskulTable() {
       </td>
       <td><code>${escapeHtml(displayNis)}</code></td>
       <td><strong style="color:#0f172a;">${escapeHtml(e.namaKegiatan)}</strong></td>
-      <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHtml(e.kategori)}</span></td>
+      <td><span class="badge badge-info">${escapeHtml(e.kategori)}</span></td>
       <td>${escapeHtml(e.jadwal || '-')}</td>
-      <td style="text-align:center;"><span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">${escapeHtml(e.keaktifan || 'Aktif')}</span></td>
+      <td style="text-align:center;"><span class="badge badge-success">${escapeHtml(e.keaktifan || 'Aktif')}</span></td>
       <td>${escapeHtml(e.pembimbing || '-')}</td>
       <td style="font-size:12px; color:#475569;">${escapeHtml(e.prestasiCatatan || '-')}</td>
       <td style="text-align:center;">

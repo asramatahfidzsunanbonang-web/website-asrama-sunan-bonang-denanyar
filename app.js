@@ -18757,61 +18757,81 @@ function renderPsbTable() {
 }
 
 function syncGoogleSheetUrlFieldAdmin() {
-  const input = document.getElementById('adminPsbGoogleSheetUrl');
+  const inputPutra = document.getElementById('adminPsbGoogleSheetUrl');
+  const inputPutri = document.getElementById('adminPsbGoogleSheetUrlPutri');
   const badge = document.getElementById('badgeStatusGoogleSheetAdmin');
-  if (!input && !badge) return;
+  if (!inputPutra && !inputPutri && !badge) return;
 
-  let currentUrl = (AppState.settings && AppState.settings.googleSheetUrl) || '';
-  if (!currentUrl) {
+  let urlPutra = (AppState.settings && AppState.settings.googleSheetUrl) || '';
+  let urlPutri = (AppState.settings && AppState.settings.googleSheetUrlPutri) || '';
+  if (!urlPutra || !urlPutri) {
     try {
       const savedSet = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
-      if (savedSet && savedSet.googleSheetUrl) {
-        currentUrl = savedSet.googleSheetUrl;
-        if (AppState.settings) AppState.settings.googleSheetUrl = currentUrl;
+      if (savedSet) {
+        if (!urlPutra && savedSet.googleSheetUrl) {
+          urlPutra = savedSet.googleSheetUrl;
+          if (AppState.settings) AppState.settings.googleSheetUrl = urlPutra;
+        }
+        if (!urlPutri && savedSet.googleSheetUrlPutri) {
+          urlPutri = savedSet.googleSheetUrlPutri;
+          if (AppState.settings) AppState.settings.googleSheetUrlPutri = urlPutri;
+        }
       }
     } catch (e) {}
   }
 
-  if (input && document.activeElement !== input) {
-    input.value = currentUrl;
-  }
+  if (inputPutra && document.activeElement !== inputPutra) inputPutra.value = urlPutra;
+  if (inputPutri && document.activeElement !== inputPutri) inputPutri.value = urlPutri;
+
   if (badge) {
-    if (currentUrl && currentUrl.trim()) {
-      badge.textContent = '🟢 Terhubung ke Spreadsheet';
-      badge.style.background = '#dcfce7';
-      badge.style.color = '#166534';
-      badge.style.borderColor = '#86efac';
+    const hasPa = Boolean(urlPutra && urlPutra.trim());
+    const hasPi = Boolean(urlPutri && urlPutri.trim());
+    if (hasPa && hasPi) {
+      badge.textContent = 'Putra & Putri Terhubung';
+      badge.style.background = '#edf5f0';
+      badge.style.color = '#0f4c3a';
+    } else if (hasPa || hasPi) {
+      badge.textContent = hasPa ? 'Putra Terhubung (Putri belum)' : 'Putri Terhubung (Putra belum)';
+      badge.style.background = '#f9f3e5';
+      badge.style.color = '#87601f';
     } else {
-      badge.textContent = '⚪ Belum disambungkan';
-      badge.style.background = '#f1f5f9';
-      badge.style.color = '#475569';
-      badge.style.borderColor = '#cbd5e1';
+      badge.textContent = 'Belum disambungkan';
+      badge.style.background = '#ece6d9';
+      badge.style.color = '#424844';
     }
   }
 }
 
 function simpanGoogleSheetWebhookAdmin() {
-  const input = document.getElementById('adminPsbGoogleSheetUrl');
-  if (!input) return;
-  const url = input.value.trim();
+  const inputPutra = document.getElementById('adminPsbGoogleSheetUrl');
+  const inputPutri = document.getElementById('adminPsbGoogleSheetUrlPutri');
+  if (!inputPutra && !inputPutri) return;
+  const urlPutra = (inputPutra?.value || '').trim();
+  const urlPutri = (inputPutri?.value || '').trim();
+  const validPattern = /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i;
 
-  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test(url)) {
-    showToast("⚠️ Format URL kurang tepat. Pastikan menempelkan URL Aplikasi Web dari Google Apps Script yang diawali https://script.google.com/macros/s/... dan diakhiri /exec", "warning");
+  if (urlPutra && !validPattern.test(urlPutra)) {
+    showToast("Format Link Spreadsheet Putra kurang tepat. Pastikan diawali https://script.google.com/macros/s/... dan diakhiri /exec", "warning");
+    return;
+  }
+  if (urlPutri && !validPattern.test(urlPutri)) {
+    showToast("Format Link Spreadsheet Putri kurang tepat. Pastikan diawali https://script.google.com/macros/s/... dan diakhiri /exec", "warning");
     return;
   }
 
   if (!AppState.settings) AppState.settings = {};
-  AppState.settings.googleSheetUrl = url;
+  AppState.settings.googleSheetUrl = urlPutra;
+  AppState.settings.googleSheetUrlPutri = urlPutri;
   saveToStorage(true);
-  if (typeof pushLocalToCloud === 'function') {
+  if (!window.isAdminDemoMode && typeof pushLocalToCloud === 'function') {
     pushLocalToCloud(true);
   }
   syncGoogleSheetUrlFieldAdmin();
 
-  if (url) {
-    showToast("✅ Link Google Spreadsheet & Drive berhasil disimpan dan disinkronkan ke website!", "success");
+  if (urlPutra || urlPutri) {
+    showToast("Link Google Spreadsheet & Drive Putra/Putri berhasil disimpan dan disinkronkan!", "success");
   } else {
-    showToast("ℹ️ Link Google Spreadsheet telah dikosongkan dan disinkronkan.", "info");
+    showToast("Link Google Spreadsheet telah dikosongkan.", "info");
   }
 }
 

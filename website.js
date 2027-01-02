@@ -3265,6 +3265,7 @@ function handleFormPSB(e) {
   const namaWaliLain = document.getElementById('psbNamaWaliLain')?.value.trim() || '';
   const pekerjaanWali = document.getElementById('psbPekerjaanWali')?.value.trim() || '';
   const penghasilanWali = document.getElementById('psbPenghasilanWali')?.value.trim() || '';
+  const noHpWaliLain = document.getElementById('psbNoHpWaliLain')?.value.trim() || '';
 
   const noWa = document.getElementById('psbNoWa').value.trim();
   const kodePos = document.getElementById('psbKodePos')?.value.trim() || '';
@@ -3410,6 +3411,7 @@ function handleFormPSB(e) {
     namaWaliLain: namaWaliLain,
     pekerjaanWali: pekerjaanWali,
     penghasilanWali: penghasilanWali,
+    noHpWaliLain: noHpWaliLain,
     namaWali: namaWaliLain || namaAyah || namaIbu || 'Orang Tua / Wali',
     noWaWali: noWa,
     kodePos: kodePos,
@@ -3475,17 +3477,25 @@ function handleFormPSB(e) {
     }
   })();
 
-  // Automatic Google Sheets + Google Drive sync if configured
-  let activeSheetUrl = (WebState.settings && WebState.settings.googleSheetUrl) || '';
-  if (!activeSheetUrl) {
+  // Automatic Google Sheets + Google Drive sync (otomatis pilih Spreadsheet Putra atau Putri sesuai jenis kelamin)
+  let sheetUrlPutra = (WebState.settings && WebState.settings.googleSheetUrl) || '';
+  let sheetUrlPutri = (WebState.settings && WebState.settings.googleSheetUrlPutri) || '';
+  if (!sheetUrlPutra || !sheetUrlPutri) {
     try {
       const freshSet = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS) || '{}');
-      if (freshSet && freshSet.googleSheetUrl) {
-        activeSheetUrl = freshSet.googleSheetUrl;
-        WebState.settings.googleSheetUrl = activeSheetUrl;
+      if (freshSet) {
+        if (!sheetUrlPutra && freshSet.googleSheetUrl) {
+          sheetUrlPutra = freshSet.googleSheetUrl;
+          WebState.settings.googleSheetUrl = sheetUrlPutra;
+        }
+        if (!sheetUrlPutri && freshSet.googleSheetUrlPutri) {
+          sheetUrlPutri = freshSet.googleSheetUrlPutri;
+          WebState.settings.googleSheetUrlPutri = sheetUrlPutri;
+        }
       }
     } catch (e) {}
   }
+  const activeSheetUrl = (jk === 'P') ? (sheetUrlPutri || sheetUrlPutra) : sheetUrlPutra;
 
   if (activeSheetUrl) {
     const btnSubmit = document.getElementById('btnSubmitPSB');
@@ -6484,7 +6494,7 @@ function renderPsbDemoSpreadsheetPreview(p) {
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:11px;">
         <div><strong>No. Reg:</strong> ${escapeHtml(p.noRegistrasi)}</div>
-        <div><strong>Bagian:</strong> ${p.jenisKelamin === 'P' ? 'Putri (WA 0812-3335-5441)' : 'Putra (WA 0856-6808-0888)'}</div>
+        <div><strong>Tujuan Sheet:</strong> ${p.jenisKelamin === 'P' ? 'Spreadsheet Putri (37 kolom, Jawaban Formulir 1)' : 'Spreadsheet Putra (36 kolom, Form Responses 1)'}</div>
         <div><strong>No. KK:</strong> ${escapeHtml(p.noKk)}</div>
         <div><strong>NIK:</strong> ${escapeHtml(p.nik)}</div>
         <div><strong>NISN:</strong> ${escapeHtml(p.nisn)}</div>

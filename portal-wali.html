@@ -163,22 +163,520 @@
       line-height: 1.4;
     }
     @media (max-width: 768px) {
-      .portal-header { padding: 54px 14px 32px 14px; }
+      .portal-header { padding: 48px 14px 28px 14px; }
       .portal-header h1 { font-size: 18px !important; }
       .portal-container { padding: 0 10px; }
       .search-card { padding: 16px 14px; }
-      .result-card { padding: 14px 12px; }
-      .rekap-stat-grid { grid-template-columns: 1fr; }
-      .wali-pillar-tabs { display: grid !important; grid-template-columns: 1fr !important; gap: 6px !important; }
-      .wali-pillar-tabs > button { width: 100% !important; justify-content: center; min-height: 40px; }
-      .month-filter-wrap { padding: 12px !important; }
+      .result-card { padding: 16px 14px !important; }
     }
+
+    /* ================= CLEAN MINIMALIST PORTAL WALI UI ================= */
+    .wali-print-letterhead {
+      display: none;
+      text-align: center;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .wali-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .wali-topbar-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid #d6ccb8;
+      background: #ffffff;
+      color: #262b28;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .wali-topbar-btn:hover {
+      background: #f5f0e4;
+      border-color: #bfb39c;
+    }
+    .wali-topbar-btn.is-primary {
+      background: #edf5f0;
+      border-color: #bdd6c9;
+      color: #0a3629;
+    }
+    .wali-topbar-btn.is-primary:hover {
+      background: #dcebe3;
+    }
+
+    .wali-profile-card {
+      background: #faf8f3;
+      border: 1px solid #dfd8c8;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .wali-profile-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e9e3d5;
+    }
+    .wali-profile-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0a3629;
+      margin: 0;
+      letter-spacing: -0.35px;
+      line-height: 1.25;
+    }
+    .wali-profile-sub {
+      font-size: 12.5px;
+      color: #636a65;
+      margin-top: 4px;
+    }
+    .wali-prog-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      background: #edf5f0;
+      color: #0f4c3a;
+      border: 1px solid #c5ddd0;
+      white-space: nowrap;
+    }
+    .wali-prog-pill.is-gold {
+      background: #f9f3e5;
+      color: #87601f;
+      border-color: #e3cfa3;
+    }
+    .wali-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+      padding-top: 14px;
+    }
+    .wali-meta-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.45px;
+      color: #7b807c;
+      margin-bottom: 3px;
+    }
+    .wali-meta-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1f2522;
+      line-height: 1.35;
+    }
+    .wali-meta-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: #6e736f;
+      margin-top: 2px;
+    }
+
+    .wali-syahadah-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .wali-syahadah-row {
+      background: #ffffff;
+      border: 1px solid #dfd8c8;
+      border-left: 3px solid #0f4c3a;
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .wali-syahadah-row.is-gold {
+      border-left-color: #b8893a;
+    }
+    .wali-syahadah-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1c1f1d;
+    }
+    .wali-syahadah-meta {
+      font-size: 11.5px;
+      color: #636a65;
+      margin-top: 2px;
+    }
+
+    .wali-seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      background: #ede7da;
+      border: 1px solid #dfd7c7;
+      border-radius: 12px;
+      padding: 4px;
+      margin: 18px 0 20px 0;
+    }
+    .wali-seg-tab {
+      border: none;
+      background: transparent;
+      color: #4f5651;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+      line-height: 1.25;
+    }
+    .wali-seg-tab:hover:not(.is-active) {
+      background: rgba(255, 255, 255, 0.55);
+      color: #1c1f1d;
+    }
+    .wali-seg-tab.is-active {
+      background: #0f4c3a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(10, 54, 41, 0.18);
+    }
+
+    .wali-summary-strip {
+      background: #faf8f3;
+      border: 1px solid #dfd8c8;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .wali-summary-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.55px;
+      color: #6b726d;
+      margin-bottom: 10px;
+    }
+    .wali-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+    .wali-summary-cell {
+      background: #ffffff;
+      border: 1px solid #e7e1d4;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .wali-summary-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #6e736f;
+      margin-bottom: 3px;
+    }
+    .wali-summary-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0a3629;
+      line-height: 1.3;
+    }
+    .wali-summary-foot {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #e8e2d5;
+      font-size: 12px;
+      color: #505752;
+      line-height: 1.55;
+    }
+
+    .wali-period-bar {
+      background: #ffffff;
+      border: 1px solid #dfd8c8;
+      border-radius: 12px;
+      padding: 12px 15px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .wali-period-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0a3629;
+      line-height: 1.25;
+    }
+    .wali-period-sub {
+      font-size: 11.5px;
+      color: #6e736f;
+      margin-top: 2px;
+    }
+    .wali-period-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .wali-period-controls .form-control {
+      width: auto;
+      font-size: 12.5px;
+      padding: 5px 10px;
+      font-weight: 600;
+      height: 32px;
+    }
+    .wali-period-controls .btn {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wali-clean-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .wali-clean-stat {
+      background: #ffffff;
+      border: 1px solid #dfd8c8;
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .wali-clean-stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #6e736f;
+      margin-bottom: 5px;
+    }
+    .wali-clean-stat-val {
+      font-size: 19px;
+      font-weight: 800;
+      color: #0a3629;
+      line-height: 1.2;
+    }
+    .wali-clean-stat-val span {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #505752;
+    }
+    .wali-clean-stat-sub {
+      font-size: 11.5px;
+      color: #6e736f;
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .wali-status-bar {
+      border-radius: 12px;
+      padding: 15px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border: 1px solid #dfd8c8;
+      background: #faf8f3;
+    }
+    .wali-status-bar.is-good {
+      background: #f3f8f5;
+      border-color: #c8ded2;
+    }
+    .wali-status-bar.is-warn {
+      background: #fdf9ee;
+      border-color: #e6d1a3;
+    }
+    .wali-status-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0a3629;
+      margin: 0;
+    }
+    .wali-status-bar.is-warn .wali-status-title {
+      color: #7c5113;
+    }
+    .wali-status-desc {
+      font-size: 12.5px;
+      color: #505752;
+      margin: 3px 0 0 0;
+      line-height: 1.45;
+    }
+    .wali-status-metric {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .wali-status-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0a3629;
+      line-height: 1.15;
+    }
+    .wali-status-bar.is-warn .wali-status-num {
+      color: #92560c;
+    }
+
+    .wali-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 22px 0 10px 0;
+    }
+    .wali-section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #1c1f1d;
+      margin: 0;
+      letter-spacing: -0.15px;
+    }
+    .wali-section-count {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #6e736f;
+    }
+
+    .wali-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .wali-pill.is-emerald { background: #edf5f0; color: #0f4c3a; }
+    .wali-pill.is-gold { background: #f9f3e5; color: #87601f; }
+    .wali-pill.is-neutral { background: #f1ede4; color: #4a514c; }
+    .wali-pill.is-danger { background: #fdf0f0; color: #a62626; }
+
+    .wali-clean-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .wali-clean-table thead th {
+      background: #f5f2ea !important;
+      color: #505752 !important;
+      font-size: 11px !important;
+      font-weight: 700 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      padding: 10px 12px !important;
+      border-bottom: 1px solid #dfd8c8 !important;
+      text-align: left;
+    }
+    .wali-clean-table tbody td {
+      padding: 11px 12px !important;
+      border-bottom: 1px solid #efeae0 !important;
+      color: #262b28;
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    .wali-clean-table tbody tr:last-child td {
+      border-bottom: none !important;
+    }
+
+    .wali-empty-box {
+      background: #faf8f3;
+      border: 1px dashed #d6ccb8;
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+      color: #636a65;
+      font-size: 12.5px;
+      margin: 10px 0;
+    }
+
+    .wali-milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .wali-milestone-item {
+      background: #ffffff;
+      border: 1px solid #e4ddd0;
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .wali-milestone-item.is-done {
+      border-color: #b7d4c4;
+      background: #f4f9f6;
+    }
+
+    .wali-contact-wrap {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid #eae4d7;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .wali-meta-grid,
+      .wali-summary-grid,
+      .wali-clean-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .wali-milestone-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .wali-seg-tab {
+        font-size: 12px;
+        padding: 9px 6px;
+      }
+      .wali-profile-card {
+        padding: 15px 14px;
+      }
+      .wali-profile-name {
+        font-size: 17.5px;
+      }
+      .wali-clean-stat {
+        padding: 11px 12px;
+      }
+      .wali-clean-stat-val {
+        font-size: 17px;
+      }
+      .wali-status-bar {
+        padding: 13px 14px;
+      }
+      .wali-status-metric {
+        text-align: left;
+      }
+    }
+
     .wali-setoran-extra-row.is-collapsed {
       display: none !important;
     }
     @media print {
+      .wali-print-letterhead {
+        display: block !important;
+      }
       .wali-setoran-extra-row.is-collapsed {
         display: table-row !important;
+      }
+      .wali-seg-tabs, .wali-topbar, .wali-contact-wrap, .wali-period-controls {
+        display: none !important;
       }
       body {
         background: #fff !important;
@@ -694,7 +1192,8 @@
 
       if (notFoundAlert) notFoundAlert.style.display = 'none';
       if (multipleCard) multipleCard.style.display = 'none';
-      if (verifiedBar) verifiedBar.style.display = 'flex';
+      // Sembunyikan verifiedBar yang dobel karena profil & tombol Ganti Santri sudah tampil rapi di atas kartu rapor
+      if (verifiedBar) verifiedBar.style.display = 'none';
       const elNama = document.getElementById('verifiedSantriNama');
       const elNis = document.getElementById('verifiedSantriNis');
       if (elNama) elNama.textContent = santri.nama;
@@ -833,40 +1332,38 @@
       const card = document.getElementById('resultCard');
       if (!card || !s) return;
 
-      // Program specifics badge
+      // Program badge yang bersih tanpa emoji berlebihan
       let progBadge = '';
       if (s.program === 'Program Maqbul') {
-        progBadge = `<span class="badge" style="background:#fef3c7; color:#b45309; font-size:13px; padding:4px 12px; font-weight:700;">🌟 Program Maqbul (Persiapan Tahfidz)</span>`;
+        progBadge = `<span class="wali-prog-pill is-gold">Program Maqbul</span>`;
       } else if (s.program === 'Binnadzor') {
-        progBadge = `<span class="badge badge-binnadzor" style="font-size:13px; padding:4px 12px;">📖 Program Binnadzor</span>`;
+        progBadge = `<span class="wali-prog-pill">Program Binnadzor</span>`;
       } else if (s.program === 'Pasca Tahfidz') {
-        progBadge = `<span class="badge" style="background:#fef3c7; color:#92400e; font-size:13px; padding:4px 12px; font-weight:800; border:1px solid #f59e0b;">👑 Kelas Pasca Tahfidz (30 Juz)</span>`;
+        progBadge = `<span class="wali-prog-pill is-gold">Pasca Tahfidz (30 Juz)</span>`;
       } else {
-        progBadge = `<span class="badge badge-tahfidz" style="font-size:13px; padding:4px 12px;">🕌 Program Tahfidz (30 Juz)</span>`;
+        progBadge = `<span class="wali-prog-pill">Program Tahfidz</span>`;
       }
 
-      // Status Wisuda format sesuai permintaan resmi pondok
+      // Status Wisuda ringkas & rapi
       let statusWisudaHtml = '';
       if (s.program === 'Binnadzor') {
-        statusWisudaHtml = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-weight:600;">Belum Wisuda Binnadzor</span>`;
+        statusWisudaHtml = `<div>Belum Wisuda Binnadzor</div>`;
       } else if (s.program === 'Program Maqbul') {
-        statusWisudaHtml = `<span class="badge" style="background:#fef3c7; color:#b45309; border:1px solid #fde68a; font-weight:700;">Persiapan Wisuda Binnadzor</span>`;
+        statusWisudaHtml = `<div style="color:#87601f;">Persiapan Wisuda Binnadzor</div>`;
       } else if (s.program === 'Tahfidz') {
-        const tglWis = s.binnadzorProgress?.tanggalWisuda || s.tanggalWisuda || '2023-12-20';
-        statusWisudaHtml = `
-          <div>
-            <span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:700;">Telah Wisuda Binnadzor</span>
-            <div style="font-size:11px; color:#64748b; margin-top:2px;">Tanggal: <strong>${tglWis}</strong></div>
-          </div>
-        `;
+        const tglWis = s.binnadzorProgress?.tanggalWisuda || s.tanggalWisuda || '';
+        const isSudahWisudaTahfidzTop = (s.tahfidzProgress?.statusWisudaTahfidz === 'Sudah Wisuda Tahfidz') || Boolean(s.tahfidzProgress?.noIjazahTahfidz);
+        const isSudahWisudaBnzTop = (s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda') || Boolean(s.binnadzorProgress?.noIjazah);
+        if (isSudahWisudaTahfidzTop) {
+          statusWisudaHtml = `<div style="color:#87601f;">Sudah Wisuda Tahfidz</div>`;
+        } else if (isSudahWisudaBnzTop) {
+          statusWisudaHtml = `<div style="color:#0f4c3a;">Sudah Wisuda Binnadzor</div>${tglWis ? `<div class="wali-meta-sub">${formatTanggalIndo(tglWis)}</div>` : ''}`;
+        } else {
+          statusWisudaHtml = `<div>Belum Wisuda</div>`;
+        }
       } else if (s.program === 'Pasca Tahfidz') {
-        const tglWis = s.tahfidzProgress?.tanggalWisudaTahfidz || s.tanggalWisuda || '2024-03-25';
-        statusWisudaHtml = `
-          <div>
-            <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-weight:800;">Telah Wisuda Tahfidz</span>
-            <div style="font-size:11px; color:#64748b; margin-top:2px;">Tanggal: <strong>${tglWis}</strong></div>
-          </div>
-        `;
+        const tglWis = s.tahfidzProgress?.tanggalWisudaTahfidz || s.tanggalWisuda || '';
+        statusWisudaHtml = `<div style="color:#87601f;">Sudah Wisuda Tahfidz</div>${tglWis ? `<div class="wali-meta-sub">${formatTanggalIndo(tglWis)}</div>` : ''}`;
       }
 
       // Cek kelayakan Syahadah Binnadzor & Tahfidz untuk Akses Wali Santri
@@ -888,18 +1385,15 @@
         if (isWisudaBnz) {
           const bp = s.binnadzorProgress || {};
           bnzCard = `
-            <div style="background:#f0fdf4; border:1px solid #86efac; border-radius:12px; padding:14px 18px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-              <div style="display:flex; align-items:center; gap:12px;">
-                <span style="font-size:26px;">📜</span>
-                <div>
-                  <div style="font-size:14px; font-weight:800; color:#14532d;">Syahadah Kelulusan Program Binnadzor</div>
-                  <div style="font-size:12px; color:#475569; margin-top:2px;">
-                    Nomor Syahadah: <code>${escapeHtml(bp.noIjazah || 'WIS-BNZ-2024-001')}</code> • Predikat: <strong style="color:#15803d;">${escapeHtml(bp.predikatWisuda || 'Mumtaz (A)')}</strong>
-                  </div>
+            <div class="wali-syahadah-row">
+              <div>
+                <div class="wali-syahadah-title">Syahadah Kelulusan Binnadzor</div>
+                <div class="wali-syahadah-meta">
+                  No. ${escapeHtml(bp.noIjazah || 'WIS-BNZ-2024-001')} • Predikat ${escapeHtml(bp.predikatWisuda || 'Mumtaz (A)')}
                 </div>
               </div>
-              <button type="button" class="btn btn-sm btn-gold" onclick="bukaSyahadahBinnadzorWali()" style="font-weight:700; padding:7px 14px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
-                📜 Buka &amp; Unduh Syahadah Binnadzor
+              <button type="button" class="wali-topbar-btn is-primary no-print" onclick="bukaSyahadahBinnadzorWali()">
+                Lihat Syahadah
               </button>
             </div>
           `;
@@ -910,84 +1404,76 @@
           const tp = s.tahfidzProgress || {};
           if (isTahfidzApproved) {
             thfCard = `
-              <div style="background:#fffdf5; border:1px solid #f59e0b; border-radius:12px; padding:14px 18px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-                <div style="display:flex; align-items:center; gap:12px;">
-                  <span style="font-size:26px;">👑</span>
-                  <div>
-                    <div style="font-size:14px; font-weight:800; color:#78350f;">Syahadah Khotmil Qur'an Bil-Ghaib 30 Juz</div>
-                    <div style="font-size:12px; color:#475569; margin-top:2px;">
-                      Nomor Syahadah: <code>${escapeHtml(tp.noIjazahTahfidz || 'WIS-THF-2024-001')}</code> • Predikat: <strong style="color:#b45309;">${escapeHtml(tp.predikatWisudaTahfidz || 'Mumtaz Syaraf (A+)')}</strong>
-                    </div>
+              <div class="wali-syahadah-row is-gold">
+                <div>
+                  <div class="wali-syahadah-title">Syahadah Khotmil Qur'an 30 Juz</div>
+                  <div class="wali-syahadah-meta">
+                    No. ${escapeHtml(tp.noIjazahTahfidz || 'WIS-THF-2024-001')} • Predikat ${escapeHtml(tp.predikatWisudaTahfidz || 'Mumtaz Syaraf (A+)')}
                   </div>
                 </div>
-                <button type="button" class="btn btn-sm btn-gold" onclick="bukaSyahadahTahfidzWali()" style="font-weight:700; padding:7px 14px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
-                  👑 Buka &amp; Unduh Syahadah 30 Juz
+                <button type="button" class="wali-topbar-btn is-primary no-print" onclick="bukaSyahadahTahfidzWali()">
+                  Lihat Syahadah
                 </button>
               </div>
             `;
           } else {
             thfCard = `
-              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px 18px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-                <div style="display:flex; align-items:center; gap:12px;">
-                  <span style="font-size:26px;">👑</span>
-                  <div>
-                    <div style="font-size:14px; font-weight:700; color:#475569;">Syahadah Khotmil Qur'an Bil-Ghaib 30 Juz</div>
-                    <div style="font-size:12px; color:#64748b; margin-top:2px;">
-                      Ananda telah menuntaskan 30 Juz • Status: <span class="badge" style="background:#fef3c7; color:#92400e; font-size:11px; font-weight:700;">⏳ Sedang Proses Validasi Pengasuh</span>
-                    </div>
-                  </div>
+              <div class="wali-syahadah-row is-gold">
+                <div>
+                  <div class="wali-syahadah-title">Syahadah Khotmil Qur'an 30 Juz</div>
+                  <div class="wali-syahadah-meta">Menunggu validasi Pengasuh Pondok</div>
                 </div>
-                <span style="font-size:11.5px; color:#94a3b8; font-style:italic;">Akan tampil setelah disetujui Pengasuh</span>
+                <span class="wali-pill is-gold">Proses Validasi</span>
               </div>
             `;
           }
         }
 
         syahadahCardsHtml = `
-          <div style="margin-bottom:20px;">
-            <div style="font-size:12px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:6px; letter-spacing:0.5px;">
-              🎖️ Sertifikasi &amp; Syahadah Kelulusan Resmi:
-            </div>
+          <div class="wali-syahadah-wrap">
             ${bnzCard}
             ${thfCard}
           </div>
         `;
       }
 
-      // Kurikulum Progres Global
+      // Ringkasan Capaian Utama (Bersih, Rapi, 4 Kotak Ringkas)
       let progressHtml = '';
       if (s.program === 'Binnadzor' || s.program === 'Program Maqbul') {
         const bp = s.binnadzorProgress || {};
         const sp = bp.hafalanSuratPilihan || {};
         const avg = Math.round(((bp.hafalanJuz30 || 0) + (bp.hafalanJuz29 || 0) + (bp.hafalanJuz28 || 0)) / 3);
-        progressHtml = `
-          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:16px; margin:20px 0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="color:#166534; font-size:13.5px;">Capaian Kurikulum Binnadzor:</strong>
-              <span style="font-size:12px; font-weight:700; color:#15803d;">${avg}% Tuntas</span>
-            </div>
-            <div style="font-size:13px; color:#1e293b; line-height:1.7;">
-              <div>• <strong>Kelancaran Bacaan:</strong> ${bp.terakhirBacaan || 'Juz 1'}</div>
-              <div>• <strong>Hafalan Juz 30 ('Amma):</strong> ${bp.hafalanJuz30 || 0}%</div>
-              <div>• <strong>Hafalan Juz 29 (Tabarak):</strong> ${bp.hafalanJuz29 || 0}%</div>
-              <div>• <strong>Hafalan Juz 28 (Qadd Sami'):</strong> ${bp.hafalanJuz28 || 0}%</div>
-              <div>• <strong>Hafalan Surat Pilihan / Penting:</strong>
-                <span style="color:${(sp.yasin || 0) >= 100 ? '#15803d' : '#64748b'};">QS. Yasin (${(sp.yasin || 0)}%)</span>, 
-                <span style="color:${(sp.arRahman || 0) >= 100 ? '#15803d' : '#64748b'};">QS. Ar-Rahman (${(sp.arRahman || 0)}%)</span>, 
-                <span style="color:${(sp.alWaqiah || 0) >= 100 ? '#15803d' : '#64748b'};">QS. Al-Waqi'ah (${(sp.alWaqiah || 0)}%)</span>, 
-                <span style="color:${(sp.alMulk || 0) >= 100 ? '#15803d' : '#64748b'};">QS. Al-Mulk (${(sp.alMulk || 0)}%)</span>
-              </div>
-            </div>
+        const evalText = bp.statusTesMaqbul === 'Lolos Tes Maqbul'
+          ? 'Lolos Tes Maqbul'
+          : ((bp.statusTesMaqbul === 'Layak Tes Maqbul' || avg >= 90) ? 'Layak Tes Maqbul' : 'Proses Pembinaan');
+        const wisText = (s.program === 'Program Maqbul' || bp.statusWisuda === 'Siap Wisuda')
+          ? 'Siap Wisuda'
+          : (bp.statusWisuda === 'Sudah Wisuda' ? 'Sudah Wisuda' : 'Belum Wisuda');
 
-            <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #bbf7d0; font-size:12.5px; line-height:1.6;">
-              <div>• <strong>Evaluasi 3 Bulanan (Tes Maqbul):</strong> 
-                ${bp.statusTesMaqbul === 'Lolos Tes Maqbul' 
-                  ? `<span style="color:#166534; font-weight:700;">✅ LOLOS TES MAQBUL (Masuk Program Maqbul)</span>` 
-                  : (bp.statusTesMaqbul === 'Layak Tes Maqbul' || avg >= 90 ? `<span style="color:#b45309; font-weight:700;">⏳ Layak Mengikuti Tes Maqbul Triwulanan</span>` : `<span style="color:#64748b;">Sedang Proses Pembinaan</span>`)}
+        progressHtml = `
+          <div class="wali-summary-strip">
+            <div class="wali-summary-title">Capaian Program Binnadzor</div>
+            <div class="wali-summary-grid">
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Kelancaran Bacaan</div>
+                <div class="wali-summary-val">${escapeHtml(bp.terakhirBacaan || 'Juz 1')}</div>
               </div>
-              <div>• <strong>Status Wisuda:</strong> 
-                <strong>${s.program === 'Program Maqbul' || bp.statusWisuda === 'Siap Wisuda' ? '🎓 LULUS (Siap Wisuda Binnadzor & Promosi ke Tahfidz)' : (bp.statusWisuda === 'Sudah Wisuda' ? '✓ Sudah Wisuda' : 'Pra-Wisuda (Sedang Menempuh)')}</strong>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Hafalan Juz 30 / 29 / 28</div>
+                <div class="wali-summary-val">${bp.hafalanJuz30 || 0}% · ${bp.hafalanJuz29 || 0}% · ${bp.hafalanJuz28 || 0}%</div>
               </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Evaluasi Maqbul</div>
+                <div class="wali-summary-val">${evalText}</div>
+              </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Status Wisuda</div>
+                <div class="wali-summary-val">${wisText}</div>
+              </div>
+            </div>
+            <div class="wali-summary-foot">
+              <strong>Surat Pilihan:</strong>
+              Yasin ${sp.yasin || 0}% • Ar-Rahman ${sp.arRahman || 0}% • Al-Waqi'ah ${sp.alWaqiah || 0}% • Al-Mulk ${sp.alMulk || 0}%
             </div>
           </div>
         `;
@@ -995,48 +1481,46 @@
         const pst = s.pascaTahfidzProgress || {};
         const tp = s.tahfidzProgress || {};
         progressHtml = `
-          <div style="background:#fffbeb; border:1px solid #fcd34d; border-radius:12px; padding:18px; margin:20px 0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-              <strong style="color:#92400e; font-size:15px; display:flex; align-items:center; gap:6px;">
-                <span>👑</span> Capaian Pasca Tahfidz & Progres Tasmi':
-              </strong>
-              <span style="font-size:12.5px; font-weight:800; color:#b45309; background:#fef3c7; border:1px solid #fde68a; padding:3px 10px; border-radius:999px;">
-                Khatam 30 Juz Mutqin ✓
-              </span>
-            </div>
-            <div style="font-size:13px; color:#1e293b; line-height:1.7;">
-              <div>• <strong>Ustadz Pengampu Bimbingan:</strong> ${s.halaqah || '-'}</div>
-              <div>• <strong>Ijazah Kelulusan Tahfidz:</strong> <code>${tp.noIjazahTahfidz || 'WIS-THF-2024-001'}</code> (Predikat: ${tp.predikatWisudaTahfidz || 'Mumtaz Syaraf'})</div>
-              <div>• <strong>Status Bimbingan Sanad:</strong> <span style="color:#047857; font-weight:600;">${pst.statusSanad || 'Bimbingan Sanad Al-Qur\'an & Matan Tajwid'}</span></div>
-              <div>• <strong>Capaian Terakhir Tasmi':</strong> ${pst.terakhirTasmi || 'Khotmil Qur\'an 30 Juz Bil-Ghaib'}</div>
-            </div>
-
-            <!-- Milestone Tasmi' Sekali Duduk -->
-            <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #fcd34d;">
-              <div style="font-size:12.5px; font-weight:700; color:#78350f; margin-bottom:8px;">
-                🎯 Milestone Ujian Tasmi' Bil-Ghaib Sekali Duduk:
+          <div class="wali-summary-strip">
+            <div class="wali-summary-title">Capaian Pasca Tahfidz &amp; Tasmi'</div>
+            <div class="wali-summary-grid">
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Total Hafalan</div>
+                <div class="wali-summary-val">30 Juz Mutqin</div>
               </div>
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
-                <div style="background:#fff; border:1px solid ${pst.tasmi5Juz ? '#86efac' : '#cbd5e1'}; border-radius:8px; padding:8px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:${pst.tasmi5Juz ? '#15803d' : '#64748b'};">Tasmi' 5 Juz</div>
-                  <div style="font-size:11.5px; margin-top:2px;">${pst.tasmi5Juz ? '✅ Lulus (' + (pst.nilaiTasmi5Juz || 'Mumtaz') + ')' : '⏳ Target'}</div>
-                </div>
-                <div style="background:#fff; border:1px solid ${pst.tasmi10Juz ? '#86efac' : '#cbd5e1'}; border-radius:8px; padding:8px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:${pst.tasmi10Juz ? '#15803d' : '#64748b'};">Tasmi' 10 Juz</div>
-                  <div style="font-size:11.5px; margin-top:2px;">${pst.tasmi10Juz ? '✅ Lulus (' + (pst.nilaiTasmi10Juz || 'Mumtaz') + ')' : '⏳ Target'}</div>
-                </div>
-                <div style="background:#fff; border:1px solid ${pst.tasmi15Juz ? '#86efac' : '#cbd5e1'}; border-radius:8px; padding:8px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:${pst.tasmi15Juz ? '#15803d' : '#64748b'};">Tasmi' 15 Juz</div>
-                  <div style="font-size:11.5px; margin-top:2px;">${pst.tasmi15Juz ? '✅ Lulus (' + (pst.nilaiTasmi15Juz || 'Mumtaz') + ')' : '⏳ Target'}</div>
-                </div>
-                <div style="background:#fff; border:1px solid ${pst.tasmi20Juz ? '#86efac' : '#cbd5e1'}; border-radius:8px; padding:8px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:${pst.tasmi20Juz ? '#15803d' : '#64748b'};">Tasmi' 20 Juz</div>
-                  <div style="font-size:11.5px; margin-top:2px;">${pst.tasmi20Juz ? '✅ Lulus' : '⏳ Target'}</div>
-                </div>
-                <div style="background:#fff; border:1px solid ${pst.tasmi30JuzSekaliDuduk ? '#f59e0b' : '#cbd5e1'}; border-radius:8px; padding:8px; text-align:center;">
-                  <div style="font-size:11px; font-weight:700; color:${pst.tasmi30JuzSekaliDuduk ? '#b45309' : '#64748b'};">Tasmi' 30 Juz</div>
-                  <div style="font-size:11.5px; margin-top:2px;">${pst.tasmi30JuzSekaliDuduk ? '👑 Lulus Kubro' : '⏳ Target Kubro'}</div>
-                </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Bimbingan Sanad</div>
+                <div class="wali-summary-val" style="font-size:13px;">${escapeHtml(pst.statusSanad || 'Aktif')}</div>
+              </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Tasmi' Terakhir</div>
+                <div class="wali-summary-val" style="font-size:13px;">${escapeHtml(pst.terakhirTasmi || '30 Juz Bil-Ghaib')}</div>
+              </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Status Wisuda</div>
+                <div class="wali-summary-val" style="color:#87601f;">Sudah Wisuda Tahfidz</div>
+              </div>
+            </div>
+            <div class="wali-milestone-grid">
+              <div class="wali-milestone-item ${pst.tasmi5Juz ? 'is-done' : ''}">
+                <div class="wali-meta-label" style="margin-bottom:2px;">Tasmi' 5 Juz</div>
+                <div style="font-size:11.5px; font-weight:700; color:${pst.tasmi5Juz ? '#0f4c3a' : '#6e736f'};">${pst.tasmi5Juz ? 'Lulus' : 'Target'}</div>
+              </div>
+              <div class="wali-milestone-item ${pst.tasmi10Juz ? 'is-done' : ''}">
+                <div class="wali-meta-label" style="margin-bottom:2px;">Tasmi' 10 Juz</div>
+                <div style="font-size:11.5px; font-weight:700; color:${pst.tasmi10Juz ? '#0f4c3a' : '#6e736f'};">${pst.tasmi10Juz ? 'Lulus' : 'Target'}</div>
+              </div>
+              <div class="wali-milestone-item ${pst.tasmi15Juz ? 'is-done' : ''}">
+                <div class="wali-meta-label" style="margin-bottom:2px;">Tasmi' 15 Juz</div>
+                <div style="font-size:11.5px; font-weight:700; color:${pst.tasmi15Juz ? '#0f4c3a' : '#6e736f'};">${pst.tasmi15Juz ? 'Lulus' : 'Target'}</div>
+              </div>
+              <div class="wali-milestone-item ${pst.tasmi20Juz ? 'is-done' : ''}">
+                <div class="wali-meta-label" style="margin-bottom:2px;">Tasmi' 20 Juz</div>
+                <div style="font-size:11.5px; font-weight:700; color:${pst.tasmi20Juz ? '#0f4c3a' : '#6e736f'};">${pst.tasmi20Juz ? 'Lulus' : 'Target'}</div>
+              </div>
+              <div class="wali-milestone-item ${pst.tasmi30JuzSekaliDuduk ? 'is-done' : ''}">
+                <div class="wali-meta-label" style="margin-bottom:2px;">Tasmi' 30 Juz</div>
+                <div style="font-size:11.5px; font-weight:700; color:${pst.tasmi30JuzSekaliDuduk ? '#87601f' : '#6e736f'};">${pst.tasmi30JuzSekaliDuduk ? 'Lulus Kubro' : 'Target'}</div>
               </div>
             </div>
           </div>
@@ -1062,19 +1546,28 @@
         const isSudahWisudaBnz = (s.binnadzorProgress?.statusWisuda === 'Sudah Wisuda') || Boolean(s.binnadzorProgress?.noIjazah);
         const statusWisudaRingkas = isSudahWisudaTahfidz
           ? 'Sudah Wisuda Tahfidz'
-          : (isSudahWisudaBnz ? 'Sudah Wisuda Binnadzor • Belum Wisuda Tahfidz' : 'Belum Wisuda');
+          : (isSudahWisudaBnz ? 'Wisuda Binnadzor' : 'Belum Wisuda');
 
         progressHtml = `
-          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:16px; margin:20px 0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong style="color:#065f46; font-size:14px;">Capaian Hafalan Al-Qur'an</strong>
-              <strong style="font-size:15px; color:#047857;">${totalJuz} Juz</strong>
-            </div>
-            <div style="font-size:13px; color:#1e293b; line-height:1.75;">
-              <div>• <strong>Total Hafalan Saat Ini:</strong> ${totalJuz} Juz</div>
-              <div>• <strong>Ziyadah Saat Ini:</strong> ${ziyadahSaatIni}</div>
-              <div>• <strong>Muraja'ah Saat Ini:</strong> ${murajaahSaatIni}</div>
-              <div>• <strong>Status Wisuda:</strong> ${statusWisudaRingkas}</div>
+          <div class="wali-summary-strip">
+            <div class="wali-summary-title">Capaian Hafalan Al-Qur'an</div>
+            <div class="wali-summary-grid">
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Total Hafalan Saat Ini</div>
+                <div class="wali-summary-val">${totalJuz} Juz</div>
+              </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Ziyadah Saat Ini</div>
+                <div class="wali-summary-val">${ziyadahSaatIni}</div>
+              </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Muraja'ah Saat Ini</div>
+                <div class="wali-summary-val">${murajaahSaatIni}</div>
+              </div>
+              <div class="wali-summary-cell">
+                <div class="wali-summary-label">Status Wisuda</div>
+                <div class="wali-summary-val" style="font-size:13.5px;">${statusWisudaRingkas}</div>
+              </div>
             </div>
           </div>
         `;
@@ -1136,155 +1629,157 @@
       const multiCardEl = document.getElementById('multipleMatchesCard');
       if (multiCardEl) multiCardEl.style.display = 'none';
 
+      const phoneWali = s.noHpWali || s.noWaWali || '';
+
       card.innerHTML = `
-        <!-- Tombol Kembali ke Pencarian Santri (Alur 2 Halaman Bersih di HP) -->
-        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
-          <button type="button" class="btn btn-secondary btn-sm" onclick="kembaliKeCariWali()" style="height:36px; padding:0 12px; font-weight:800; background:#ecfdf5; color:#065f46; border:1.5px solid #6ee7b7; border-radius:9px;">
-            ← Cari Santri Lain
+        <!-- Bar Aksi Ringkas -->
+        <div class="wali-topbar no-print">
+          <button type="button" class="wali-topbar-btn is-primary" onclick="logoutWali()">
+            ← Ganti Santri
           </button>
-          <a href="index.html" class="btn btn-secondary btn-sm" style="height:36px; text-decoration:none; display:inline-flex; align-items:center; font-weight:700;">
-            🏠 Web Pondok
-          </a>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="wali-topbar-btn" onclick="window.print()">
+              Cetak / PDF
+            </button>
+            <a href="index.html" class="wali-topbar-btn">
+              Web Pondok
+            </a>
+          </div>
         </div>
 
-        <!-- Header Informasi -->
-        <div style="text-align:center; border-bottom:2px dashed #cbd5e1; padding-bottom:16px; margin-bottom:20px;">
-          <div style="font-size:18px; font-weight:800; color:#064e3b; text-transform:uppercase;">
+        <!-- Kop Surat (Hanya Muncul Saat Cetak / PDF) -->
+        <div class="wali-print-letterhead">
+          <div style="font-size:16px; font-weight:800; color:#0a3629; text-transform:uppercase;">
             ${portalSettings.namaPondok || DEFAULT_SETTINGS.namaPondok}
           </div>
-          <p style="font-size:12px; color:#64748b;">${portalSettings.alamatPondok || ''}</p>
-          <h3 style="font-size:15px; font-weight:700; color:#b45309; margin-top:8px; letter-spacing:0.5px;">
-            INFORMASI PERKEMBANGAN TAHFIDZ & ABSENSI SANTRI
-          </h3>
-          <p style="font-size:11.5px; color:#64748b; margin-top:2px;">
-            Pantauan Harian & Rekapitulasi Bulanan Setoran Hafalan Al-Qur'an Ananda
-          </p>
-        </div>
-
-        <!-- Profil Santri -->
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:14px; padding:18px; margin-bottom:20px;">
-          <div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <h2 style="font-size:20px; font-weight:800; color:#0f172a;">${s.nama}</h2>
-              ${progBadge}
-            </div>
-            <div style="font-size:13px; color:#475569; margin-top:6px; line-height:1.7;">
-              <div>• NIS: <strong>${s.nis}</strong> • Kamar: <strong>${s.asrama || '-'}</strong></div>
-              <div>• Kelas / Ustadz: <strong>${s.halaqah || '-'}</strong> ${s.kelasSekolah ? `• Kelas Sekolah: <strong style="color:#0284c7;">Kelas ${s.kelasSekolah}</strong>` : ''}</div>
-              <div>• Orang Tua / Wali: <strong>${s.namaWali || '-'}</strong> (${s.noHpWali || '-'})</div>
-            </div>
-          </div>
-
-          <!-- Status Wisuda -->
-          <div style="text-align:right;">
-            <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Status Wisuda:</div>
-            ${statusWisudaHtml}
+          <div style="font-size:11px; color:#505752; margin-top:2px;">${portalSettings.alamatPondok || ''}</div>
+          <div style="font-size:12.5px; font-weight:700; color:#87601f; margin-top:6px;">
+            LAPORAN PERKEMBANGAN SANTRI • PERIODE <span id="printPeriodeNama">${NAMA_BULAN[currentMonth]} ${currentYear}</span>
           </div>
         </div>
 
-        <!-- SERTIFIKASI & SYAHADAH KELULUSAN RESMI PONDOK (BINNADZOR & TAHFIDZ) -->
-        ${syahadahCardsHtml}
-
-        <!-- 3 PILAR UTAMA INFORMASI SANTRI (TAB NAVIGASI WALI SANTRI) -->
-        <div class="wali-pillar-tabs" style="display:flex; gap:8px; border-bottom:2px solid #e2e8f0; margin:20px 0 16px 0; padding-bottom:8px; flex-wrap:wrap;">
-          <button type="button" id="tabBtnWaliPendidikan" class="btn btn-sm btn-primary" onclick="switchTabWali('pendidikan')">
-            📚 1. Pendidikan & Capaian Ngaji
-          </button>
-          <button type="button" id="tabBtnWaliKeamanan" class="btn btn-sm btn-secondary" onclick="switchTabWali('keamanan')">
-            🛡️ 2. Keamanan & Kedisiplinan
-          </button>
-          <button type="button" id="tabBtnWaliUbudiyah" class="btn btn-sm btn-secondary" onclick="switchTabWali('ubudiyah')">
-            🕌 3. Ubudiyah & Ibadah
-          </button>
-        </div>
-
-        <!-- ================= 1. TAB PENDIDIKAN & TAHFIDZ ================= -->
-        <div id="waliTabContentPendidikan">
-          <!-- BAR PEMILIH BULAN & TAHUN (WALI SANTRI SELECTOR) -->
-          <div class="month-filter-wrap">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-size:22px;">📅</span>
-              <div>
-                <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b;">Pilih Periode Bulan:</div>
-                <div style="font-size:14.5px; font-weight:800; color:#065f46;" id="displayPeriodeNama">
-                  Periode ${NAMA_BULAN[currentMonth]} ${currentYear}
-                </div>
+        <!-- Profil Santri Ringkas & Bersih -->
+        <div class="wali-profile-card">
+          <div class="wali-profile-head">
+            <div>
+              <h2 class="wali-profile-name">${escapeHtml(s.nama)}</h2>
+              <div class="wali-profile-sub">
+                NIS ${escapeHtml(s.nis || '-')} • ${escapeHtml(s.asrama || '-')}
               </div>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            ${progBadge}
+          </div>
+          <div class="wali-meta-grid">
+            <div class="wali-meta-item">
+              <div class="wali-meta-label">Pembimbing</div>
+              <div class="wali-meta-value">${escapeHtml(s.halaqah || '-')}</div>
+            </div>
+            <div class="wali-meta-item">
+              <div class="wali-meta-label">Sekolah Formal</div>
+              <div class="wali-meta-value">${s.kelasSekolah ? escapeHtml(s.kelasSekolah) : '-'}</div>
+            </div>
+            <div class="wali-meta-item">
+              <div class="wali-meta-label">Orang Tua / Wali</div>
+              <div class="wali-meta-value">
+                ${escapeHtml(s.namaWali || '-')}
+                ${phoneWali ? `<div class="wali-meta-sub">${escapeHtml(phoneWali)}</div>` : ''}
+              </div>
+            </div>
+            <div class="wali-meta-item">
+              <div class="wali-meta-label">Status Wisuda</div>
+              <div class="wali-meta-value">${statusWisudaHtml}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Syahadah Resmi (Jika Ada) -->
+        ${syahadahCardsHtml}
+
+        <!-- 3 Tab Navigasi Bersih (Segmented Control) -->
+        <div class="wali-seg-tabs no-print">
+          <button type="button" id="tabBtnWaliPendidikan" class="wali-seg-tab is-active" onclick="switchTabWali('pendidikan')">
+            Tahfidz &amp; Ngaji
+          </button>
+          <button type="button" id="tabBtnWaliKeamanan" class="wali-seg-tab" onclick="switchTabWali('keamanan')">
+            Keamanan &amp; Izin
+          </button>
+          <button type="button" id="tabBtnWaliUbudiyah" class="wali-seg-tab" onclick="switchTabWali('ubudiyah')">
+            Ubudiyah
+          </button>
+        </div>
+
+        <!-- ================= 1. TAB TAHFIDZ & NGAJI ================= -->
+        <div id="waliTabContentPendidikan">
+          <!-- Ringkasan Capaian Hafalan -->
+          ${progressHtml}
+
+          <!-- Bar Pemilih Periode Bulan -->
+          <div class="wali-period-bar">
+            <div>
+              <div class="wali-period-title" id="displayPeriodeNama">
+                Rekap ${NAMA_BULAN[currentMonth]} ${currentYear}
+              </div>
+              <div class="wali-period-sub" id="displayPeriodeJadwal">
+                Jadwal halaqah: Sabtu – Rabu (Kamis &amp; Jumat libur)
+              </div>
+            </div>
+            <div class="wali-period-controls no-print">
               <button type="button" class="btn btn-secondary btn-sm" onclick="navigasiBulan(-1)" title="Bulan Sebelumnya">◀</button>
-              <select id="portalFilterBulan" class="form-control" style="width:auto; font-size:13px; padding:6px 12px; font-weight:600;" onchange="gantiPeriodeBulan()">
+              <select id="portalFilterBulan" class="form-control" onchange="gantiPeriodeBulan()">
                 ${monthOpts}
               </select>
-              <select id="portalFilterTahun" class="form-control" style="width:auto; font-size:13px; padding:6px 12px; font-weight:600;" onchange="gantiPeriodeBulan()">
+              <select id="portalFilterTahun" class="form-control" onchange="gantiPeriodeBulan()">
                 ${yearOpts}
               </select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="navigasiBulan(1)" title="Bulan Berikutnya">▶</button>
-              <button type="button" class="btn btn-gold btn-sm" onclick="setPeriodeBulanIni()">Bulan Sekarang</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="setPeriodeBulanIni()">Bulan Ini</button>
             </div>
           </div>
 
-          <!-- CONTAINER REKAP BULANAN & TABEL SETORAN BULANAN (DINAMIS) -->
-          <div id="portalRekapBulananContent">
-            <!-- Injected dynamically by updateRekapBulanan() -->
-          </div>
+          <!-- Rekap Bulanan & Riwayat Setoran (Dinamis) -->
+          <div id="portalRekapBulananContent"></div>
 
-          <!-- Capaian Kurikulum Global Santri -->
-          <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-top:28px; margin-bottom:4px;">
-            🎯 Status Kurikulum & Tahapan Pendidikan
-          </h4>
-          ${progressHtml}
-
-          <!-- 30 Juz Visual Grid -->
-          <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-top:22px; margin-bottom:4px;">
-            🗺️ Peta Hafalan 30 Juz Al-Qur'an (Akumulasi Menyeluruh)
-          </h4>
-          <div style="font-size:11.5px; color:#64748b; margin-bottom:10px;">
-            Indikator pencapaian seluruh juz yang telah disetorkan kepada ustadz pembimbing:
+          <!-- Peta Hafalan 30 Juz -->
+          <div class="wali-section-head">
+            <h4 class="wali-section-title">Peta Hafalan 30 Juz</h4>
+            <span class="wali-section-count">Akumulasi keseluruhan</span>
           </div>
           ${gridHtml}
-
-          <div class="juz-legend" style="margin-bottom:24px;">
-            <div class="legend-item"><span class="legend-swatch" style="background:#047857;"></span><span>Mutqin (Lancar)</span></div>
-            <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span><span>Ziyadah (Baru)</span></div>
-            <div class="legend-item"><span class="legend-swatch" style="background:#fff; border:2px solid #d97706;"></span><span>Target Binnadzor (Juz 28-30)</span></div>
+          <div class="juz-legend" style="margin-bottom:8px;">
+            <div class="legend-item"><span class="legend-swatch" style="background:#047857;"></span><span>Mutqin</span></div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span><span>Ziyadah</span></div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#fff; border:2px solid #d97706;"></span><span>Target Binnadzor</span></div>
             <div class="legend-item"><span class="legend-swatch" style="background:#f1f5f9; border:1px solid #cbd5e1;"></span><span>Belum</span></div>
           </div>
         </div>
 
-        <!-- ================= 2. TAB KEAMANAN & KEDISIPLINAN ================= -->
+        <!-- ================= 2. TAB KEAMANAN & IZIN ================= -->
         <div id="waliTabContentKeamanan" style="display:none;">
           ${renderWaliKeamananTab(s)}
         </div>
 
-        <!-- ================= 3. TAB UBUDIYAH & IBADAH ================= -->
+        <!-- ================= 3. TAB UBUDIYAH ================= -->
         <div id="waliTabContentUbudiyah" style="display:none;">
           ${renderWaliUbudiyahTab(s)}
         </div>
 
-        <!-- WIDGET DOKUMENTASI & SUASANA KEHIDUPAN ANANDA DI PONDOK -->
-        <div id="waliPhotoShowcaseSection" class="photo-showcase-widget" style="margin-top:28px;">
+        <!-- Dokumentasi Pondok (Otomatis Sembunyi Jika Belum Ada Foto) -->
+        <div id="waliPhotoShowcaseSection" class="photo-showcase-widget" style="margin-top:24px; display:none;">
           <div class="photo-showcase-header">
             <div class="photo-showcase-title-wrap">
-              <span class="photo-showcase-badge"><span class="live-dot"></span> Dokumentasi Pondok</span>
               <div>
-                <h3 class="photo-showcase-title">📸 Suasana Halaqah & Kehidupan Santri</h3>
-                <p class="photo-showcase-subtitle">Momen ananda dan rekan santri dalam kegiatan setoran Al-Qur'an dan ibadah harian</p>
+                <h3 class="photo-showcase-title">Suasana Halaqah &amp; Kegiatan Santri</h3>
+                <p class="photo-showcase-subtitle">Dokumentasi kegiatan harian santri di pondok</p>
               </div>
             </div>
-            <div style="font-size:12px; color:#a7f3d0;">
-              💡 <em>Geser / swipe foto atau klik untuk perbesar</em>
-            </div>
           </div>
-          <div id="waliPhotoSliderContainer">
-            <!-- Injected by createInteractivePhotoSlider -->
-          </div>
+          <div id="waliPhotoSliderContainer"></div>
         </div>
 
-        <!-- Tombol Aksi Hubungi Ustadz -->
-        <div style="margin-top:28px; text-align:center; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
-          <button class="btn btn-primary btn-md" onclick="hubungiUstadz('${escapeHtml(s.nama)}', '${escapeHtml(s.halaqah || '')}')" style="padding:11px 26px; font-size:14px; font-weight:700; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 12px rgba(16,185,129,0.25);">
-            <span>💬</span> <span>Hubungi Ustadz Pembimbing${labelNamaUstadz}</span>
+        <!-- Tombol Hubungi Ustadz -->
+        <div class="wali-contact-wrap no-print">
+          <button class="btn btn-primary btn-md" onclick="hubungiUstadz('${escapeHtml(s.nama)}', '${escapeHtml(s.halaqah || '')}')" style="padding:10px 22px; font-size:13px; font-weight:700; border-radius:10px;">
+            Hubungi Ustadz Pembimbing${labelNamaUstadz}
           </button>
         </div>
       `;
@@ -1327,9 +1822,9 @@
 
       if (!btnPendidikan || !contentPendidikan) return;
 
-      btnPendidikan.className = 'btn btn-sm ' + (tab === 'pendidikan' ? 'btn-primary' : 'btn-secondary');
-      btnKeamanan.className = 'btn btn-sm ' + (tab === 'keamanan' ? 'btn-primary' : 'btn-secondary');
-      btnUbudiyah.className = 'btn btn-sm ' + (tab === 'ubudiyah' ? 'btn-primary' : 'btn-secondary');
+      btnPendidikan.className = 'wali-seg-tab' + (tab === 'pendidikan' ? ' is-active' : '');
+      btnKeamanan.className = 'wali-seg-tab' + (tab === 'keamanan' ? ' is-active' : '');
+      btnUbudiyah.className = 'wali-seg-tab' + (tab === 'ubudiyah' ? ' is-active' : '');
 
       contentPendidikan.style.display = tab === 'pendidikan' ? 'block' : 'none';
       contentKeamanan.style.display = tab === 'keamanan' ? 'block' : 'none';
@@ -1349,184 +1844,192 @@
       const izin = portalPerizinan.filter(p => p.santriId === s.id);
       const totalPoin = plg.reduce((acc, p) => acc + (p.poin || 0), 0);
 
-      let statusKedisiplinan = '';
-      if (totalPoin === 0) {
-        statusKedisiplinan = `
-          <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:16px; margin-bottom:20px; display:flex; align-items:center; gap:14px;">
-            <div style="font-size:36px;">🌟</div>
+      const statusKedisiplinan = totalPoin === 0
+        ? `
+          <div class="wali-status-bar is-good">
             <div>
-              <strong style="color:#065f46; font-size:15px;">Kedisiplinan Sangat Baik (0 Poin Pelanggaran)</strong>
-              <p style="margin:4px 0 0 0; font-size:12.5px; color:#047857;">Alhamdulillah! Ananda ${escapeHtml(s.nama)} senantiasa mematuhi tata tertib pesantren dan tidak memiliki catatan pelanggaran.</p>
+              <h4 class="wali-status-title">Kedisiplinan Sangat Baik</h4>
+              <p class="wali-status-desc">Alhamdulillah, ananda mematuhi tata tertib pesantren dan tidak memiliki catatan pelanggaran.</p>
+            </div>
+            <div class="wali-status-metric">
+              <div class="wali-status-num">0 Poin</div>
+              <span class="wali-pill is-emerald">Tertib</span>
+            </div>
+          </div>
+        `
+        : `
+          <div class="wali-status-bar is-warn">
+            <div>
+              <h4 class="wali-status-title">Dalam Pembinaan Kedisiplinan</h4>
+              <p class="wali-status-desc">Seluruh takziran bersifat edukatif dan pembiasaan ibadah.</p>
+            </div>
+            <div class="wali-status-metric">
+              <div class="wali-status-num">${totalPoin} Poin</div>
+              <span class="wali-pill is-gold">${plg.length} Catatan</span>
             </div>
           </div>
         `;
-      } else {
-        statusKedisiplinan = `
-          <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:12px; padding:16px; margin-bottom:20px; display:flex; align-items:center; gap:14px;">
-            <div style="font-size:36px;">⚠️</div>
-            <div>
-              <strong style="color:#92400e; font-size:15px;">Status Kedisiplinan: ${totalPoin} Poin Akumulasi</strong>
-              <p style="margin:4px 0 0 0; font-size:12.5px; color:#b45309;">Ananda dalam tahap pembinaan kedisiplinan dan pembiasaan takziran edukatif pesantren.</p>
-            </div>
-          </div>
-        `;
-      }
 
       // Tabel Pelanggaran
-      let plgRows = '';
+      let plgSection = '';
       if (plg.length === 0) {
-        plgRows = `<tr><td colspan="6" class="empty-state">Alhamdulillah, tidak ada catatan pelanggaran.</td></tr>`;
+        plgSection = `<div class="wali-empty-box">Tidak ada catatan pelanggaran.</div>`;
       } else {
-        plg.forEach((p, idx) => {
-          const statChip = p.statusTakziran === 'Selesai' 
-            ? `<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">✓ Takziran Selesai</span>` 
-            : `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Sedang Menjalani</span>`;
+        let plgRows = '';
+        plg.forEach((p) => {
+          const statChip = p.statusTakziran === 'Selesai'
+            ? `<span class="wali-pill is-emerald">Selesai</span>`
+            : `<span class="wali-pill is-gold">Sedang Menjalani</span>`;
 
           plgRows += `
             <tr>
-              <td style="text-align:center;">${idx + 1}</td>
-              <td>${formatTanggalIndo(p.tanggal)}</td>
-              <td><strong>${escapeHtml(p.jenisPelanggaran)}</strong></td>
-              <td style="text-align:center;"><strong style="color:#b91c1c;">+${p.poin} Poin</strong></td>
-              <td style="font-size:12px; color:#334155;">${escapeHtml(p.takziran)}</td>
-              <td>${statChip}</td>
+              <td style="white-space:nowrap;">${formatTanggalIndo(p.tanggal)}</td>
+              <td>
+                <div style="font-weight:700; color:#1c1f1d;">${escapeHtml(p.jenisPelanggaran)}</div>
+                <div style="font-size:11.5px; color:#636a65; margin-top:2px;">Takziran: ${escapeHtml(p.takziran || '-')}</div>
+              </td>
+              <td style="white-space:nowrap;"><span class="wali-pill is-danger">+${p.poin} Poin</span></td>
+              <td style="white-space:nowrap;">${statChip}</td>
             </tr>
           `;
         });
+        plgSection = `
+          <div class="table-responsive">
+            <table class="data-table wali-clean-table">
+              <thead>
+                <tr>
+                  <th style="width:120px;">Tanggal</th>
+                  <th>Pelanggaran &amp; Takziran</th>
+                  <th style="width:90px;">Poin</th>
+                  <th style="width:130px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>${plgRows}</tbody>
+            </table>
+          </div>
+        `;
       }
 
       // Tabel Perizinan
-      let izinRows = '';
+      let izinSection = '';
       if (izin.length === 0) {
-        izinRows = `<tr><td colspan="7" class="empty-state">Belum ada riwayat izin keluar atau pulang ke rumah.</td></tr>`;
+        izinSection = `<div class="wali-empty-box">Belum ada riwayat perizinan keluar atau pulang.</div>`;
       } else {
-        izin.forEach((p, idx) => {
+        let izinRows = '';
+        izin.forEach((p) => {
           let statChip = '';
-          if (p.status === 'Kembali Tepat Waktu') statChip = `<span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">✓ Kembali Tepat Waktu</span>`;
-          else if (p.status === 'Sedang di Luar') statChip = `<span class="badge" style="background:#fef3c7; color:#b45309; font-weight:700;">⏳ Sedang di Luar</span>`;
-          else statChip = `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:700;">⚠️ Terlambat</span>`;
+          if (p.status === 'Kembali Tepat Waktu') statChip = `<span class="wali-pill is-emerald">Tepat Waktu</span>`;
+          else if (p.status === 'Sedang di Luar') statChip = `<span class="wali-pill is-gold">Sedang di Luar</span>`;
+          else statChip = `<span class="wali-pill is-danger">Terlambat</span>`;
 
           izinRows += `
             <tr>
-              <td style="text-align:center;">${idx + 1}</td>
-              <td><code>${escapeHtml(p.noSurat)}</code></td>
-              <td><strong>${escapeHtml(p.jenisIzin)}</strong></td>
-              <td>${formatTanggalIndo(p.tanggalKeluar)} (${escapeHtml(p.jamKeluar || '-')})</td>
-              <td>${formatTanggalIndo(p.rencanaKembali)} (${escapeHtml(p.jamRencanaKembali || '-')})</td>
-              <td style="font-size:12px;">${escapeHtml(p.alasan)}</td>
-              <td>${statChip}</td>
+              <td>
+                <div style="font-weight:700; color:#1c1f1d;">${escapeHtml(p.jenisIzin)}</div>
+                <div style="font-size:11px; color:#6e736f;">No. ${escapeHtml(p.noSurat || '-')}</div>
+              </td>
+              <td>
+                <div>${formatTanggalIndo(p.tanggalKeluar)} <span style="color:#6e736f;">(${escapeHtml(p.jamKeluar || '-')})</span></div>
+                <div style="font-size:11.5px; color:#6e736f;">Kembali: ${formatTanggalIndo(p.rencanaKembali)} (${escapeHtml(p.jamRencanaKembali || '-')})</div>
+              </td>
+              <td>${escapeHtml(p.alasan || '-')}</td>
+              <td style="white-space:nowrap;">${statChip}</td>
             </tr>
           `;
         });
+        izinSection = `
+          <div class="table-responsive">
+            <table class="data-table wali-clean-table">
+              <thead>
+                <tr>
+                  <th>Jenis Izin</th>
+                  <th>Jadwal Keluar &amp; Kembali</th>
+                  <th>Keperluan</th>
+                  <th style="width:120px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>${izinRows}</tbody>
+            </table>
+          </div>
+        `;
       }
 
       return `
         ${statusKedisiplinan}
 
-        <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-top:20px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-          <span>⚠️</span> Riwayat Catatan Pelanggaran & Takziran Edukatif
-        </h4>
-        <div style="font-size:12px; color:#64748b; margin-bottom:12px;">
-          Informasi transparan mengenai pembinaan adab santri. Seluruh takziran bersifat ibadah dan edukasi.
+        <div class="wali-section-head">
+          <h4 class="wali-section-title">Catatan Pelanggaran &amp; Takziran</h4>
+          <span class="wali-section-count">${plg.length} catatan</span>
         </div>
-        <div class="table-responsive" style="margin-bottom:24px;">
-          <table class="table-modern" style="font-size:12px;">
-            <thead>
-              <tr>
-                <th style="width:30px;">No</th>
-                <th>Tanggal</th>
-                <th>Pelanggaran</th>
-                <th style="text-align:center;">Poin</th>
-                <th>Bentuk Takziran Edukatif</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>${plgRows}</tbody>
-          </table>
-        </div>
+        ${plgSection}
 
-        <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-top:20px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-          <span>🎫</span> Riwayat Surat Perizinan Pulang / Keluar Santri
-        </h4>
-        <div class="table-responsive">
-          <table class="table-modern" style="font-size:12px;">
-            <thead>
-              <tr>
-                <th style="width:30px;">No</th>
-                <th>No Surat</th>
-                <th>Jenis Izin</th>
-                <th>Waktu Keluar</th>
-                <th>Waktu Kembali</th>
-                <th>Keperluan / Alasan</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>${izinRows}</tbody>
-          </table>
+        <div class="wali-section-head">
+          <h4 class="wali-section-title">Riwayat Perizinan Pulang / Keluar</h4>
+          <span class="wali-section-count">${izin.length} izin</span>
         </div>
+        ${izinSection}
       `;
     }
 
     function renderWaliUbudiyahTab(s) {
       const sJamaah = portalJamaah.filter(j => j.santriId === s.id);
       const sHadir = sJamaah.filter(j => j.status === 'Hadir Jamaah').length;
-      const sMasbuk = sJamaah.filter(j => j.status && j.status.includes('Masbuk')).length;
       const pctJamaah = sJamaah.length > 0 ? Math.round((sHadir / sJamaah.length) * 100) : 98;
+      const predikatJamaah = pctJamaah >= 90 ? 'Istiqomah' : (pctJamaah >= 75 ? 'Baik' : 'Perlu Bimbingan');
 
       const sEkskul = portalEkskul.filter(e => e.santriId === s.id);
 
-      let ekskulRows = '';
+      let ekskulSection = '';
       if (sEkskul.length === 0) {
-        ekskulRows = `<tr><td colspan="5" class="empty-state">Belum ada catatan keikutsertaan kegiatan ekstrakurikuler khusus.</td></tr>`;
+        ekskulSection = `<div class="wali-empty-box">Belum ada catatan program diniyah atau ekstrakurikuler.</div>`;
       } else {
-        sEkskul.forEach((e, idx) => {
+        let ekskulRows = '';
+        sEkskul.forEach((e) => {
           ekskulRows += `
             <tr>
-              <td style="text-align:center;">${idx + 1}</td>
-              <td><strong>${escapeHtml(e.namaKegiatan)}</strong></td>
-              <td><span class="badge" style="background:#e0f2fe; color:#0369a1;">${escapeHtml(e.kategori)}</span></td>
+              <td>
+                <div style="font-weight:700; color:#1c1f1d;">${escapeHtml(e.namaKegiatan)}</div>
+              </td>
+              <td><span class="wali-pill is-neutral">${escapeHtml(e.kategori || '-')}</span></td>
               <td>${escapeHtml(e.jadwal || '-')}</td>
-              <td><span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">${escapeHtml(e.keaktifan || 'Aktif')}</span></td>
+              <td style="white-space:nowrap;"><span class="wali-pill is-emerald">${escapeHtml(e.keaktifan || 'Aktif')}</span></td>
             </tr>
           `;
         });
+        ekskulSection = `
+          <div class="table-responsive">
+            <table class="data-table wali-clean-table">
+              <thead>
+                <tr>
+                  <th>Nama Kegiatan</th>
+                  <th style="width:130px;">Kategori</th>
+                  <th style="width:180px;">Jadwal</th>
+                  <th style="width:120px;">Keaktifan</th>
+                </tr>
+              </thead>
+              <tbody>${ekskulRows}</tbody>
+            </table>
+          </div>
+        `;
       }
 
       return `
-        <!-- Ringkasan Jamaah -->
-        <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:16px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="wali-status-bar is-good">
           <div>
-            <strong style="color:#065f46; font-size:15px; display:flex; align-items:center; gap:6px;">
-              <span>🕋</span> Keaktifan Shalat Berjamaah 5 Waktu di Masjid:
-            </strong>
-            <p style="margin:4px 0 0 0; font-size:12.5px; color:#047857;">Kedisiplinan ananda dalam menegakkan shalat berjamaah 5 waktu dan wirid bersama.</p>
+            <h4 class="wali-status-title">Shalat Berjamaah 5 Waktu</h4>
+            <p class="wali-status-desc">Kedisiplinan ananda mengikuti shalat berjamaah di masjid dan wirid rutin.</p>
           </div>
-          <div style="text-align:right;">
-            <div style="font-size:20px; font-weight:800; color:#047857;" id="waliUbudiyahPct" data-val="${pctJamaah}">${pctJamaah}% Hadir</div>
-            <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700;">🌟 Sangat Istiqomah</span>
+          <div class="wali-status-metric">
+            <div class="wali-status-num" id="waliUbudiyahPct" data-val="${pctJamaah}">${pctJamaah}% Hadir</div>
+            <span class="wali-pill is-emerald">${predikatJamaah}</span>
           </div>
         </div>
 
-        <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-top:20px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-          <span>🎯</span> Kegiatan Ekstrakurikuler & Kajian Kitab Kuning yang Diikuti
-        </h4>
-        <div style="font-size:12px; color:#64748b; margin-bottom:12px;">
-          Pengembangan wawasan keilmuan, kepemimpinan dakwah, dan seni Islami ananda di pondok pesantren:
+        <div class="wali-section-head">
+          <h4 class="wali-section-title">Program Diniyah &amp; Ekstrakurikuler</h4>
+          <span class="wali-section-count">${sEkskul.length} kegiatan</span>
         </div>
-        <div class="table-responsive">
-          <table class="table-modern" style="font-size:12px;">
-            <thead>
-              <tr>
-                <th style="width:30px;">No</th>
-                <th>Nama Kegiatan / Kajian</th>
-                <th>Kategori</th>
-                <th>Jadwal Rutin</th>
-                <th>Tingkat Keaktifan</th>
-              </tr>
-            </thead>
-            <tbody>${ekskulRows}</tbody>
-          </table>
-        </div>
+        ${ekskulSection}
       `;
     }
 
@@ -1579,7 +2082,7 @@
 
       // Update Label
       const displayLabel = document.getElementById('displayPeriodeNama');
-      if (displayLabel) displayLabel.textContent = `Periode ${namaBulanStr} ${currentYear}`;
+      if (displayLabel) displayLabel.textContent = `Rekap ${namaBulanStr} ${currentYear}`;
       const printLabel = document.getElementById('printPeriodeNama');
       if (printLabel) printLabel.textContent = `${namaBulanStr} ${currentYear}`;
 
@@ -1639,24 +2142,24 @@
         const setoranHafal = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Hafalan') || set.jenisSetoran.includes('Ziyadah') || set.jenisSetoran.includes('Tasmi')));
         const hlmHafal = setoranHafal.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 1, false), 0);
 
-        stat2Title = '📖 Capaian Bacaan Binnadzor';
-        stat2Val = `${hlmBaca} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
-        stat2Sub = `${setoranBaca.length} kali setoran kelancaran tilawah`;
+        stat2Title = 'Bacaan Binnadzor';
+        stat2Val = `${hlmBaca} <span>hlm</span>`;
+        stat2Sub = `${setoranBaca.length}x setoran tilawah`;
 
-        stat3Title = '🧠 Tambahan Hafalan Baru';
-        stat3Val = `${hlmHafal} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
-        stat3Sub = `${setoranHafal.length} kali setoran Juz 28-30 & Surat Pilihan`;
+        stat3Title = 'Hafalan Baru';
+        stat3Val = `${hlmHafal} <span>hlm</span>`;
+        stat3Sub = `${setoranHafal.length}x setoran hafalan`;
       } else if (s.program === 'Pasca Tahfidz') {
         const setoranTasmi = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Tasmi') || set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Khotmil')));
         const hlmTasmi = setoranTasmi.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 20, true), 0);
 
-        stat2Title = '👑 Setoran Tasmi\' Bil-Ghaib';
-        stat2Val = `${hlmTasmi} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
-        stat2Sub = `${setoranTasmi.length} kali setoran tasmi' bil-ghaib`;
+        stat2Title = 'Tasmi\' Bil-Ghaib';
+        stat2Val = `${hlmTasmi} <span>hlm</span>`;
+        stat2Sub = `${setoranTasmi.length}x setoran tasmi'`;
 
-        stat3Title = '🎯 Bimbingan Pasca Tahfidz';
-        stat3Val = `<span style="font-size:16px; color:#92400e;">30 Juz Mutqin</span>`;
-        stat3Sub = `Status: Bimbingan Sanad & Matan Tajwid`;
+        stat3Title = 'Bimbingan';
+        stat3Val = `30 Juz`;
+        stat3Sub = `Sanad &amp; Matan Tajwid`;
       } else {
         // Tahfidz
         const setoranZiyadah = sSetoranMonth.filter(set => set.jenisSetoran && set.jenisSetoran.includes('Ziyadah'));
@@ -1665,18 +2168,17 @@
         const setoranMurajaah = sSetoranMonth.filter(set => set.jenisSetoran && (set.jenisSetoran.includes('Muraja') || set.jenisSetoran.includes('Tasmi')));
         const hlmMurajaah = setoranMurajaah.reduce((sum, set) => sum + getEffectiveSetoranPages(set, 2, Boolean(set.jenisSetoran && set.jenisSetoran.includes('Tasmi'))), 0);
 
-        stat2Title = '🌟 Ziyadah (Hafalan Baru)';
-        stat2Val = `${hlmZiyadah} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
-        stat2Sub = `${setoranZiyadah.length} kali penambahan hafalan baru`;
+        stat2Title = 'Ziyadah';
+        stat2Val = `${hlmZiyadah} <span>hlm</span>`;
+        stat2Sub = `${setoranZiyadah.length}x setoran baru`;
 
-        stat3Title = '🔄 Pengulangan Muraja\'ah';
-        stat3Val = `${hlmMurajaah} <span style="font-size:14px; font-weight:600;">Halaman</span>`;
-        stat3Sub = `${setoranMurajaah.length} kali pengulangan hafalan mutqin`;
+        stat3Title = 'Muraja\'ah';
+        stat3Val = `${hlmMurajaah} <span>hlm</span>`;
+        stat3Sub = `${setoranMurajaah.length}x pengulangan`;
       }
 
       // Kualitas Predikat
       let nilaiBadge = 'Mumtaz (A)';
-      let nilaiCls = 'color:#047857;';
       if (sSetoranMonth.length > 0) {
         const nilaiCounts = {};
         sSetoranMonth.forEach(set => {
@@ -1684,66 +2186,40 @@
           nilaiCounts[n] = (nilaiCounts[n] || 0) + 1;
         });
         const topNilai = Object.keys(nilaiCounts).sort((a,b) => nilaiCounts[b] - nilaiCounts[a])[0];
-        if (topNilai === 'Mumtaz') { nilaiBadge = 'Mumtaz (A)'; nilaiCls = 'color:#047857;'; }
-        else if (topNilai === 'Jayyid') { nilaiBadge = 'Jayyid (B)'; nilaiCls = 'color:#0284c7;'; }
-        else if (topNilai === 'Maqbul') { nilaiBadge = 'Maqbul (C)'; nilaiCls = 'color:#d97706;'; }
+        if (topNilai === 'Mumtaz') nilaiBadge = 'Mumtaz (A)';
+        else if (topNilai === 'Jayyid') nilaiBadge = 'Jayyid (B)';
+        else if (topNilai === 'Maqbul') nilaiBadge = 'Maqbul (C)';
       } else {
-        nilaiBadge = 'Sedang Berjalan';
-        nilaiCls = 'color:#64748b; font-size:16px;';
+        nilaiBadge = '-';
       }
 
-      // Card Grid HTML
+      const displayJadwal = document.getElementById('displayPeriodeJadwal');
+      if (displayJadwal) {
+        displayJadwal.textContent = `Jadwal halaqah: Sabtu – Rabu • ${countHariAktif} hari aktif (Kamis & Jumat libur)`;
+      }
+
+      // 4 Kartu Statistik Bersih & Seragam
       const rekapGridHtml = `
-        <div class="rekap-stat-grid">
-          <!-- 1. Presensi Bulan Ini -->
-          <div class="rekap-stat-box" style="border-left:4px solid #10b981;">
-            <div class="rekap-stat-title" style="color:#065f46;">
-              <span>📋</span> Kehadiran Bulan Ini
-            </div>
-            <div class="rekap-stat-val" id="rekapWaliPctHadir" style="color:#059669;">
-              ${pctKehadiran}%
-            </div>
-            <div class="rekap-stat-sub">
-              <span style="color:#16a34a; font-weight:700;">H: ${hCount}</span> • 
-              <span style="color:#d97706; font-weight:700;">I: ${iCount}</span> • 
-              <span style="color:#0284c7; font-weight:700;">S: ${sCount}</span> • 
-              <span style="color:#dc2626; font-weight:700;">A: ${aCount}</span>
-              <div style="margin-top:2px; font-weight:600;">Total ${totalSesi} sesi pertemuan</div>
-              <div style="font-size:10.5px; color:#059669; margin-top:4px; font-weight:600;">ℹ️ Jadwal Aktif: Sabtu - Rabu (Kamis & Jumat Libur)</div>
-            </div>
+        <div class="wali-clean-stats">
+          <div class="wali-clean-stat">
+            <div class="wali-clean-stat-label">Kehadiran</div>
+            <div class="wali-clean-stat-val" id="rekapWaliPctHadir">${pctKehadiran}%</div>
+            <div class="wali-clean-stat-sub">H ${hCount} · I ${iCount} · S ${sCount} · A ${aCount}</div>
           </div>
-
-          <!-- 2. Capaian Baca / Ziyadah Baru -->
-          <div class="rekap-stat-box" style="border-left:4px solid #0284c7;">
-            <div class="rekap-stat-title" style="color:#0369a1;">
-              ${stat2Title}
-            </div>
-            <div class="rekap-stat-val" style="color:#0284c7;">
-              ${stat2Val}
-            </div>
-            <div class="rekap-stat-sub">${stat2Sub}</div>
+          <div class="wali-clean-stat">
+            <div class="wali-clean-stat-label">${stat2Title}</div>
+            <div class="wali-clean-stat-val">${stat2Val}</div>
+            <div class="wali-clean-stat-sub">${stat2Sub}</div>
           </div>
-
-          <!-- 3. Tambahan Hafalan / Muraja'ah -->
-          <div class="rekap-stat-box" style="border-left:4px solid #f59e0b;">
-            <div class="rekap-stat-title" style="color:#b45309;">
-              ${stat3Title}
-            </div>
-            <div class="rekap-stat-val" style="color:#d97706;">
-              ${stat3Val}
-            </div>
-            <div class="rekap-stat-sub">${stat3Sub}</div>
+          <div class="wali-clean-stat">
+            <div class="wali-clean-stat-label">${stat3Title}</div>
+            <div class="wali-clean-stat-val">${stat3Val}</div>
+            <div class="wali-clean-stat-sub">${stat3Sub}</div>
           </div>
-
-          <!-- 4. Kualitas Setoran -->
-          <div class="rekap-stat-box" style="border-left:4px solid #8b5cf6;">
-            <div class="rekap-stat-title" style="color:#6d28d9;">
-              <span>⭐</span> Predikat Setoran
-            </div>
-            <div class="rekap-stat-val" style="${nilaiCls}">
-              ${nilaiBadge}
-            </div>
-            <div class="rekap-stat-sub">${sSetoranMonth.length} kali setoran tercatat</div>
+          <div class="wali-clean-stat">
+            <div class="wali-clean-stat-label">Predikat</div>
+            <div class="wali-clean-stat-val" style="font-size:16.5px; padding-top:2px;">${nilaiBadge}</div>
+            <div class="wali-clean-stat-sub">${sSetoranMonth.length}x setoran bulan ini</div>
           </div>
         </div>
       `;
@@ -1752,12 +2228,8 @@
       let setoranTableHtml = '';
       if (sSetoranMonth.length === 0) {
         setoranTableHtml = `
-          <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px; padding:22px; text-align:center; color:#64748b; font-size:13px; margin:16px 0;">
-            <div style="font-size:24px; margin-bottom:6px;">ℹ️</div>
-            <strong>Belum ada rekaman hasil setoran ananda pada periode ${namaBulanStr} ${currentYear}.</strong>
-            <p style="font-size:12px; margin-top:4px; color:#94a3b8;">
-              Silakan pilih bulan lain dengan tombol selector di atas, atau konfirmasikan ke ustadz pembimbing ananda.
-            </p>
+          <div class="wali-empty-box">
+            Belum ada catatan setoran pada periode <strong>${namaBulanStr} ${currentYear}</strong>.
           </div>
         `;
       } else {
@@ -1765,37 +2237,37 @@
         const INITIAL_SETORAN_LIMIT = 5;
         let rows = '';
         sortedMonthSetoran.forEach((item, idx) => {
-          let badgeNilai = 'nilai-mumtaz';
-          if ((item.nilai || '').includes('Jayyid Jiddan')) badgeNilai = 'nilai-jayyid-jiddan';
-          else if ((item.nilai || '').includes('Jayyid')) badgeNilai = 'nilai-jayyid';
-          else if ((item.nilai || '').includes('Maqbul')) badgeNilai = 'nilai-maqbul';
+          const jenisLabel = item.jenisSetoran || 'Ziyadah';
+          const jenisCls = jenisLabel.includes('Muraja') || jenisLabel.includes('Tasmi') ? 'is-gold' : 'is-emerald';
+          const nilaiText = item.nilai || 'Mumtaz (A)';
+          const nilaiClsPill = nilaiText.includes('Mumtaz') ? 'is-emerald' : (nilaiText.includes('Maqbul') ? 'is-gold' : 'is-neutral');
 
           const extraCls = idx >= INITIAL_SETORAN_LIMIT ? ' class="wali-setoran-extra-row is-collapsed"' : '';
 
           rows += `
             <tr${extraCls}>
-              <td>
-                <strong>${item.tanggal}</strong>
-                <div style="font-size:11px; color:#64748b;">${item.sesi || '-'}</div>
+              <td style="white-space:nowrap;">
+                <div style="font-weight:700; color:#1c1f1d;">${formatTanggalIndo(item.tanggal)}</div>
+                <div style="font-size:11px; color:#6e736f;">${escapeHtml(item.sesi || '-')}</div>
               </td>
-              <td>
-                <span class="badge" style="background:#e0f2fe; color:#0369a1; font-weight:600; font-size:11.5px;">${item.jenisSetoran || 'Ziyadah'}</span>
+              <td style="white-space:nowrap;">
+                <span class="wali-pill ${jenisCls}">${escapeHtml(jenisLabel)}</span>
               </td>
               <td>
                 ${(item.jilid || item.jenisSetoran === 'Bacaan Jilid (Kelas E)')
-                  ? `<strong style="color:#1e40af;">📘 ${item.jilid || item.suratNama || 'Jilid 1'}</strong> • Halaman ${item.halaman || '-'}`
-                  : `<strong style="color:#0f172a;">Juz ${item.juz || '-'}</strong> • QS. ${item.suratNama || '-'} : ${item.ayatAwal || 1}-${item.ayatAkhir || 1}${
+                  ? `<div style="font-weight:700; color:#1c1f1d;">${escapeHtml(item.jilid || item.suratNama || 'Jilid 1')} • Hlm ${escapeHtml(String(item.halaman || '-'))}</div>`
+                  : `<div style="font-weight:700; color:#1c1f1d;">Juz ${item.juz || '-'} · QS. ${escapeHtml(item.suratNama || '-')} : ${item.ayatAwal || 1}–${item.ayatAkhir || 1}</div>${
                     (item.halamanAwal && item.halamanAkhir)
-                      ? `<div style="font-size:11px; color:#0f4c3a; font-weight:600; margin-top:2px;">Hlm ${item.halamanAwal === item.halamanAkhir ? item.halamanAwal : `${item.halamanAwal}–${item.halamanAkhir}`} (${item.halaman || Math.max(1, Number(item.halamanAkhir) - Number(item.halamanAwal) + 1)} halaman)</div>`
-                      : (item.halaman ? `<span style="font-size:11px; color:#64748b; margin-left:4px;">(${item.halaman} hlm)</span>` : '')
+                      ? `<div style="font-size:11.5px; color:#505752; margin-top:2px;">Hlm ${item.halamanAwal === item.halamanAkhir ? item.halamanAwal : `${item.halamanAwal}–${item.halamanAkhir}`} (${item.halaman || Math.max(1, Number(item.halamanAkhir) - Number(item.halamanAwal) + 1)} halaman)</div>`
+                      : (item.halaman ? `<div style="font-size:11.5px; color:#505752; margin-top:2px;">${item.halaman} halaman</div>` : '')
                   }`}
               </td>
-              <td>
-                <span class="nilai-chip ${badgeNilai}">${item.nilai || 'Mumtaz (A)'}</span>
+              <td style="white-space:nowrap;">
+                <span class="wali-pill ${nilaiClsPill}">${escapeHtml(nilaiText)}</span>
               </td>
-              <td style="font-size:12px; color:#334155;">
-                ${item.catatan || '-'}
-                <div style="font-size:10.5px; color:#64748b; margin-top:2px;">Penyimak: <em>${item.penyimak || s.halaqah || 'Ustadz Pembimbing'}</em></div>
+              <td>
+                <div>${escapeHtml(item.catatan || '-')}</div>
+                <div style="font-size:11px; color:#6e736f; margin-top:2px;">${escapeHtml(item.penyimak || s.halaqah || 'Ustadz Pembimbing')}</div>
               </td>
             </tr>
           `;
@@ -1805,22 +2277,22 @@
         const hiddenCount = sortedMonthSetoran.length - INITIAL_SETORAN_LIMIT;
         const toggleBtnHtml = hasExtraRows ? `
           <div class="no-print" style="text-align:center; margin-top:12px;">
-            <button type="button" id="btnToggleWaliSetoranRows" data-expanded="0" data-total="${sortedMonthSetoran.length}" onclick="toggleAllWaliSetoranRows()" class="btn btn-secondary btn-sm" style="font-weight:700; font-size:12.5px; padding:8px 18px; border-radius:999px; background:#edf5f0; color:#0a3629; border:1.5px solid #9ec4b0;">
+            <button type="button" id="btnToggleWaliSetoranRows" data-expanded="0" data-total="${sortedMonthSetoran.length}" onclick="toggleAllWaliSetoranRows()" class="wali-topbar-btn is-primary" style="border-radius:999px; padding:0 16px;">
               Lihat Semua (${sortedMonthSetoran.length} Setoran Bulan Ini • +${hiddenCount} lainnya) ▾
             </button>
           </div>
         ` : '';
 
         setoranTableHtml = `
-          <div class="table-responsive" style="margin-top:12px;">
-            <table class="data-table">
+          <div class="table-responsive">
+            <table class="data-table wali-clean-table">
               <thead>
                 <tr>
-                  <th style="width:115px;">Tanggal & Sesi</th>
-                  <th style="width:125px;">Jenis Setoran</th>
-                  <th>Materi Surat & Ayat</th>
-                  <th style="width:115px;">Nilai Tajwid</th>
-                  <th>Catatan Evaluasi Ustadz</th>
+                  <th style="width:125px;">Tanggal</th>
+                  <th style="width:110px;">Jenis</th>
+                  <th>Materi Setoran</th>
+                  <th style="width:120px;">Nilai</th>
+                  <th>Catatan</th>
                 </tr>
               </thead>
               <tbody>
@@ -1835,30 +2307,11 @@
       const container = document.getElementById('portalRekapBulananContent');
       if (container) {
         container.innerHTML = `
-          <!-- Notice Kebijakan Hari Aktif & Libur Pondok -->
-          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px 16px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-size:24px;">📅</span>
-              <div>
-                <div style="font-size:13px; font-weight:700; color:#14532d;">
-                  Jadwal Setoran Ananda: Sabtu s.d. Rabu (Kamis & Jumat Libur Halaqah)
-                </div>
-                <div style="font-size:11.5px; color:#166534; margin-top:2px;">
-                  Bulan ${namaBulanStr} ${currentYear}: ${countHariAktif} hari aktif setoran & ${totalHariLibur} hari libur pondok. Hari libur tidak mengurangi persentase kehadiran ananda.
-                </div>
-              </div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <span class="badge" style="background:#dcfce7; color:#15803d; font-weight:700; padding:5px 9px; font-size:11.5px;">${countHariAktif} Hari Aktif</span>
-              <span class="badge" style="background:#fef9c3; color:#854d0e; font-weight:700; padding:5px 9px; font-size:11.5px;">${totalHariLibur} Hari Libur</span>
-            </div>
-          </div>
-
           ${rekapGridHtml}
-          <h4 style="font-size:14px; font-weight:700; color:#0f172a; margin-top:22px; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
-            <span>📖</span> Rincian Hasil Setoran Selama ${namaBulanStr} ${currentYear}
-            <span style="font-size:12px; font-weight:500; color:#64748b;">(${sSetoranMonth.length} catatan)</span>
-          </h4>
+          <div class="wali-section-head">
+            <h4 class="wali-section-title">Riwayat Setoran • ${namaBulanStr} ${currentYear}</h4>
+            <span class="wali-section-count">${sSetoranMonth.length} setoran</span>
+          </div>
           ${setoranTableHtml}
         `;
         const elHadir = document.getElementById('rekapWaliPctHadir');
